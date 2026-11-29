@@ -6,8 +6,6 @@
     <title>KOPR</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -204,6 +202,15 @@
         </div>
     </div>
 </div>
-<script type="module" src="js/app.js"></script>
+<script>
+setTimeout(function () {
+    var loader = document.getElementById('app-loader');
+    var app = document.getElementById('app');
+    if (loader && loader.style.display !== 'none') loader.style.display = 'none';
+    if (app && app.style.display === 'none') app.style.display = 'block';
+}, 2500);
+</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
