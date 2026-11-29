@@ -581,7 +581,7 @@ class App {
     formatGram(num) {
         const n = parseFloat(num) || 0;
         let s = n.toFixed(5);
-        if (s.includes('.')) s = s.replace(/0+\( /, '').replace(/\. \)/, '');
+        if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
         return s;
     }
     formatKopra(num) {
@@ -616,7 +616,7 @@ class App {
         if (existing) existing.remove();
         const notif = document.createElement('div');
         notif.className = `notif ${type}`;
-        notif.innerHTML = `<i class="fas \( {type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle'}" style="color: \){type === 'success' ? '#4AA8FF' : type === 'error' ? '#e74c3c' : '#f39c12'}"></i><div><strong>\( {title}</strong><div style="font-size:0.8rem;color:#ccc;"> \){message}</div></div>`;
+        notif.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle'}" style="color: ${type === 'success' ? '#4AA8FF' : type === 'error' ? '#e74c3c' : '#f39c12'}"></i><div><strong>${title}</strong><div style="font-size:0.8rem;color:#ccc;"> ${message}</div></div>`;
         document.body.appendChild(notif);
         setTimeout(() => notif.remove(), 3500);
     }
@@ -674,7 +674,7 @@ class App {
             const headers = { 'Content-Type': 'application/json' };
             if (this.jwtToken) headers['Authorization'] = `Bearer ${this.jwtToken}`;
             const payload = { ...data };
-            const response = await this.fetchJson(`\( {this.serverUrl} \){endpoint}`, {
+            const response = await this.fetchJson(`${this.serverUrl} ${endpoint}`, {
                 method: method,
                 headers: headers,
                 body: JSON.stringify(payload)
@@ -715,7 +715,7 @@ class App {
     }
     async getFromServer(endpoint) {
         try {
-            const response = await this.fetchJson(`\( {this.serverUrl} \){endpoint}`);
+            const response = await this.fetchJson(`${this.serverUrl} ${endpoint}`);
             return await response.json();
         } catch (error) {
             console.error('GET error:', error);
@@ -843,7 +843,7 @@ class App {
     showNotRegisteredPage() {
         const main = document.getElementById('main-content');
         if (main) {
-            main.innerHTML = `<div style="text-align:center;padding:40px 20px;"><h3>\( {this.t('not_registered')}</h3><p style="color:#888;margin:16px 0;"> \){this.t('not_registered_message')}</p><a href="https://t.me/PiratesDropBot" class="royal-btn full-width-btn">${this.t('register_now')}</a></div>`;
+            main.innerHTML = `<div style="text-align:center;padding:40px 20px;"><h3>${this.t('not_registered')}</h3><p style="color:#888;margin:16px 0;"> ${this.t('not_registered_message')}</p><a href="https://t.me/PiratesDropBot" class="royal-btn full-width-btn">${this.t('register_now')}</a></div>`;
         }
     }
     formatCompact(num) {
@@ -863,7 +863,7 @@ class App {
         return (link.titles && (link.titles[this.lang] || link.titles.en)) || this.t(link.id);
     }
     rewardChips(kopr, gram) {
-        return `<div class="quest-rewards"><span class="reward-badge kopra-badge"><img class="coin-kopr" draggable="false" src="${this.kopraIcon()}" alt="KOPR"> \( {this.formatCompact(kopr)} KOPR</span><span class="reward-badge"><img class="coin-gram" draggable="false" src=" \){this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span></div>`;
+        return `<div class="quest-rewards"><span class="reward-badge kopra-badge"><img class="coin-kopr" draggable="false" src="${this.kopraIcon()}" alt="KOPR"> ${this.formatCompact(kopr)} KOPR</span><span class="reward-badge"><img class="coin-gram" draggable="false" src=" ${this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span></div>`;
     }
     currentChainQuest(list) {
         const claims = this.claimedQuests || [];
@@ -889,7 +889,7 @@ class App {
         const pct = need > 0 ? Math.max(0, Math.min(100, (Math.min(current, need) / need) * 100)) : 0;
         const titleKey = type === 'tasks' ? 'quest_complete_tasks' : type === 'earn' ? 'quest_earn_kopr' : 'quest_invite_friends';
         const title = this.t(titleKey, { count: this.formatCompact(need), amount: this.formatCompact(need) });
-        return `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title">\( {title}</div><button class="task-btn quest-claim" data-quest-id=" \){quest.id}" \( {ready ? '' : 'disabled'}> \){claimed ? this.t('claimed') : this.t('claim')}</button></div>\( {this.rewardChips(quest.kopr, quest.gram)}<div class="quest-progress"><div class="quest-progress-fill" style="width: \){pct}%"></div></div><div class="quest-progress-label">${this.formatCompact(Math.min(current, need))} / ${this.formatCompact(need)}</div></div>`;
+        return `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title">${title}</div><button class="task-btn quest-claim" data-quest-id=" ${quest.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(quest.kopr, quest.gram)}<div class="quest-progress"><div class="quest-progress-fill" style="width: ${pct}%"></div></div><div class="quest-progress-label">${this.formatCompact(Math.min(current, need))} /${this.formatCompact(need)}</div></div>`;
     }
     questsHtml() {
         const quests = this.config.QUESTS || {};
@@ -899,26 +899,26 @@ class App {
         if (verify) {
             const claimed = claims.includes(verify.id);
             const ready = !claimed && this.verified;
-            verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title">\( {this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id=" \){verify.id}" \( {ready ? '' : 'disabled'}> \){claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
+            verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title">${this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id=" ${verify.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
         }
-        return `<div class="hunter-banner"><i class="fas fa-trophy"></i> \( {this.t('quests')}</div> \){verifyCard}\( {this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))} \){this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}`;
+        return `<div class="hunter-banner"><i class="fas fa-trophy"></i> ${this.t('quests')}</div> ${verifyCard}${this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))} ${this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}`;
     }
     officialLinksHtml() {
         const links = this.config.OFFICIAL_LINKS || [];
-        const cards = links.map(link => `<div class="verify-task-item"><div class="task-icon"><i class="fas \( {this.escapeHtml(link.icon || 'fa-link')}"></i></div><div class="task-info"><h4> \){this.escapeHtml(this.linkTitle(link))}</h4></div><button class="task-btn start-btn official-visit" data-url="\( {this.escapeHtml(link.url || '')}"> \){this.t('visit')}</button></div>`).join('');
-        return `<div class="hunter-banner"><i class="fas fa-link"></i> \( {this.t('official_links')}</div><div class="official-links"> \){cards}</div>`;
+        const cards = links.map(link => `<div class="verify-task-item"><div class="task-icon"><i class="fas ${this.escapeHtml(link.icon || 'fa-link')}"></i></div><div class="task-info"><h4> ${this.escapeHtml(this.linkTitle(link))}</h4></div><button class="task-btn start-btn official-visit" data-url="${this.escapeHtml(link.url || '')}"> ${this.t('visit')}</button></div>`).join('');
+        return `<div class="hunter-banner"><i class="fas fa-link"></i> ${this.t('official_links')}</div><div class="official-links"> ${cards}</div>`;
     }
     miningCardHtml(pending, dailyReward, minClaim) {
         const logo = `<div class="mining-logo-plain"><img src="${this.kopraIcon()}" class="mining-logo coin-kopr" alt="KOPR" draggable="false"></div>`;
         if (this.welcomeBonusClaimed === false) {
             const amount = this.config.WELCOME_BONUS_KOPR || 1000;
-            return `<div class="mining-card welcome-card">\( {logo}<button class="mining-claim-btn" id="claim-welcome-btn"><img src=" \){this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOPR" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim')} ${this.formatCompact(amount)} KOPR</button></div>`;
+            return `<div class="mining-card welcome-card">${logo}<button class="mining-claim-btn" id="claim-welcome-btn"><img src=" ${this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOPR" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim')} ${this.formatCompact(amount)} KOPR</button></div>`;
         }
         const speedPerHour = this.formatKopra(dailyReward / 24);
         const dailySpeed = this.formatKopra(dailyReward);
         const monthlySpeed = this.formatKopra(dailyReward * 30);
         const ready = pending >= 1 ? `<div class="mining-ready-label" id="mining-ready-label">${this.t('ready_to_claim')}</div>` : '';
-        return `<div class="mining-card active">\( {logo}<div class="mining-big-number" id="mining-big-number"> \){this.formatKopra(pending)}</div><div class="miner-status active"><span class="dot"></span>\( {this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> \){speedPerHour}\( {this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> \){dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" \( {pending >= minClaim ? '' : 'disabled'}><img src=" \){this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOPR" style="width:22px;height:22px;object-fit:contain;"> \( {this.t('claim_mining')} <span id="mining-pending-num"> \){this.formatKopra(pending)}</span> KOPR</button>${ready}</div>`;
+        return `<div class="mining-card active">${logo}<div class="mining-big-number" id="mining-big-number"> ${this.formatKopra(pending)}</div><div class="miner-status active"><span class="dot"></span>${this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> ${speedPerHour}${this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> ${dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" ${pending >= minClaim ? '' : 'disabled'}><img src=" ${this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOPR" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim_mining')} <span id="mining-pending-num"> ${this.formatKopra(pending)}</span> KOPR</button>${ready}</div>`;
     }
     async renderHome(skipFetch) {
         const homePage = document.getElementById('home-page');
@@ -932,7 +932,7 @@ class App {
         const specialHtml = specialTasks.map(task => {
             const completedFromServer = this._specialCompleted || [];
             const done = completedFromServer.includes(task.id) || this.userCompletedTasks.has(task.id);
-            return `<div class="verify-task-item" data-task-id="\( {task.id}" data-task-type="special"><div class="task-icon"><i class="fas fa-clipboard-list"></i></div><div class="task-info"><h4> \){this.escapeHtml(task.title)}</h4></div><button class="task-btn \( {done ? 'done' : 'start-btn'}" data-task-id=" \){task.id}" data-task-type="special" data-url="\( {this.escapeHtml(task.url)}"> \){done ? this.t('done') : this.t('start')}</button></div>`;
+            return `<div class="verify-task-item" data-task-id="${task.id}" data-task-type="special"><div class="task-icon"><i class="fas fa-clipboard-list"></i></div><div class="task-info"><h4> ${this.escapeHtml(task.title)}</h4></div><button class="task-btn ${done ? 'done' : 'start-btn'}" data-task-id=" ${task.id}" data-task-type="special" data-url="${this.escapeHtml(task.url)}"> ${done ? this.t('done') : this.t('start')}</button></div>`;
         }).join('');
         homePage.innerHTML = `
             ${this.miningCardHtml(pending, dailyReward, minClaim)}
@@ -982,8 +982,8 @@ class App {
                     <button id="promo-submit" class="promo-submit-btn">${this.t('claim')}</button>
                 </div>
             </div>
-            <div class="hunter-tabs"><button class="hunter-tab active" data-tab="community">\( {this.t('community')} <span class="tab-count"> \){commCount}</span></button><button class="hunter-tab" data-tab="partner">\( {this.t('partner')} <span class="tab-count"> \){partCount}</span></button></div>
-            <div class="hunter-actions" id="community-only-actions"><button class="hunter-add" id="add-community-task-btn-tasks">+ \( {this.t('add_task')}</button><button class="hunter-my" id="my-tasks-btn-tasks"> \){this.t('my_tasks')}</button></div>
+            <div class="hunter-tabs"><button class="hunter-tab active" data-tab="community">${this.t('community')} <span class="tab-count"> ${commCount}</span></button><button class="hunter-tab" data-tab="partner">${this.t('partner')} <span class="tab-count"> ${partCount}</span></button></div>
+            <div class="hunter-actions" id="community-only-actions"><button class="hunter-add" id="add-community-task-btn-tasks">+ ${this.t('add_task')}</button><button class="hunter-my" id="my-tasks-btn-tasks"> ${this.t('my_tasks')}</button></div>
             <div id="community-tasks-container" class="tasks-list"><div class="task-loading"><i class="fas fa-spinner fa-pulse"></i><p>${this.t('loading')}</p></div></div>
             <div id="partner-tasks-container" class="tasks-list" style="display:none;"><div class="task-loading"><i class="fas fa-spinner fa-pulse"></i><p>${this.t('loading')}</p></div></div>
             ${this.questsHtml()}
@@ -1144,7 +1144,7 @@ class App {
         langs.forEach(l => {
             const b = document.createElement('button');
             b.className = 'lang-row' + (this.lang === l.code ? ' active' : '');
-            b.innerHTML = `<img src="https://flagcdn.com/w40/\( {l.flag}.png" alt=" \){l.name}"><span>${l.name}</span>` + (this.lang === l.code ? '<i class="fas fa-check"></i>' : '');
+            b.innerHTML = `<img src="https://flagcdn.com/w40/${l.flag}.png" alt=" ${l.name}"><span>${l.name}</span>` + (this.lang === l.code ? '<i class="fas fa-check"></i>' : '');
             b.addEventListener('click', () => { modal.style.display = 'none'; this.setLanguage(l.code); });
             wrap.appendChild(b);
         });
@@ -1191,7 +1191,7 @@ class App {
                 <div class="verify-task-item" data-task-id="${task.id}" data-task-type="verify">
                     <div class="task-icon"><i class="fas fa-clipboard-list"></i></div>
                     <div class="task-info"><h4>${task.name}</h4></div>
-                    <button class="task-btn start-btn" data-task-id="\( {task.id}" data-task-type="verify" data-url=" \){task.url}">${this.t('start')}</button>
+                    <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="verify" data-url=" ${task.url}">${this.t('start')}</button>
                 </div>
             `).join('');
             container.querySelectorAll('.task-btn').forEach(btn => {
@@ -1358,7 +1358,7 @@ class App {
                                 <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOPR</span>
                             </div>
                         </div>
-                        <button class="task-btn start-btn" data-task-id="\( {task.id}" data-task-type="community" data-url=" \){task.url}">${this.t('start')}</button>
+                        <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="community" data-url=" ${task.url}">${this.t('start')}</button>
                     </div>
                 </div>
             `).join('');
@@ -1409,7 +1409,7 @@ class App {
                                 <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOPR</span>
                             </div>
                         </div>
-                        <button class="task-btn start-btn" data-task-id="\( {task.id}" data-task-type="partner" data-url=" \){task.url}">${this.t('start')}</button>
+                        <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="partner" data-url=" ${task.url}">${this.t('start')}</button>
                     </div>
                 </div>
             `).join('');
@@ -1616,7 +1616,7 @@ class App {
         const tonkeeperLink = document.getElementById('tonkeeper-link');
         if (tonkeeperLink) {
             const wallet = this.config.PAYMENT_WALLET || this.config.TON_WALLET_ADDRESS || '';
-            tonkeeperLink.href = `https://app.tonkeeper.com/transfer/\( {wallet}?amount= \){Math.floor(amount * 1e9)}&text=${memo}`;
+            tonkeeperLink.href = `https://app.tonkeeper.com/transfer/${wallet}?amount=${Math.floor(amount * 1e9)}&text=${memo}`;
         }
         const checkBtn = document.getElementById('check-payment-btn');
         if (checkBtn) {
@@ -1678,7 +1678,7 @@ class App {
                 <div class="my-task-item">
                     <p class="my-task-name">${task.name}</p>
                     <div class="my-task-info">
-                        <span class="my-task-stat">${task.total_completed || 0} / ${task.total || 0}</span>
+                        <span class="my-task-stat">${task.total_completed || 0} /${task.total || 0}</span>
                         <span class="my-task-stat">${this.formatGram(task.reward || 0)} GRAM</span>
                     </div>
                     <button class="my-task-delete" data-task-id="${task.id}"><i class="fas fa-trash"></i> Delete</button>
@@ -1712,26 +1712,26 @@ class App {
         const kopraPer = this.config.REFERRAL_REWARD_KOPR || 500;
         const percent = this.config.REFERRAL_TASKS_PERCENTAGE || 15;
         const botUsername = this.config.BOT_USERNAME || 'PiratesDropBot';
-        const refLink = `https://t.me/\( {botUsername}?start= \){this.tgUser ? this.tgUser.id : ''}`;
+        const refLink = `https://t.me/${botUsername}?start=${this.tgUser ? this.tgUser.id : ''}`;
         const canClaimGram = this.referralGramEarnings >= 0.001;
         const canClaimKopra = this.referralKopraEarnings >= 1;
         teamPage.innerHTML = `
             <div class="team-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-users"></i> ${this.t('referral_commissions')}</div>
-                <div class="referral-row"><img src="\( {this.gramIcon()}" alt="GRAM"><span> \){this.t('earn_gram_line', { amount: this.formatGram(gramPer) })}</span></div>
-                <div class="referral-row"><img src="\( {this.kopraIcon()}" alt="KOPR"><span> \){this.t('earn_kopra_line', { amount: this.formatKopra(kopraPer) })}</span></div>
+                <div class="referral-row"><img src="${this.gramIcon()}" alt="GRAM"><span> ${this.t('earn_gram_line', { amount: this.formatGram(gramPer) })}</span></div>
+                <div class="referral-row"><img src="${this.kopraIcon()}" alt="KOPR"><span> ${this.t('earn_kopra_line', { amount: this.formatKopra(kopraPer) })}</span></div>
                 <div class="referral-row"><span class="pct">%</span><span>${this.t('earn_percent_line', { percent })}</span></div>
                 <div class="team-stats-grid">
-                    <div class="team-stat-card"><div class="stat-number">\( {this.totalReferrals}</div><div class="stat-label"> \){this.t('total_referrals')}</div></div>
-                    <div class="team-stat-card"><div class="stat-number">\( {this.verifiedReferrals}</div><div class="stat-label"> \){this.t('verified_referrals')}</div></div>
+                    <div class="team-stat-card"><div class="stat-number">${this.totalReferrals}</div><div class="stat-label"> ${this.t('total_referrals')}</div></div>
+                    <div class="team-stat-card"><div class="stat-number">${this.verifiedReferrals}</div><div class="stat-label"> ${this.t('verified_referrals')}</div></div>
                 </div>
                 <div class="team-link-box">${refLink}</div>
                 <button class="copy-btn" id="copy-ref-btn"><i class="fas fa-copy"></i> ${this.t('copy')}</button>
             </div>
             <div class="referral-earnings-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-coins"></i> ${this.t('referral_earnings')}</div>
-                <div class="referral-earn-card"><img src="\( {this.gramIcon()}" alt="GRAM"><div class="referral-earn-info"><div class="referral-earn-name">GRAM</div><div class="referral-earn-amount"> \){this.formatGram(this.referralGramEarnings)} GRAM</div></div><button class="referral-earn-claim" data-claim-type="GRAM" \( {canClaimGram ? '' : 'disabled'}> \){this.t('claim')}</button></div>
-                <div class="referral-earn-card"><img src="\( {this.kopraIcon()}" alt="KOPR"><div class="referral-earn-info"><div class="referral-earn-name">KOPR</div><div class="referral-earn-amount"> \){this.formatKopra(this.referralKopraEarnings)} KOPR</div></div><button class="referral-earn-claim" data-claim-type="KOPR" \( {canClaimKopra ? '' : 'disabled'}> \){this.t('claim')}</button></div>
+                <div class="referral-earn-card"><img src="${this.gramIcon()}" alt="GRAM"><div class="referral-earn-info"><div class="referral-earn-name">GRAM</div><div class="referral-earn-amount"> ${this.formatGram(this.referralGramEarnings)} GRAM</div></div><button class="referral-earn-claim" data-claim-type="GRAM" ${canClaimGram ? '' : 'disabled'}> ${this.t('claim')}</button></div>
+                <div class="referral-earn-card"><img src="${this.kopraIcon()}" alt="KOPR"><div class="referral-earn-info"><div class="referral-earn-name">KOPR</div><div class="referral-earn-amount"> ${this.formatKopra(this.referralKopraEarnings)} KOPR</div></div><button class="referral-earn-claim" data-claim-type="KOPR" ${canClaimKopra ? '' : 'disabled'}> ${this.t('claim')}</button></div>
             </div>
         `;
         const copyBtn = document.getElementById('copy-ref-btn');
@@ -1786,7 +1786,7 @@ class App {
             }
             if (result.user) {
                 this.loadUserData(result.user);
-                this.showNotification('Success', `\( {this.t('mining_claimed')} + \){this.formatKopra(result.claimed)} KOPR`, 'success');
+                this.showNotification('Success', `${this.t('mining_claimed')} + ${this.formatKopra(result.claimed)} KOPR`, 'success');
                 this.vibrate('success');
                 await this.loadMiningInfo();
                 this.renderHome();
@@ -1836,7 +1836,7 @@ class App {
         const minW = this.config.MINIMUM_WITHDRAW || 0.1;
         page.innerHTML = `
             <div class="withdraw-card glass-card">
-                <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM \( {this.t('balance')}</div><div class="wb-amount"> \){this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">\[ {this.formatUsd(gramUsd)}</div></div>
+                <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM ${this.t('balance')}</div><div class="wb-amount"> ${this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">${this.formatUsd(gramUsd)}</div></div>
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_gram')}</label>
                     <div class="input-wrapper">
@@ -1853,7 +1853,7 @@ class App {
             </div>
             <div class="withdraw-card glass-card" style="position:relative;overflow:hidden;">
                 <div class="withdraw-locked">
-                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOPR"><div class="wb-info"><div class="wb-label">KOPR \( {this.t('balance')}</div><div class="wb-amount"> \){this.formatKopra(this.kopraBalance)} KOPR</div></div><div class="wb-usd"> \]{this.formatUsd(kopraUsd)}</div></div>
+                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOPR"><div class="wb-info"><div class="wb-label">KOPR ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOPR</div></div><div class="wb-usd">${this.formatUsd(kopraUsd)}</div></div>
                     <div class="form-group"><label class="form-label">${this.t('withdraw_kopra')}</label><input type="text" class="form-input royal-input" placeholder="KOPR" disabled></div>
                     <button class="withdraw-confirm-btn" disabled>${this.t('confirm_withdrawal')}</button>
                 </div>
@@ -1918,8 +1918,8 @@ class App {
             container.innerHTML = list.map(w => `
                 <div class="history-item">
                     <div><div class="history-amount"><img src="${this.gramIcon()}"> ${this.formatGram(w.gram_amount || w.amount || 0)} GRAM</div>
-                    \( {w.tx_hash ? `<a class="history-explorer-link" href="https://tonviewer.com/transaction/ \){w.tx_hash}" target="_blank">View <i class="fas fa-external-link-alt"></i></a>` : ''}</div>
-                    <span class="history-status \( {w.status || 'pending'}"> \){this.t(w.status || 'pending')}</span>
+                    ${w.tx_hash ? `<a class="history-explorer-link" href="https://tonviewer.com/transaction/${w.tx_hash}" target="_blank">View <i class="fas fa-external-link-alt"></i></a>` : ''}</div>
+                    <span class="history-status ${w.status || 'pending'}"> ${this.t(w.status || 'pending')}</span>
                 </div>
             `).join('');
         } catch (e) {
