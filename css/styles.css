@@ -11,12 +11,13 @@
   --bad:#e15b5b;
   --ink:#1a1406;
 }
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:Manrope,"IBM Plex Sans Arabic",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:Manrope,"IBM Plex Sans Arabic",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{overflow-x:hidden}
-button,input{font-family:inherit}
+button,input,a{font-family:inherit;outline:none}
 button{cursor:pointer}
-img{border-radius:0;background:transparent}
+img{border-radius:0;background:transparent;-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 a{color:var(--ice);text-decoration:none}
 #app{width:100%;min-height:100dvh;padding-bottom:108px}
 .app-header{position:sticky;top:0;z-index:50;background:rgba(7,9,14,.92);backdrop-filter:blur(14px);padding:12px 14px 10px;border-bottom:1px solid rgba(232,197,107,.16)}
@@ -32,7 +33,12 @@ a{color:var(--ice);text-decoration:none}
 .header-actions{display:flex;align-items:center;gap:6px}
 .header-balances{display:flex;gap:6px}
 .header-balance{display:flex;align-items:center;gap:5px;background:var(--inset);border-radius:999px;padding:6px 8px;font-size:11px;font-weight:800;color:var(--ice);box-shadow:inset 0 0 0 1px rgba(232,197,107,.2)}
-.header-balance img,.gram-icon-header{width:16px;height:16px;object-fit:contain;border-radius:0}
+.header-balance img,.gram-icon-header{width:18px;height:18px;object-fit:contain;border-radius:0}
+#header-kopra img,.coin-kopr.gram-icon-header{width:24px;height:24px}
+.mining-logo-plain{width:156px;height:156px;margin:0 auto 6px}
+.mining-logo{width:156px;height:156px;object-fit:contain;display:block;border-radius:0;box-shadow:none;background:transparent}
+img[src*="193120332"],.coin-kopr{border-radius:0 !important;object-fit:contain !important;box-shadow:none !important;background:transparent !important}
+img[src*="Glossy-Blue-Star"],.coin-gram{border-radius:50% !important;object-fit:cover !important}
 .header-icon-btn,.lang-btn{width:36px;height:36px;border-radius:50%;border:0;background:var(--inset);color:var(--text);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(232,197,107,.28)}
 .header-icon-btn img,.lang-btn img{width:22px;height:15px;object-fit:cover;border-radius:3px}
 main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px}
@@ -82,6 +88,7 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
   box-shadow:inset 0 0 0 1px rgba(232,197,107,.45);
 }
 .add-btn{width:44px;height:44px;padding:0;border-radius:50%}
+.verify-card .add-btn{width:30px;height:30px;min-height:30px;font-size:12px}
 .verify-tasks,.tasks-list,.history-list{display:flex;flex-direction:column;gap:8px}
 .verify-task-item,.task-card-community,.my-task-item,.history-item{
   display:flex;align-items:center;gap:10px;background:var(--inset);border-radius:16px;padding:10px 12px;
@@ -102,8 +109,6 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 .task-btn{padding:0 14px;font-size:12px;white-space:nowrap}
 .task-loading,.no-data{text-align:center;color:var(--muted);padding:18px;font-size:13px}
 .mining-card{text-align:center;padding:22px 16px}
-.mining-logo-plain{width:120px;height:120px;margin:0 auto 6px}
-.mining-logo{width:120px;height:120px;object-fit:contain;display:block;border-radius:0;box-shadow:none;background:transparent}
 .mining-big-number{
   font-family:Cinzel,serif;font-size:44px;font-weight:700;line-height:1;
   background:linear-gradient(180deg,#f7fbff 0%,#9fd4ff 42%,#1d6dff 100%);
@@ -178,7 +183,7 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 .cost-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0}
 .options-row{display:flex;flex-wrap:wrap;gap:8px}
 .total-option,.verif-option,.verify-verif-option{border:0;background:var(--inset);color:var(--text);border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.total-option.selected,.verif-option.selected{background:linear-gradient(180deg,#fff6d2,#e8c56b);color:var(--ink)}
+.total-option.active,.verif-option.active,.verify-verif-option.active,.total-option.selected,.verif-option.selected{background:linear-gradient(180deg,#fff6d2,#e8c56b 52%,#b8892e);color:var(--ink);box-shadow:inset 0 0 0 2px #fff1c2}
 .lang-options{display:flex;flex-direction:column;gap:8px}
 .lang-row{display:flex;align-items:center;gap:12px;width:100%;background:var(--inset);border:0;border-radius:14px;padding:12px 14px;color:#fff;font-size:14px;font-weight:700;text-align:start}
 .lang-row img{width:26px;height:18px;border-radius:3px;object-fit:cover}
@@ -189,3 +194,13 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 .notif div{font-size:12px;color:#d7d3c8}
 #header-kopra img,.mining-logo,.mining-logo-plain img{border-radius:0 !important;object-fit:contain !important;background:transparent !important;box-shadow:none !important}
 @media(max-width:360px){.mining-big-number{font-size:36px}.header-name,.user-name{max-width:96px}}
+.quest-card{margin-bottom:12px}
+.quest-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.quest-title{font-size:14px;font-weight:800}
+.quest-rewards{display:flex;gap:8px;margin-top:10px}
+.quest-rewards .reward-badge{flex:1;justify-content:center;min-height:34px}
+.quest-progress{height:8px;border-radius:999px;background:#172033;margin-top:10px;overflow:hidden}
+.quest-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#9fd4ff,#1d6dff)}
+.quest-progress-label{margin-top:6px;font-size:11px;font-weight:700;color:var(--muted);text-align:end}
+.official-links{display:flex;flex-direction:column;gap:8px}
+.promo-title i{color:var(--gold)}
