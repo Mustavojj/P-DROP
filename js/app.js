@@ -125,7 +125,16 @@ const translations = {
         verify_task_added: "Verify task added successfully!",
         task_completed: "Task completed!",
         earn_kopra_per_referral: "Earn {amount} KOPR each verified referral",
-        referral_kopra_earnings: "Referral KOPR Earnings"
+        referral_kopra_earnings: "Referral KOPR Earnings",
+        official_links: "Official Links",
+        visit: "Visit",
+        group_chat: "Group Chat",
+        quests: "Quests",
+        claimed: "Claimed",
+        ready_to_claim: "READY TO CLAIM",
+        quest_complete_tasks: "Complete {count} Tasks",
+        quest_earn_kopr: "Earn {amount} KOPR",
+        quest_invite_friends: "Invite {count} Friends"
     },
     ar: {
         start: "بدء",
@@ -242,7 +251,16 @@ const translations = {
         verify_task_added: "تمت إضافة مهمة التحقق بنجاح!",
         task_completed: "تم إكمال المهمة!",
         earn_kopra_per_referral: "اربح {amount} KOPR لكل إحالة موثقة",
-        referral_kopra_earnings: "أرباح إحالة KOPR"
+        referral_kopra_earnings: "أرباح إحالة KOPR",
+        official_links: "الروابط الرسمية",
+        visit: "زيارة",
+        group_chat: "دردشة المجموعة",
+        quests: "الإنجازات",
+        claimed: "تم الاستلام",
+        ready_to_claim: "جاهز للاستلام",
+        quest_complete_tasks: "أكمل {count} مهمة",
+        quest_earn_kopr: "اجمع {amount} KOPR",
+        quest_invite_friends: "ادعُ {count} أصدقاء"
     },
     ru: {
         start: "Начать",
@@ -257,7 +275,7 @@ const translations = {
         verify_bonus: "Подтвердить аккаунт",
         verified: "Подтверждён",
         unverified: "Не подтверждён",
-        promo_code: "Промокод",
+        promo_code: "Проموкод",
         enter_code: "Введите код",
         community_tasks: "Задания сообщества",
         add_task: "Добавить задание",
@@ -359,7 +377,16 @@ const translations = {
         verify_task_added: "Задание проверки добавлено!",
         task_completed: "Задание выполнено!",
         earn_kopra_per_referral: "Зарабатывай {amount} KOPR за каждого подтверждённого реферала",
-        referral_kopra_earnings: "Реферальный доход KOPR"
+        referral_kopra_earnings: "Реферальный доход KOPR",
+        official_links: "Официальные ссылки",
+        visit: "Перейти",
+        group_chat: "Групповой чат",
+        quests: "Квесты",
+        claimed: "Получено",
+        ready_to_claim: "ГОТОВО К ПОЛУЧЕНИЮ",
+        quest_complete_tasks: "Выполните {count} заданий",
+        quest_earn_kopr: "Заработайте {amount} KOPR",
+        quest_invite_friends: "Пригласите {count} друзей"
     },
     fa: {
         start: "شروع",
@@ -476,7 +503,16 @@ const translations = {
         verify_task_added: "وظیفه تأیید با موفقیت اضافه شد!",
         task_completed: "وظیفه انجام شد!",
         earn_kopra_per_referral: "برای هر معرفی تأیید شده {amount} KOPR کسب کنید",
-        referral_kopra_earnings: "درآمد معرفی KOPR"
+        referral_kopra_earnings: "درآمد معرفی KOPR",
+        official_links: "لینک‌های رسمی",
+        visit: "بازدید",
+        group_chat: "گفتگوی گروه",
+        quests: "مأموریت‌ها",
+        claimed: "دریافت شد",
+        ready_to_claim: "آماده دریافت",
+        quest_complete_tasks: "{count} وظیفه را کامل کنید",
+        quest_earn_kopr: "{amount} KOPR کسب کنید",
+        quest_invite_friends: "{count} دوست دعوت کنید"
     }
 };
 
@@ -532,7 +568,8 @@ class App {
         this.miningInfo = null;
         this.gramUsdPrice = 0.95;
         this.kopraUsdPrice = 0.001;
-        this.pendingVerifyTaskTimer = null;
+        this.welcomeBonusClaimed = true;
+        this.claimedQuests = [];
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -544,7 +581,7 @@ class App {
     formatGram(num) {
         const n = parseFloat(num) || 0;
         let s = n.toFixed(5);
-        if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+        if (s.includes('.')) s = s.replace(/0+\( /, '').replace(/\. \)/, '');
         return s;
     }
     formatKopra(num) {
@@ -579,7 +616,7 @@ class App {
         if (existing) existing.remove();
         const notif = document.createElement('div');
         notif.className = `notif ${type}`;
-        notif.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle'}" style="color:${type === 'success' ? '#4AA8FF' : type === 'error' ? '#e74c3c' : '#f39c12'}"></i><div><strong>${title}</strong><div style="font-size:0.8rem;color:#ccc;">${message}</div></div>`;
+        notif.innerHTML = `<i class="fas \( {type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle'}" style="color: \){type === 'success' ? '#4AA8FF' : type === 'error' ? '#e74c3c' : '#f39c12'}"></i><div><strong>\( {title}</strong><div style="font-size:0.8rem;color:#ccc;"> \){message}</div></div>`;
         document.body.appendChild(notif);
         setTimeout(() => notif.remove(), 3500);
     }
@@ -622,7 +659,7 @@ class App {
             const headers = { 'Content-Type': 'application/json' };
             if (this.jwtToken) headers['Authorization'] = `Bearer ${this.jwtToken}`;
             const payload = { ...data };
-            const response = await fetch(`${this.serverUrl}${endpoint}`, {
+            const response = await fetch(`\( {this.serverUrl} \){endpoint}`, {
                 method: method,
                 headers: headers,
                 body: JSON.stringify(payload)
@@ -660,7 +697,7 @@ class App {
     }
     async getFromServer(endpoint) {
         try {
-            const response = await fetch(`${this.serverUrl}${endpoint}`);
+            const response = await fetch(`\( {this.serverUrl} \){endpoint}`);
             return await response.json();
         } catch (error) {
             console.error('GET error:', error);
@@ -714,6 +751,8 @@ class App {
         this.totalReferrals = userData.total_referrals || 0;
         this.verifiedReferrals = userData.verified_referrals || 0;
         this.totalTasksCompleted = userData.total_tasks_completed || 0;
+        this.welcomeBonusClaimed = userData.welcome_bonus !== false;
+        this.claimedQuests = Array.isArray(userData.claimed_quests) ? userData.claimed_quests : [];
         this.userCompletedTasks = new Set(userData.completed_tasks || []);
         this._specialCompleted = userData.completed_special_tasks || [];
         if (Array.isArray(userData.completedTasks)) { userData.completedTasks.forEach(id => this.userCompletedTasks.add(id)); }
@@ -786,8 +825,82 @@ class App {
     showNotRegisteredPage() {
         const main = document.getElementById('main-content');
         if (main) {
-            main.innerHTML = `<div style="text-align:center;padding:40px 20px;"><h3>${this.t('not_registered')}</h3><p style="color:#888;margin:16px 0;">${this.t('not_registered_message')}</p><a href="https://t.me/PiratesDropBot" class="royal-btn full-width-btn">${this.t('register_now')}</a></div>`;
+            main.innerHTML = `<div style="text-align:center;padding:40px 20px;"><h3>\( {this.t('not_registered')}</h3><p style="color:#888;margin:16px 0;"> \){this.t('not_registered_message')}</p><a href="https://t.me/PiratesDropBot" class="royal-btn full-width-btn">${this.t('register_now')}</a></div>`;
         }
+    }
+    formatCompact(num) {
+        const n = Number(num) || 0;
+        if (n >= 1000000 && n % 1000000 === 0) return String(n / 1000000) + 'M';
+        if (n >= 1000) {
+            const k = n / 1000;
+            if (Math.abs(k - Math.round(k)) < 0.001) return String(Math.round(k)) + 'K';
+            return String(Math.round(k * 10) / 10) + 'K';
+        }
+        return Number.isInteger(n) ? String(n) : this.formatKopra(n);
+    }
+    escapeHtml(value) {
+        return String(value || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+    linkTitle(link) {
+        return (link.titles && (link.titles[this.lang] || link.titles.en)) || this.t(link.id);
+    }
+    rewardChips(kopr, gram) {
+        return `<div class="quest-rewards"><span class="reward-badge kopra-badge"><img class="coin-kopr" draggable="false" src="${this.kopraIcon()}" alt="KOPR"> \( {this.formatCompact(kopr)} KOPR</span><span class="reward-badge"><img class="coin-gram" draggable="false" src=" \){this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span></div>`;
+    }
+    currentChainQuest(list) {
+        const claims = this.claimedQuests || [];
+        for (const quest of list || []) {
+            if (!claims.includes(quest.id)) return quest;
+        }
+        return (list && list.length) ? list[list.length - 1] : null;
+    }
+    questProgressValue(type) {
+        if (type === 'tasks') return Number(this.totalTasksCompleted || 0);
+        if (type === 'earn') return Number(this.kopraBalance || 0);
+        if (type === 'invite') return Number(this.totalReferrals || 0);
+        if (type === 'verify') return this.verified ? 1 : 0;
+        return 0;
+    }
+    chainQuestCard(type, quest) {
+        if (!quest) return '';
+        const claims = this.claimedQuests || [];
+        const claimed = claims.includes(quest.id);
+        const current = this.questProgressValue(type);
+        const need = Number(quest.need || 0);
+        const ready = !claimed && current >= need;
+        const pct = need > 0 ? Math.max(0, Math.min(100, (Math.min(current, need) / need) * 100)) : 0;
+        const titleKey = type === 'tasks' ? 'quest_complete_tasks' : type === 'earn' ? 'quest_earn_kopr' : 'quest_invite_friends';
+        const title = this.t(titleKey, { count: this.formatCompact(need), amount: this.formatCompact(need) });
+        return `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title">\( {title}</div><button class="task-btn quest-claim" data-quest-id=" \){quest.id}" \( {ready ? '' : 'disabled'}> \){claimed ? this.t('claimed') : this.t('claim')}</button></div>\( {this.rewardChips(quest.kopr, quest.gram)}<div class="quest-progress"><div class="quest-progress-fill" style="width: \){pct}%"></div></div><div class="quest-progress-label">${this.formatCompact(Math.min(current, need))} / ${this.formatCompact(need)}</div></div>`;
+    }
+    questsHtml() {
+        const quests = this.config.QUESTS || {};
+        const verify = quests.verify;
+        const claims = this.claimedQuests || [];
+        let verifyCard = '';
+        if (verify) {
+            const claimed = claims.includes(verify.id);
+            const ready = !claimed && this.verified;
+            verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title">\( {this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id=" \){verify.id}" \( {ready ? '' : 'disabled'}> \){claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
+        }
+        return `<div class="hunter-banner"><i class="fas fa-trophy"></i> \( {this.t('quests')}</div> \){verifyCard}\( {this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))} \){this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}`;
+    }
+    officialLinksHtml() {
+        const links = this.config.OFFICIAL_LINKS || [];
+        const cards = links.map(link => `<div class="verify-task-item"><div class="task-icon"><i class="fas \( {this.escapeHtml(link.icon || 'fa-link')}"></i></div><div class="task-info"><h4> \){this.escapeHtml(this.linkTitle(link))}</h4></div><button class="task-btn start-btn official-visit" data-url="\( {this.escapeHtml(link.url || '')}"> \){this.t('visit')}</button></div>`).join('');
+        return `<div class="hunter-banner"><i class="fas fa-link"></i> \( {this.t('official_links')}</div><div class="official-links"> \){cards}</div>`;
+    }
+    miningCardHtml(pending, dailyReward, minClaim) {
+        const logo = `<div class="mining-logo-plain"><img src="${this.kopraIcon()}" class="mining-logo coin-kopr" alt="KOPR" draggable="false"></div>`;
+        if (this.welcomeBonusClaimed === false) {
+            const amount = this.config.WELCOME_BONUS_KOPR || 1000;
+            return `<div class="mining-card welcome-card">\( {logo}<button class="mining-claim-btn" id="claim-welcome-btn"><img src=" \){this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOPR" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim')} ${this.formatCompact(amount)} KOPR</button></div>`;
+        }
+        const speedPerHour = this.formatKopra(dailyReward / 24);
+        const dailySpeed = this.formatKopra(dailyReward);
+        const monthlySpeed = this.formatKopra(dailyReward * 30);
+        const ready = pending >= 1 ? `<div class="mining-ready-label" id="mining-ready-label">${this.t('ready_to_claim')}</div>` : '';
+        return `<div class="mining-card active">\( {logo}<div class="mining-big-number" id="mining-big-number"> \){this.formatKopra(pending)}</div><div class="miner-status active"><span class="dot"></span>\( {this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> \){speedPerHour}\( {this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> \){dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" \( {pending >= minClaim ? '' : 'disabled'}><img src=" \){this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOPR" style="width:22px;height:22px;object-fit:contain;"> \( {this.t('claim_mining')} <span id="mining-pending-num"> \){this.formatKopra(pending)}</span> KOPR</button>${ready}</div>`;
     }
     async renderHome() {
         const homePage = document.getElementById('home-page');
@@ -795,81 +908,73 @@ class App {
         await this.loadMiningInfo();
         const mining = this.miningInfo || {};
         const pending = mining.pending || 0;
-        const dailyReward = mining.dailyReward || (24 + this.kopraBalance * 0.05);
         const rate = mining.dailyRate || this.config.MINING_DAILY_RATE || 0.05;
+        const dailyReward = mining.dailyReward || (this.kopraBalance * rate);
         const minClaim = mining.minClaim || this.config.MIN_CLAIM_MINING_KOPR || 1;
-        const canClaim = pending >= minClaim;
-        const miningActive = true;
-        const minerClass = miningActive ? 'active' : 'inactive';
-        const activeMiner = miningActive ? { name: 'KOPR Miner' } : null;
-        const speedPerHour = this.formatKopra(dailyReward / 24);
-        const dailySpeed = this.formatKopra(dailyReward);
-        const statusHtml = miningActive ? `<div class="miner-status active"><span class="dot"></span>${this.t('miner_active').toUpperCase()}</div>` : `<div class="miner-status inactive"><span class="dot"></span>NOT ACTIVE</div>`;
-        const actionHtml = `<button class="mining-claim-btn" id="claim-mining-btn" disabled><img src="${this.kopraIcon()}" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;"> ${this.t('claim_mining')} <span id="mining-pending-num">${this.formatKopra(pending)}</span> KOPR</button>`;
-        const monthlySpeed = this.formatKopra(dailyReward * 30);
-        const miningHtml = `<div class="mining-card ${minerClass}"><div class="mining-logo-plain"><img src="${this.config.KOPR_ICON || this.kopraIcon()}" class="mining-logo" alt="KOPR"></div><div class="mining-big-number" id="mining-big-number">${this.formatKopra(pending)}</div><div class="mining-ready-label">READY TO CLAIM</div>${statusHtml}<div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value">${speedPerHour}${this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value">${dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div>${actionHtml}</div>`;
-        const promoHtml = `
+        const specialTasks = this.config.SPECIAL_TASKS || [];
+        const specialHtml = specialTasks.map(task => {
+            const completedFromServer = this._specialCompleted || [];
+            const done = completedFromServer.includes(task.id) || this.userCompletedTasks.has(task.id);
+            return `<div class="verify-task-item" data-task-id="\( {task.id}" data-task-type="special"><div class="task-icon"><i class="fas fa-clipboard-list"></i></div><div class="task-info"><h4> \){this.escapeHtml(task.title)}</h4></div><button class="task-btn \( {done ? 'done' : 'start-btn'}" data-task-id=" \){task.id}" data-task-type="special" data-url="\( {this.escapeHtml(task.url)}"> \){done ? this.t('done') : this.t('start')}</button></div>`;
+        }).join('');
+        homePage.innerHTML = `
+            ${this.miningCardHtml(pending, dailyReward, minClaim)}
+            <div class="verify-card glass-card">
+                <div class="card-title-row"><span class="card-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</span><button class="add-btn" id="add-verify-task-btn"><i class="fas fa-plus"></i></button></div>
+                <div class="verify-tasks" id="verify-special-tasks">${specialHtml}</div>
+                <div id="verify-db-tasks-container"></div>
+                <button class="verify-btn" id="verify-account-btn" ${this.verified ? 'disabled' : ''}>
+                    <i class="fas fa-shield-alt"></i> ${this.verified ? this.t('verified') : this.t('verify_bonus')}
+                </button>
+            </div>
+            ${this.officialLinksHtml()}
+        `;
+        this.attachHomeHandlers();
+        this.loadVerifyDbTasksList();
+        if (this.welcomeBonusClaimed !== false) this.startMiningTicker();
+        const claimBtn = document.getElementById('claim-mining-btn');
+        if (claimBtn) claimBtn.addEventListener('click', () => { this.vibrate('success'); this.claimMining(); });
+        const welcomeBtn = document.getElementById('claim-welcome-btn');
+        if (welcomeBtn) welcomeBtn.addEventListener('click', () => { this.vibrate('success'); this.claimWelcome(); });
+    }
+    async renderTasks() {
+        const tasksPage = document.getElementById('tasks-page');
+        if (!tasksPage) return;
+        if (this.jwtToken) {
+            try {
+                const fresh = await this.fetchFromServer('/api/get-user', {});
+                if (fresh.user) this.loadUserData(fresh.user);
+                if (fresh.completedTasks) fresh.completedTasks.forEach(id => this.userCompletedTasks.add(id));
+            } catch (e) {}
+        }
+        const commCount = (this.communityTasks || []).length;
+        const partCount = (this.partnerTasks || []).length;
+        tasksPage.innerHTML = `
             <div class="promo-card glass-card">
                 <div class="promo-header">
-                    <div class="promo-title"><img src="${this.gramIcon()}" class="banner-logo" alt="GRAM"> ${this.t('promo_code')}</div>
+                    <div class="promo-title"><i class="fas fa-ticket"></i> ${this.t('promo_code')}</div>
                 </div>
                 <div class="promo-input-group">
                     <input type="text" id="promo-input" class="form-input royal-input" placeholder="${this.t('enter_code')}" style="flex:1;">
                     <button id="promo-submit" class="promo-submit-btn">${this.t('claim')}</button>
                 </div>
             </div>
-        `;
-        const specialTasks = this.config.SPECIAL_TASKS || [];
-        const specialHtml = specialTasks.map(task => {
-            const isCompleted = this.userCompletedTasks.has(task.id) || (this.userCompletedTasks.has(task.id));
-            const completedFromServer = this._specialCompleted || [];
-            const done = completedFromServer.includes(task.id) || isCompleted;
-            return `
-                <div class="verify-task-item glass-card" data-task-id="${task.id}" data-task-type="special">
-                    <div class="task-icon"><i class="fas fa-clipboard-list"></i></div>
-                    <div class="task-info"><h4>${task.title}</h4></div>
-                    <button class="task-btn ${done ? 'done' : 'start-btn'}" data-task-id="${task.id}" data-task-type="special" data-url="${task.url}">${done ? this.t('done') : this.t('start')}</button>
-                </div>
-            `;
-        }).join('');
-        homePage.innerHTML = `
-            <div class="verify-card glass-card">
-                <div class="card-title-row"><span class="card-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</span><button class="add-btn" id="add-verify-task-btn"><i class="fas fa-plus"></i></button></div>
-                <div class="verify-tasks" id="verify-special-tasks">
-                    ${specialHtml}
-                </div>
-                <div id="verify-db-tasks-container"></div>
-                <button class="verify-btn" id="verify-account-btn" ${this.verified ? 'disabled' : ''}>
-                    <i class="fas fa-shield-alt"></i> ${this.verified ? this.t('verified') : this.t('verify_bonus')}
-                </button>
-            </div>
-            <div class="hunter-banner"><i class="fas fa-hammer"></i> ${this.t('mining_title')}</div>
-            ${miningHtml}
-            <div class="hunter-banner"><i class="fas fa-ticket"></i> ${this.t('promo_code')}</div>
-            ${promoHtml}
-        `;
-        this.attachHomeHandlers();
-        this.loadVerifyDbTasksList();
-        this.startMiningTicker();
-        const claimBtn = document.getElementById('claim-mining-btn');
-        if (claimBtn) claimBtn.addEventListener('click', () => { this.vibrate('success'); this.claimMining(); });
-    }
-    renderTasks() {
-        const tasksPage = document.getElementById('tasks-page');
-        if (!tasksPage) return;
-        const commCount = (this.communityTasks || []).length;
-        const partCount = (this.partnerTasks || []).length;
-        tasksPage.innerHTML = `
-            <div class="hunter-banner"><i class="fas fa-list-check"></i> ${this.t('tasks')}</div>
-            <div class="hunter-tabs"><button class="hunter-tab active" data-tab="community">${this.t('community')} <span class="tab-count">${commCount}</span></button><button class="hunter-tab" data-tab="partner">${this.t('partner')} <span class="tab-count">${partCount}</span></button></div>
-            <div class="hunter-actions"><button class="hunter-add" id="add-community-task-btn-tasks">+ ${this.t('add_task')}</button><button class="hunter-my" id="my-tasks-btn-tasks">${this.t('my_tasks')}</button></div>
+            <div class="hunter-tabs"><button class="hunter-tab active" data-tab="community">\( {this.t('community')} <span class="tab-count"> \){commCount}</span></button><button class="hunter-tab" data-tab="partner">\( {this.t('partner')} <span class="tab-count"> \){partCount}</span></button></div>
+            <div class="hunter-actions" id="community-only-actions"><button class="hunter-add" id="add-community-task-btn-tasks">+ \( {this.t('add_task')}</button><button class="hunter-my" id="my-tasks-btn-tasks"> \){this.t('my_tasks')}</button></div>
             <div id="community-tasks-container" class="tasks-list"><div class="task-loading"><i class="fas fa-spinner fa-pulse"></i><p>${this.t('loading')}</p></div></div>
             <div id="partner-tasks-container" class="tasks-list" style="display:none;"><div class="task-loading"><i class="fas fa-spinner fa-pulse"></i><p>${this.t('loading')}</p></div></div>
+            ${this.questsHtml()}
         `;
         const myBtn = document.getElementById('my-tasks-btn-tasks');
         if (myBtn) myBtn.addEventListener('click', () => { this.vibrate('light'); this.showMyTasksModal(); });
         const addBtn = document.getElementById('add-community-task-btn-tasks');
         if (addBtn) addBtn.addEventListener('click', () => { this.vibrate('light'); this.showAddCommunityTaskModal(); });
+        const promoInput = document.getElementById('promo-input');
+        const promoBtn = document.getElementById('promo-submit');
+        if (promoInput && promoBtn) {
+            promoInput.addEventListener('input', () => { promoBtn.classList.toggle('active', promoInput.value.trim().length > 0); });
+            promoBtn.addEventListener('click', () => { this.vibrate('success'); this.claimPromoCode(); });
+        }
         document.querySelectorAll('.hunter-tab').forEach(tab => tab.addEventListener('click', () => {
             this.vibrate('light');
             document.querySelectorAll('.hunter-tab').forEach(x => x.classList.remove('active'));
@@ -877,9 +982,17 @@ class App {
             const which = tab.getAttribute('data-tab');
             const comm = document.getElementById('community-tasks-container');
             const part = document.getElementById('partner-tasks-container');
-            if (comm) comm.style.display = which === 'community' ? 'block' : 'none';
-            if (part) part.style.display = which === 'partner' ? 'block' : 'none';
+            const actions = document.getElementById('community-only-actions');
+            if (comm) comm.style.display = which === 'community' ? 'flex' : 'none';
+            if (part) part.style.display = which === 'partner' ? 'flex' : 'none';
+            if (actions) actions.style.display = which === 'community' ? 'flex' : 'none';
         }));
+        document.querySelectorAll('.quest-claim').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                this.claimQuest(btn.getAttribute('data-quest-id'), btn);
+            });
+        });
         this.loadCommunityTasksList();
         this.loadPartnerTasksList();
     }
@@ -914,12 +1027,53 @@ class App {
                 }
             });
         });
+        document.querySelectorAll('.official-visit').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const url = btn.getAttribute('data-url');
+                if (url) window.open(url, '_blank');
+            });
+        });
         this.updateVerifyButtonState();
+    }
+    async claimWelcome() {
+        const btn = document.getElementById('claim-welcome-btn');
+        if (btn) btn.disabled = true;
+        try {
+            const result = await this.fetchFromServer('/api/claim-welcome', {});
+            if (result.success && result.user) {
+                this.loadUserData(result.user);
+                this.showNotification('Success', this.t('claimed'), 'success');
+                this.renderHome();
+            } else {
+                if (btn) btn.disabled = false;
+                this.showNotification('Error', result.error || 'Error', 'error');
+            }
+        } catch (e) {
+            if (btn) btn.disabled = false;
+            this.showNotification('Error', e.message || 'Error', 'error');
+        }
+    }
+    async claimQuest(questId, btn) {
+        if (btn) btn.disabled = true;
+        try {
+            const result = await this.fetchFromServer('/api/claim-quest', { questId });
+            if (result.success && result.user) {
+                this.loadUserData(result.user);
+                this.showNotification('Success', this.t('claimed'), 'success');
+                this.renderTasks();
+            } else {
+                if (btn) btn.disabled = false;
+                this.showNotification('Error', result.error || 'Error', 'error');
+            }
+        } catch (e) {
+            if (btn) btn.disabled = false;
+            this.showNotification('Error', e.message || 'Error', 'error');
+        }
     }
     startMiningTicker() {
         const mining = this.miningInfo || {};
         this._miningState = {
-            daily: mining.dailyReward || ((this.config.MINING_BASE_DAILY || 24) + this.kopraBalance * (this.config.MINING_DAILY_RATE || 0.05)),
+            daily: mining.dailyReward || (this.kopraBalance * (this.config.MINING_DAILY_RATE || 0.05)),
             minClaim: mining.minClaim || this.config.MIN_CLAIM_MINING_KOPR || 1,
             lastClaim: mining.lastClaim || Date.now()
         };
@@ -936,6 +1090,18 @@ class App {
             if (num) num.textContent = this.formatKopra(pending);
             const btn = document.getElementById('claim-mining-btn');
             if (btn) btn.disabled = pending < st.minClaim;
+            let readyEl = document.getElementById('mining-ready-label');
+            if (pending >= 1) {
+                if (!readyEl && btn) {
+                    readyEl = document.createElement('div');
+                    readyEl.id = 'mining-ready-label';
+                    readyEl.className = 'mining-ready-label';
+                    btn.insertAdjacentElement('afterend', readyEl);
+                }
+                if (readyEl) readyEl.textContent = this.t('ready_to_claim');
+            } else if (readyEl) {
+                readyEl.remove();
+            }
         }, 1000);
     }
     openLangModal() {
@@ -955,7 +1121,7 @@ class App {
         langs.forEach(l => {
             const b = document.createElement('button');
             b.className = 'lang-row' + (this.lang === l.code ? ' active' : '');
-            b.innerHTML = `<img src="https://flagcdn.com/w40/${l.flag}.png" alt="${l.name}"><span>${l.name}</span>` + (this.lang === l.code ? '<i class="fas fa-check"></i>' : '');
+            b.innerHTML = `<img src="https://flagcdn.com/w40/\( {l.flag}.png" alt=" \){l.name}"><span>${l.name}</span>` + (this.lang === l.code ? '<i class="fas fa-check"></i>' : '');
             b.addEventListener('click', () => { modal.style.display = 'none'; this.setLanguage(l.code); });
             wrap.appendChild(b);
         });
@@ -1002,7 +1168,7 @@ class App {
                 <div class="verify-task-item" data-task-id="${task.id}" data-task-type="verify">
                     <div class="task-icon"><i class="fas fa-clipboard-list"></i></div>
                     <div class="task-info"><h4>${task.name}</h4></div>
-                    <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="verify" data-url="${task.url}">${this.t('start')}</button>
+                    <button class="task-btn start-btn" data-task-id="\( {task.id}" data-task-type="verify" data-url=" \){task.url}">${this.t('start')}</button>
                 </div>
             `).join('');
             container.querySelectorAll('.task-btn').forEach(btn => {
@@ -1169,7 +1335,7 @@ class App {
                                 <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOPR</span>
                             </div>
                         </div>
-                        <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="community" data-url="${task.url}">${this.t('start')}</button>
+                        <button class="task-btn start-btn" data-task-id="\( {task.id}" data-task-type="community" data-url=" \){task.url}">${this.t('start')}</button>
                     </div>
                 </div>
             `).join('');
@@ -1220,7 +1386,7 @@ class App {
                                 <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOPR</span>
                             </div>
                         </div>
-                        <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="partner" data-url="${task.url}">${this.t('start')}</button>
+                        <button class="task-btn start-btn" data-task-id="\( {task.id}" data-task-type="partner" data-url=" \){task.url}">${this.t('start')}</button>
                     </div>
                 </div>
             `).join('');
@@ -1427,7 +1593,7 @@ class App {
         const tonkeeperLink = document.getElementById('tonkeeper-link');
         if (tonkeeperLink) {
             const wallet = this.config.PAYMENT_WALLET || this.config.TON_WALLET_ADDRESS || '';
-            tonkeeperLink.href = `https://app.tonkeeper.com/transfer/${wallet}?amount=${Math.floor(amount * 1e9)}&text=${memo}`;
+            tonkeeperLink.href = `https://app.tonkeeper.com/transfer/\( {wallet}?amount= \){Math.floor(amount * 1e9)}&text=${memo}`;
         }
         const checkBtn = document.getElementById('check-payment-btn');
         if (checkBtn) {
@@ -1523,26 +1689,26 @@ class App {
         const kopraPer = this.config.REFERRAL_REWARD_KOPR || 500;
         const percent = this.config.REFERRAL_TASKS_PERCENTAGE || 15;
         const botUsername = this.config.BOT_USERNAME || 'PiratesDropBot';
-        const refLink = `https://t.me/${botUsername}?start=${this.tgUser ? this.tgUser.id : ''}`;
+        const refLink = `https://t.me/\( {botUsername}?start= \){this.tgUser ? this.tgUser.id : ''}`;
         const canClaimGram = this.referralGramEarnings >= 0.001;
         const canClaimKopra = this.referralKopraEarnings >= 1;
         teamPage.innerHTML = `
             <div class="team-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-users"></i> ${this.t('referral_commissions')}</div>
-                <div class="referral-row"><img src="${this.gramIcon()}" alt="GRAM"><span>${this.t('earn_gram_line', { amount: this.formatGram(gramPer) })}</span></div>
-                <div class="referral-row"><img src="${this.kopraIcon()}" alt="KOPR"><span>${this.t('earn_kopra_line', { amount: this.formatKopra(kopraPer) })}</span></div>
+                <div class="referral-row"><img src="\( {this.gramIcon()}" alt="GRAM"><span> \){this.t('earn_gram_line', { amount: this.formatGram(gramPer) })}</span></div>
+                <div class="referral-row"><img src="\( {this.kopraIcon()}" alt="KOPR"><span> \){this.t('earn_kopra_line', { amount: this.formatKopra(kopraPer) })}</span></div>
                 <div class="referral-row"><span class="pct">%</span><span>${this.t('earn_percent_line', { percent })}</span></div>
                 <div class="team-stats-grid">
-                    <div class="team-stat-card"><div class="stat-number">${this.totalReferrals}</div><div class="stat-label">${this.t('total_referrals')}</div></div>
-                    <div class="team-stat-card"><div class="stat-number">${this.verifiedReferrals}</div><div class="stat-label">${this.t('verified_referrals')}</div></div>
+                    <div class="team-stat-card"><div class="stat-number">\( {this.totalReferrals}</div><div class="stat-label"> \){this.t('total_referrals')}</div></div>
+                    <div class="team-stat-card"><div class="stat-number">\( {this.verifiedReferrals}</div><div class="stat-label"> \){this.t('verified_referrals')}</div></div>
                 </div>
                 <div class="team-link-box">${refLink}</div>
                 <button class="copy-btn" id="copy-ref-btn"><i class="fas fa-copy"></i> ${this.t('copy')}</button>
             </div>
             <div class="referral-earnings-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-coins"></i> ${this.t('referral_earnings')}</div>
-                <div class="referral-earn-card"><img src="${this.gramIcon()}" alt="GRAM"><div class="referral-earn-info"><div class="referral-earn-name">GRAM</div><div class="referral-earn-amount">${this.formatGram(this.referralGramEarnings)} GRAM</div></div><button class="referral-earn-claim" data-claim-type="GRAM" ${canClaimGram ? '' : 'disabled'}>${this.t('claim')}</button></div>
-                <div class="referral-earn-card"><img src="${this.kopraIcon()}" alt="KOPR"><div class="referral-earn-info"><div class="referral-earn-name">KOPR</div><div class="referral-earn-amount">${this.formatKopra(this.referralKopraEarnings)} KOPR</div></div><button class="referral-earn-claim" data-claim-type="KOPR" ${canClaimKopra ? '' : 'disabled'}>${this.t('claim')}</button></div>
+                <div class="referral-earn-card"><img src="\( {this.gramIcon()}" alt="GRAM"><div class="referral-earn-info"><div class="referral-earn-name">GRAM</div><div class="referral-earn-amount"> \){this.formatGram(this.referralGramEarnings)} GRAM</div></div><button class="referral-earn-claim" data-claim-type="GRAM" \( {canClaimGram ? '' : 'disabled'}> \){this.t('claim')}</button></div>
+                <div class="referral-earn-card"><img src="\( {this.kopraIcon()}" alt="KOPR"><div class="referral-earn-info"><div class="referral-earn-name">KOPR</div><div class="referral-earn-amount"> \){this.formatKopra(this.referralKopraEarnings)} KOPR</div></div><button class="referral-earn-claim" data-claim-type="KOPR" \( {canClaimKopra ? '' : 'disabled'}> \){this.t('claim')}</button></div>
             </div>
         `;
         const copyBtn = document.getElementById('copy-ref-btn');
@@ -1597,7 +1763,7 @@ class App {
             }
             if (result.user) {
                 this.loadUserData(result.user);
-                this.showNotification('Success', `${this.t('mining_claimed')} +${this.formatKopra(result.claimed)} KOPR`, 'success');
+                this.showNotification('Success', `\( {this.t('mining_claimed')} + \){this.formatKopra(result.claimed)} KOPR`, 'success');
                 this.vibrate('success');
                 await this.loadMiningInfo();
                 this.renderHome();
@@ -1647,7 +1813,7 @@ class App {
         const minW = this.config.MINIMUM_WITHDRAW || 0.1;
         page.innerHTML = `
             <div class="withdraw-card glass-card">
-                <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM ${this.t('balance')}</div><div class="wb-amount">${this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">$${this.formatUsd(gramUsd)}</div></div>
+                <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM \( {this.t('balance')}</div><div class="wb-amount"> \){this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">\[ {this.formatUsd(gramUsd)}</div></div>
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_gram')}</label>
                     <div class="input-wrapper">
@@ -1664,7 +1830,7 @@ class App {
             </div>
             <div class="withdraw-card glass-card" style="position:relative;overflow:hidden;">
                 <div class="withdraw-locked">
-                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOPR"><div class="wb-info"><div class="wb-label">KOPR ${this.t('balance')}</div><div class="wb-amount">${this.formatKopra(this.kopraBalance)} KOPR</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
+                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOPR"><div class="wb-info"><div class="wb-label">KOPR \( {this.t('balance')}</div><div class="wb-amount"> \){this.formatKopra(this.kopraBalance)} KOPR</div></div><div class="wb-usd"> \]{this.formatUsd(kopraUsd)}</div></div>
                     <div class="form-group"><label class="form-label">${this.t('withdraw_kopra')}</label><input type="text" class="form-input royal-input" placeholder="KOPR" disabled></div>
                     <button class="withdraw-confirm-btn" disabled>${this.t('confirm_withdrawal')}</button>
                 </div>
@@ -1729,8 +1895,8 @@ class App {
             container.innerHTML = list.map(w => `
                 <div class="history-item">
                     <div><div class="history-amount"><img src="${this.gramIcon()}"> ${this.formatGram(w.gram_amount || w.amount || 0)} GRAM</div>
-                    ${w.tx_hash ? `<a class="history-explorer-link" href="https://tonviewer.com/transaction/${w.tx_hash}" target="_blank">View <i class="fas fa-external-link-alt"></i></a>` : ''}</div>
-                    <span class="history-status ${w.status || 'pending'}">${this.t(w.status || 'pending')}</span>
+                    \( {w.tx_hash ? `<a class="history-explorer-link" href="https://tonviewer.com/transaction/ \){w.tx_hash}" target="_blank">View <i class="fas fa-external-link-alt"></i></a>` : ''}</div>
+                    <span class="history-status \( {w.status || 'pending'}"> \){this.t(w.status || 'pending')}</span>
                 </div>
             `).join('');
         } catch (e) {
