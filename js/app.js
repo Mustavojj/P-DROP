@@ -275,7 +275,7 @@ const translations = {
         verify_bonus: "Подтвердить аккаунт",
         verified: "Подтверждён",
         unverified: "Не подтверждён",
-        promo_code: "Проموкод",
+        promo_code: "Промокод",
         enter_code: "Введите код",
         community_tasks: "Задания сообщества",
         add_task: "Добавить задание",
@@ -620,9 +620,24 @@ class App {
         document.body.appendChild(notif);
         setTimeout(() => notif.remove(), 3500);
     }
+    async fetchJson(url, options = {}, ms = 8000) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ms);
+        try {
+            return await fetch(url, { ...options, signal: ctrl.signal });
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+    revealApp() {
+        const loader = document.getElementById('app-loader');
+        const appEl = document.getElementById('app');
+        if (loader) loader.style.display = 'none';
+        if (appEl) appEl.style.display = 'block';
+    }
     async getConfig() {
         try {
-            const response = await fetch(`${this.serverUrl}/api/config`);
+            const response = await this.fetchJson(`${this.serverUrl}/api/config`);
             if (response.ok) {
                 this.config = await response.json();
                 if (this.config.KOPR_USD_PRICE) this.kopraUsdPrice = this.config.KOPR_USD_PRICE;
@@ -632,7 +647,7 @@ class App {
     }
     async loadPrices() {
         try {
-            const response = await fetch(`${this.serverUrl}/api/prices`);
+            const response = await this.fetchJson(`${this.serverUrl}/api/prices`);
             if (response.ok) {
                 const data = await response.json();
                 if (data.gramUsd) this.gramUsdPrice = data.gramUsd;
@@ -644,7 +659,7 @@ class App {
     async getServerTime() {
         try {
             const t0 = Date.now();
-            const response = await fetch(`${this.serverUrl}/api/config`);
+            const response = await this.fetchJson(`${this.serverUrl}/api/config`);
             const t1 = Date.now();
             if (response.ok) {
                 const data = await response.json();
@@ -659,21 +674,24 @@ class App {
             const headers = { 'Content-Type': 'application/json' };
             if (this.jwtToken) headers['Authorization'] = `Bearer ${this.jwtToken}`;
             const payload = { ...data };
-            const response = await fetch(`\( {this.serverUrl} \){endpoint}`, {
+            const response = await this.fetchJson(`\( {this.serverUrl} \){endpoint}`, {
                 method: method,
                 headers: headers,
                 body: JSON.stringify(payload)
             });
             const result = await response.json();
             if (result.error === 'Invalid token' || result.error === 'Token expired' || result.error === 'No token provided') {
-                const refreshed = await this.refreshToken();
-                if (refreshed) {
-                    return this.fetchFromServer(endpoint, data);
-                } else {
-                    this.isAuthenticated = false;
-                    this.showNotification('Error', 'Session expired. Please restart the app.', 'error');
+                if (endpoint === '/api/refresh' || this._refreshing) {
                     throw new Error('Auth required');
                 }
+                this._refreshing = true;
+                try {
+                    const refreshed = await this.refreshToken();
+                    if (refreshed) return this.fetchFromServer(endpoint, data);
+                } finally {
+                    this._refreshing = false;
+                }
+                throw new Error('Auth required');
             }
             if (result.error === 'user_not_registered') {
                 this.showNotRegisteredPage();
@@ -697,7 +715,7 @@ class App {
     }
     async getFromServer(endpoint) {
         try {
-            const response = await fetch(`\( {this.serverUrl} \){endpoint}`);
+            const response = await this.fetchJson(`\( {this.serverUrl} \){endpoint}`);
             return await response.json();
         } catch (error) {
             console.error('GET error:', error);
@@ -707,7 +725,7 @@ class App {
     async authenticate() {
         if (!this.tgUser) return false;
         try {
-            const response = await fetch(`${this.serverUrl}/api/auth`, {
+            const response = await this.fetchJson(`${this.serverUrl}/api/auth`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -902,10 +920,9 @@ class App {
         const ready = pending >= 1 ? `<div class="mining-ready-label" id="mining-ready-label">${this.t('ready_to_claim')}</div>` : '';
         return `<div class="mining-card active">\( {logo}<div class="mining-big-number" id="mining-big-number"> \){this.formatKopra(pending)}</div><div class="miner-status active"><span class="dot"></span>\( {this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> \){speedPerHour}\( {this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> \){dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" \( {pending >= minClaim ? '' : 'disabled'}><img src=" \){this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOPR" style="width:22px;height:22px;object-fit:contain;"> \( {this.t('claim_mining')} <span id="mining-pending-num"> \){this.formatKopra(pending)}</span> KOPR</button>${ready}</div>`;
     }
-    async renderHome() {
+    async renderHome(skipFetch) {
         const homePage = document.getElementById('home-page');
         if (!homePage) return;
-        await this.loadMiningInfo();
         const mining = this.miningInfo || {};
         const pending = mining.pending || 0;
         const rate = mining.dailyRate || this.config.MINING_DAILY_RATE || 0.05;
@@ -936,6 +953,12 @@ class App {
         if (claimBtn) claimBtn.addEventListener('click', () => { this.vibrate('success'); this.claimMining(); });
         const welcomeBtn = document.getElementById('claim-welcome-btn');
         if (welcomeBtn) welcomeBtn.addEventListener('click', () => { this.vibrate('success'); this.claimWelcome(); });
+        this.loadMiningInfo().then(() => {
+            if (skipFetch) return;
+            if (document.getElementById('home-page') && document.getElementById('home-page').classList.contains('active')) {
+                this.renderHome(true);
+            }
+        });
     }
     async renderTasks() {
         const tasksPage = document.getElementById('tasks-page');
@@ -1950,6 +1973,7 @@ class App {
     async initialize() {
         if (this.isInitialized) return;
         this.isInitialized = true;
+        this.revealApp();
         try {
             if (window.Telegram && window.Telegram.WebApp) {
                 this.tg = window.Telegram.WebApp;
@@ -1991,17 +2015,11 @@ class App {
             this.setupNavigation();
             this.setupEventListeners();
             this.startSnowfall();
-            const loader = document.getElementById('app-loader');
-            if (loader) loader.style.display = 'none';
-            const appEl = document.getElementById('app');
-            if (appEl) appEl.style.display = 'block';
+            this.revealApp();
             if (!this.tgUser) this.showNotRegisteredPage();
         } catch (e) {
             console.error('Init error:', e);
-            const loader = document.getElementById('app-loader');
-            if (loader) loader.style.display = 'none';
-            const appEl = document.getElementById('app');
-            if (appEl) appEl.style.display = 'block';
+            this.revealApp();
         }
     }
 }
