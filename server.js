@@ -25,7 +25,7 @@ function verifyTelegramInitData(initData) {
         if (!hash) return false;
         params.delete('hash');
         const dataCheck = Array.from(params.entries())
-            .map(([k, v]) => `${k}=${v}`)
+            .map(([k, v]) => `\( {k}= \){v}`)
             .sort()
             .join('\n');
         const secretKey = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
@@ -40,8 +40,8 @@ const APP_CONFIG = {
     BOT_LINK: 'https://t.me/PiratesDropBot?start=',
     TON_WALLET_ADDRESS: 'UQD9Q3Jz2a1b0fI7tHhF3Xz1kT6Qj2vE0dC0f1A2B3C4D5E6F7G8H9I',
     PAYMENT_WALLET: 'UQD9Q3Jz2a1b0fI7tHhF3Xz1kT6Qj2vE0dC0f1A2B3C4D5E6F7G8H9I',
-    OFFICIAL_CHANNEL_URL: 'https://t.me/PiratesDrop',
-    PAYOUTS_CHANNEL_URL: 'https://t.me/PiratesDropPayouts',
+    OFFICIAL_CHANNEL_URL: 'https://t.me/Kopr_news',
+    PAYOUTS_CHANNEL_URL: 'https://t.me/Kopr_payo',
     GRAM_ICON: 'https://i.postimg.cc/gktVp1HT/Glossy-Blue-Star-Gem-Badge-0d9c38f5.webp',
     TASK_IMAGE: 'https://i.postimg.cc/gktVp1HT/Glossy-Blue-Star-Gem-Badge-0d9c38f5.webp',
     KOPR_ICON: KOPR_ICON,
@@ -55,14 +55,51 @@ const APP_CONFIG = {
     PRICE_PER_100: 0.20,
     VERIFY_TASK_PRICE: 10,
     MINING_DAILY_RATE: 0.05,
-    MINING_BASE_DAILY: 24,
+    MINING_BASE_DAILY: 0,
     MIN_CLAIM_MINING_KOPR: 1,
+    WELCOME_BONUS_KOPR: 1000,
     KOPR_USD_PRICE: 0.001,
     GRAM_USD_PRICE: 0.95,
     TASK_VERIFICATION_DELAY: 10,
     MINIMUM_WITHDRAW: 0.10,
     MAXIMUM_WITHDRAW: 100,
     WITHDRAWAL_FEES: 0.01,
+    OFFICIAL_LINKS: [
+        { id: 'official_channel', icon: 'fa-bullhorn', url: 'https://t.me/Kopr_news', titles: { en: 'Official Channel', ar: 'القناة الرسمية', ru: 'Официальный канал', fa: 'کانال رسمی' } },
+        { id: 'payouts_channel', icon: 'fa-sack-dollar', url: 'https://t.me/Kopr_payo', titles: { en: 'Payouts Channel', ar: 'قناة المدفوعات', ru: 'Канал выплат', fa: 'کانال پرداخت‌ها' } },
+        { id: 'group_chat', icon: 'fa-comments', url: 'https://t.me/Kopr_chat', titles: { en: 'Group Chat', ar: 'دردشة المجموعة', ru: 'Групповой чат', fa: 'گفتگوی گروه' } }
+    ],
+    QUESTS: {
+        verify: { id: 'verify_account', kopr: 500, gram: 0.01 },
+        tasks: [
+            { id: 'tasks_10', need: 10, kopr: 100, gram: 0.001 },
+            { id: 'tasks_25', need: 25, kopr: 250, gram: 0.003 },
+            { id: 'tasks_50', need: 50, kopr: 500, gram: 0.005 },
+            { id: 'tasks_100', need: 100, kopr: 1000, gram: 0.01 },
+            { id: 'tasks_500', need: 500, kopr: 5000, gram: 0.02 },
+            { id: 'tasks_1000', need: 1000, kopr: 10000, gram: 0.03 }
+        ],
+        earn: [
+            { id: 'earn_1k', need: 1000, kopr: 100, gram: 0.001 },
+            { id: 'earn_5k', need: 5000, kopr: 250, gram: 0.002 },
+            { id: 'earn_10k', need: 10000, kopr: 500, gram: 0.003 },
+            { id: 'earn_25k', need: 25000, kopr: 2000, gram: 0.004 },
+            { id: 'earn_50k', need: 50000, kopr: 5000, gram: 0.005 },
+            { id: 'earn_100k', need: 100000, kopr: 7000, gram: 0.01 },
+            { id: 'earn_500k', need: 500000, kopr: 10000, gram: 0.03 },
+            { id: 'earn_1m', need: 1000000, kopr: 25000, gram: 0.05 }
+        ],
+        invite: [
+            { id: 'invite_5', need: 5, kopr: 2000, gram: 0.01 },
+            { id: 'invite_10', need: 10, kopr: 3000, gram: 0.02 },
+            { id: 'invite_25', need: 25, kopr: 5000, gram: 0.03 },
+            { id: 'invite_50', need: 50, kopr: 7000, gram: 0.04 },
+            { id: 'invite_100', need: 100, kopr: 10000, gram: 0.05 },
+            { id: 'invite_250', need: 250, kopr: 15000, gram: 0.06 },
+            { id: 'invite_500', need: 500, kopr: 20000, gram: 0.08 },
+            { id: 'invite_1000', need: 1000, kopr: 25000, gram: 0.1 }
+        ]
+    },
     SPECIAL_TASKS: [
         { id: 'task_join_pirates', title: 'Join Pirates Drop', description: '', url: 'https://t.me/PiratesDrop', icon: 'fa-users', reward: 0 },
         { id: 'task_join_payouts', title: 'Join Payouts Channel', description: '', url: 'https://t.me/PiratesDropPayouts', icon: 'fa-money-bill-wave', reward: 0 },
@@ -92,14 +129,42 @@ function getCurrentTime() {
     return Date.now();
 }
 function getMiningPending(user) {
-    if (!user) return 0;
+    if (!user || user.welcome_bonus === false) return 0;
     const balance = user.kopra_balance || 0;
-    const base = APP_CONFIG.MINING_BASE_DAILY || 24;
     const rate = APP_CONFIG.MINING_DAILY_RATE || 0.05;
-    const daily = base + balance * rate;
+    const daily = balance * rate;
     const last = user.mining_last_claim || user.created_at || Date.now();
     const elapsedDays = Math.max(0, (Date.now() - last) / 86400000);
     return daily * elapsedDays;
+}
+function normalizeClaims(value) {
+    if (Array.isArray(value)) return value.filter(v => typeof v === 'string');
+    if (typeof value === 'string') {
+        try {
+            const parsed = JSON.parse(value);
+            return Array.isArray(parsed) ? parsed.filter(v => typeof v === 'string') : [];
+        } catch (e) {
+            return [];
+        }
+    }
+    return [];
+}
+function findQuest(questId) {
+    const quests = APP_CONFIG.QUESTS || {};
+    if (quests.verify && quests.verify.id === questId) return { ...quests.verify, type: 'verify', need: 1 };
+    for (const type of ['tasks', 'earn', 'invite']) {
+        const list = quests[type] || [];
+        const found = list.find(q => q.id === questId);
+        if (found) return { ...found, type };
+    }
+    return null;
+}
+function questProgress(user, type) {
+    if (type === 'verify') return user.verified ? 1 : 0;
+    if (type === 'tasks') return Number(user.total_tasks_completed || 0);
+    if (type === 'earn') return Number(user.kopra_balance || 0);
+    if (type === 'invite') return Number(user.total_referrals || 0);
+    return 0;
 }
 const withdrawLocks = new Map();
 const generalLimiter = rateLimit({
@@ -147,7 +212,7 @@ function authenticate(req, res, next) {
 const userCooldowns = new Map();
 function checkCooldown(userId, path) {
     const now = Date.now();
-    const key = `${userId}:${path}`;
+    const key = `\( {userId}: \){path}`;
     const last = userCooldowns.get(key);
     if (last && (now - last) < 2000) {
         return false;
@@ -231,7 +296,7 @@ async function checkUserInChannel(userId, chatId) {
     try {
         if (!BOT_TOKEN) return false;
         const cleanChatId = chatId.startsWith('@') ? chatId : `@${chatId}`;
-        const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanChatId)}&user_id=${userId}`);
+        const response = await fetch(`https://api.telegram.org/bot\( {BOT_TOKEN}/getChatMember?chat_id= \){encodeURIComponent(cleanChatId)}&user_id=${userId}`);
         const data = await response.json();
         if (!data.ok) return false;
         const status = data.result?.status;
@@ -248,7 +313,7 @@ async function checkBotIsAdminInChannel(chatId) {
         const meData = await meRes.json();
         const botId = meData?.result?.id;
         if (!botId) return false;
-        const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanChatId)}&user_id=${botId}`);
+        const response = await fetch(`https://api.telegram.org/bot\( {BOT_TOKEN}/getChatMember?chat_id= \){encodeURIComponent(cleanChatId)}&user_id=${botId}`);
         const data = await response.json();
         if (!data.ok) return false;
         const status = data.result?.status;
@@ -307,7 +372,7 @@ class OxaPay {
         this.baseUrl = sandbox ? 'https://api-sandbox.oxapay.com/merchants' : 'https://api.oxapay.com/merchants';
     }
     async request(endpoint, payload) {
-        const url = `${this.baseUrl}${endpoint}`;
+        const url = `\( {this.baseUrl} \){endpoint}`;
         const headers = {
             'payout_api_key': this.apiKey,
             'Content-Type': 'application/json'
@@ -354,7 +419,7 @@ class OxaPay {
         }
     }
     async getPayoutStatus(trackId) {
-        const url = `${this.baseUrl}/payout/${trackId}`;
+        const url = `\( {this.baseUrl}/payout/ \){trackId}`;
         const headers = {
             'payout_api_key': this.apiKey,
             'Content-Type': 'application/json'
@@ -449,6 +514,8 @@ app.post('/api/auth', async (req, res) => {
                 verified_referrals: 0,
                 total_tasks_completed: 0,
                 task_count: 0,
+                welcome_bonus: false,
+                claimed_quests: [],
                 state: 'active',
                 created_at: getCurrentTime()
             };
@@ -578,7 +645,7 @@ app.post('/api/mining-info', authenticate, async (req, res) => {
             success: true,
             kopraBalance: kopraBalance,
             pending: pending,
-            dailyReward: (APP_CONFIG.MINING_BASE_DAILY || 24) + kopraBalance * (APP_CONFIG.MINING_DAILY_RATE || 0.05),
+            dailyReward: kopraBalance * (APP_CONFIG.MINING_DAILY_RATE || 0.05),
             dailyRate: APP_CONFIG.MINING_DAILY_RATE || 0.05,
             canClaim: pending >= (APP_CONFIG.MIN_CLAIM_MINING_KOPR || 1),
             minClaim: APP_CONFIG.MIN_CLAIM_MINING_KOPR || 1,
@@ -1159,6 +1226,86 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         res.status(500).json({ error: 'Payouts not available now.' });
     } finally {
         setTimeout(() => withdrawLocks.delete(userId), 3000);
+    }
+});
+app.post('/api/claim-welcome', authenticate, strictLimiter, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const user = await getUser(userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        if (user.welcome_bonus !== false) {
+            return res.status(400).json({ error: 'Welcome bonus already claimed' });
+        }
+        const amount = Number(APP_CONFIG.WELCOME_BONUS_KOPR || 1000);
+        const previousClaim = user.mining_last_claim || null;
+        const { data: locked, error: lockError } = await supabase
+            .from('users')
+            .update({ welcome_bonus: true, mining_last_claim: getCurrentTime() })
+            .eq('id', userId)
+            .eq('welcome_bonus', false)
+            .select()
+            .single();
+        if (lockError || !locked) {
+            return res.status(400).json({ error: 'Welcome bonus already claimed' });
+        }
+        try {
+            await incrementKopra(userId, amount);
+        } catch (payError) {
+            await supabase.from('users').update({ welcome_bonus: false, mining_last_claim: previousClaim }).eq('id', userId);
+            throw payError;
+        }
+        const freshUser = await getUser(userId);
+        res.json({ success: true, user: freshUser, claimed: amount });
+    } catch (error) {
+        logFailure('/api/claim-welcome', req._userId, req.ip, error);
+        res.status(500).json({ error: error.message });
+    }
+});
+app.post('/api/claim-quest', authenticate, strictLimiter, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const questId = String(req.body?.questId || '');
+        const quest = findQuest(questId);
+        if (!quest) return res.status(404).json({ error: 'Quest not found' });
+        const user = await getUser(userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        const claims = normalizeClaims(user.claimed_quests);
+        if (claims.includes(questId)) {
+            return res.status(400).json({ error: 'Quest already claimed' });
+        }
+        if (quest.type !== 'verify') {
+            const chain = APP_CONFIG.QUESTS[quest.type] || [];
+            const index = chain.findIndex(item => item.id === questId);
+            for (let i = 0; i < index; i++) {
+                if (!claims.includes(chain[i].id)) {
+                    return res.status(400).json({ error: 'Previous quest is not claimed' });
+                }
+            }
+        }
+        const progress = questProgress(user, quest.type);
+        if (progress < Number(quest.need || 0)) {
+            return res.status(400).json({ error: 'Quest is not complete' });
+        }
+        const nextClaims = [...claims, questId];
+        let updateQuery = supabase.from('users').update({ claimed_quests: nextClaims }).eq('id', userId);
+        if (user.claimed_quests == null) updateQuery = updateQuery.is('claimed_quests', null);
+        else updateQuery = updateQuery.eq('claimed_quests', user.claimed_quests);
+        const { data: locked, error: lockError } = await updateQuery.select().single();
+        if (lockError || !locked) {
+            return res.status(400).json({ error: 'Quest already claimed' });
+        }
+        try {
+            if (quest.kopr > 0) await incrementKopra(userId, Number(quest.kopr));
+            if (quest.gram > 0) await incrementGram(userId, Number(quest.gram));
+        } catch (payError) {
+            await supabase.from('users').update({ claimed_quests: user.claimed_quests || [] }).eq('id', userId);
+            throw payError;
+        }
+        const freshUser = await getUser(userId);
+        res.json({ success: true, user: freshUser, questId });
+    } catch (error) {
+        logFailure('/api/claim-quest', req._userId, req.ip, error);
+        res.status(500).json({ error: error.message });
     }
 });
 const PORT = process.env.PORT || 8080;
