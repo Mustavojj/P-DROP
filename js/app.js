@@ -21,7 +21,7 @@ const translations = {
         session: "Session",
         mining_title: "Mining",
         earn_gram_line: "Earn {amount} GRAM Each Verified Referral",
-        earn_kopra_line: "Earn {amount} KOPR Each Verified Referral",
+        earn_kopra_line: "Earn {amount} KOP Each Verified Referral",
         earn_percent_line: "Earn a {percent}% commission",
         add_verify_task: "Add Verify Task",
         enter_code: "Enter code",
@@ -100,32 +100,32 @@ const translations = {
         min_withdrawal_label: "Minimum Withdrawal: {amount} GRAM",
         partner_tasks: "Partner Tasks",
         mining: "Mining",
-        kopra: "KOPR",
+        kopra: "KOP",
         coming_soon: "Coming Soon",
-        withdraw_kopra: "Withdraw KOPR",
+        withdraw_kopra: "Withdraw KOP",
         claim_mining: "CLAIM",
         mining_rewards: "Mining Rewards",
         mining_daily_rate: "Daily Mining 5%",
-        mining_balance: "KOPR Balance",
+        mining_balance: "KOP Balance",
         mining_pending: "Pending Mining Rewards",
         mining_daily_reward: "Daily Reward",
-        mining_claim_hint: "You can claim when rewards reach 1 KOPR",
+        mining_claim_hint: "You can claim when rewards reach 1 KOP",
         mining_claimed: "Mining rewards claimed!",
         mining_how_title: "How Mining Works",
-        mining_how_1: "Your KOPR balance mines automatically every day",
+        mining_how_1: "Your KOP balance mines automatically every day",
         mining_how_2: "You earn 5% of your balance daily",
-        mining_how_3: "Claim when your pending rewards reach 1 KOPR",
+        mining_how_3: "Claim when your pending rewards reach 1 KOP",
         mining_example_title: "Example",
-        mining_example_text: "Balance 1000 KOPR = 50 KOPR every day",
+        mining_example_text: "Balance 1000 KOP = 50 KOP every day",
         mining_progress: "Progress to claim",
         mining_rate_label: "Daily Rate",
-        mining_empty: "Hold KOPR to start mining",
+        mining_empty: "Hold KOP to start mining",
         add_verify_task: "Add Verify Task",
         verify_task_price: "Price: {amount} GRAM",
         verify_task_added: "Verify task added successfully!",
         task_completed: "Task completed!",
-        earn_kopra_per_referral: "Earn {amount} KOPR each verified referral",
-        referral_kopra_earnings: "Referral KOPR Earnings",
+        earn_kopra_per_referral: "Earn {amount} KOP each verified referral",
+        referral_kopra_earnings: "Referral KOP Earnings",
         official_links: "Official Links",
         visit: "Visit",
         group_chat: "Group Chat",
@@ -133,7 +133,7 @@ const translations = {
         claimed: "Claimed",
         ready_to_claim: "READY TO CLAIM",
         quest_complete_tasks: "Complete {count} Tasks",
-        quest_earn_kopr: "Earn {amount} KOPR",
+        quest_earn_kopr: "Earn {amount} KOP",
         quest_invite_friends: "Invite {count} Friends"
     },
     ar: {
@@ -226,32 +226,32 @@ const translations = {
         min_withdrawal_label: "الحد الأدنى للسحب: {amount} GRAM",
         partner_tasks: "مهام الشركاء",
         mining: "التعدين",
-        kopra: "KOPR",
+        kopra: "KOP",
         coming_soon: "قريباً",
-        withdraw_kopra: "سحب KOPR",
+        withdraw_kopra: "سحب KOP",
         claim_mining: "استلام",
         mining_rewards: "مكافآت التعدين",
         mining_daily_rate: "التعدين اليومي 5%",
-        mining_balance: "رصيد KOPR",
+        mining_balance: "رصيد KOP",
         mining_pending: "مكافآت التعدين المعلقة",
         mining_daily_reward: "المكافأة اليومية",
-        mining_claim_hint: "يمكنك الاستلام عند وصول المكافآت إلى 1 KOPR",
+        mining_claim_hint: "يمكنك الاستلام عند وصول المكافآت إلى 1 KOP",
         mining_claimed: "تم استلام مكافآت التعدين!",
         mining_how_title: "كيف يعمل التعدين؟",
-        mining_how_1: "رصيد KOPR الخاص بك يعدن تلقائيا كل يوم",
+        mining_how_1: "رصيد KOP الخاص بك يعدن تلقائيا كل يوم",
         mining_how_2: "تحصل على 5% من رصيدك يوميا",
-        mining_how_3: "استلم عندما تصل مكافآتك المعلقة إلى 1 KOPR",
+        mining_how_3: "استلم عندما تصل مكافآتك المعلقة إلى 1 KOP",
         mining_example_title: "مثال",
-        mining_example_text: "رصيد 1000 KOPR = 50 KOPR كل يوم",
+        mining_example_text: "رصيد 1000 KOP = 50 KOP كل يوم",
         mining_progress: "التقدم نحو الاستلام",
         mining_rate_label: "المعدل اليومي",
-        mining_empty: "احتفظ بـ KOPR لبدء التعدين",
+        mining_empty: "احتفظ بـ KOP لبدء التعدين",
         add_verify_task: "إضافة مهمة تحقق",
         verify_task_price: "السعر: {amount} GRAM",
         verify_task_added: "تمت إضافة مهمة التحقق بنجاح!",
         task_completed: "تم إكمال المهمة!",
-        earn_kopra_per_referral: "اربح {amount} KOPR لكل إحالة موثقة",
-        referral_kopra_earnings: "أرباح إحالة KOPR",
+        earn_kopra_per_referral: "اربح {amount} KOP لكل إحالة موثقة",
+        referral_kopra_earnings: "أرباح إحالة KOP",
         official_links: "الروابط الرسمية",
         visit: "زيارة",
         group_chat: "دردشة المجموعة",
@@ -259,7 +259,7 @@ const translations = {
         claimed: "تم الاستلام",
         ready_to_claim: "جاهز للاستلام",
         quest_complete_tasks: "أكمل {count} مهمة",
-        quest_earn_kopr: "اجمع {amount} KOPR",
+        quest_earn_kopr: "اجمع {amount} KOP",
         quest_invite_friends: "ادعُ {count} أصدقاء"
     },
     ru: {
@@ -352,32 +352,32 @@ const translations = {
         min_withdrawal_label: "Минимальный вывод: {amount} GRAM",
         partner_tasks: "Партнёрские задания",
         mining: "Майнинг",
-        kopra: "KOPR",
+        kopra: "KOP",
         coming_soon: "Скоро",
-        withdraw_kopra: "Вывести KOPR",
+        withdraw_kopra: "Вывести KOP",
         claim_mining: "ЗАБРАТЬ",
         mining_rewards: "Награды майнинга",
         mining_daily_rate: "Ежедневный майнинг 5%",
-        mining_balance: "Баланс KOPR",
+        mining_balance: "Баланс KOP",
         mining_pending: "Ожидающие награды майнинга",
         mining_daily_reward: "Ежедневная награда",
-        mining_claim_hint: "Вы можете забрать, когда награды достигнут 1 KOPR",
+        mining_claim_hint: "Вы можете забрать, когда награды достигнут 1 KOP",
         mining_claimed: "Награды майнинга получены!",
         mining_how_title: "Как работает майнинг?",
-        mining_how_1: "Ваш баланс KOPR майнит автоматически каждый день",
+        mining_how_1: "Ваш баланс KOP майнит автоматически каждый день",
         mining_how_2: "Вы получаете 5% от баланса ежедневно",
-        mining_how_3: "Забирайте, когда награды достигнут 1 KOPR",
+        mining_how_3: "Забирайте, когда награды достигнут 1 KOP",
         mining_example_title: "Пример",
-        mining_example_text: "Баланс 1000 KOPR = 50 KOPR каждый день",
+        mining_example_text: "Баланс 1000 KOP = 50 KOP каждый день",
         mining_progress: "Прогресс до получения",
         mining_rate_label: "Дневная ставка",
-        mining_empty: "Держите KOPR, чтобы начать майнинг",
+        mining_empty: "Держите KOP, чтобы начать майнинг",
         add_verify_task: "Добавить задание проверки",
         verify_task_price: "Цена: {amount} GRAM",
         verify_task_added: "Задание проверки добавлено!",
         task_completed: "Задание выполнено!",
-        earn_kopra_per_referral: "Зарабатывай {amount} KOPR за каждого подтверждённого реферала",
-        referral_kopra_earnings: "Реферальный доход KOPR",
+        earn_kopra_per_referral: "Зарабатывай {amount} KOP за каждого подтверждённого реферала",
+        referral_kopra_earnings: "Реферальный доход KOP",
         official_links: "Официальные ссылки",
         visit: "Перейти",
         group_chat: "Групповой чат",
@@ -385,7 +385,7 @@ const translations = {
         claimed: "Получено",
         ready_to_claim: "ГОТОВО К ПОЛУЧЕНИЮ",
         quest_complete_tasks: "Выполните {count} заданий",
-        quest_earn_kopr: "Заработайте {amount} KOPR",
+        quest_earn_kopr: "Заработайте {amount} KOP",
         quest_invite_friends: "Пригласите {count} друзей"
     },
     fa: {
@@ -478,32 +478,32 @@ const translations = {
         min_withdrawal_label: "حداقل برداشت: {amount} GRAM",
         partner_tasks: "وظایف شریک",
         mining: "استخراج",
-        kopra: "KOPR",
+        kopra: "KOP",
         coming_soon: "به زودی",
-        withdraw_kopra: "برداشت KOPR",
+        withdraw_kopra: "برداشت KOP",
         claim_mining: "دریافت",
         mining_rewards: "پاداش‌های استخراج",
         mining_daily_rate: "استخراج روزانه ۵٪",
-        mining_balance: "موجودی KOPR",
+        mining_balance: "موجودی KOP",
         mining_pending: "پاداش‌های استخراج در انتظار",
         mining_daily_reward: "پاداش روزانه",
-        mining_claim_hint: "وقتی پاداش‌ها به ۱ KOPR رسید می‌توانید دریافت کنید",
+        mining_claim_hint: "وقتی پاداش‌ها به ۱ KOP رسید می‌توانید دریافت کنید",
         mining_claimed: "پاداش‌های استخراج دریافت شد!",
         mining_how_title: "استخراج چگونه کار می‌کند؟",
-        mining_how_1: "موجودی KOPR شما هر روز به صورت خودکار استخراج می‌کند",
+        mining_how_1: "موجودی KOP شما هر روز به صورت خودکار استخراج می‌کند",
         mining_how_2: "روزانه ۵٪ از موجودی خود را دریافت می‌کنید",
-        mining_how_3: "وقتی پاداش‌ها به ۱ KOPR رسید، دریافت کنید",
+        mining_how_3: "وقتی پاداش‌ها به ۱ KOP رسید، دریافت کنید",
         mining_example_title: "مثال",
-        mining_example_text: "موجودی ۱۰۰۰ KOPR = روزانه ۵۰ KOPR",
+        mining_example_text: "موجودی ۱۰۰۰ KOP = روزانه ۵۰ KOP",
         mining_progress: "پیشرفت تا دریافت",
         mining_rate_label: "نرخ روزانه",
-        mining_empty: "برای شروع استخراج KOPR نگه دارید",
+        mining_empty: "برای شروع استخراج KOP نگه دارید",
         add_verify_task: "افزودن وظیفه تأیید",
         verify_task_price: "قیمت: {amount} GRAM",
         verify_task_added: "وظیفه تأیید با موفقیت اضافه شد!",
         task_completed: "وظیفه انجام شد!",
-        earn_kopra_per_referral: "برای هر معرفی تأیید شده {amount} KOPR کسب کنید",
-        referral_kopra_earnings: "درآمد معرفی KOPR",
+        earn_kopra_per_referral: "برای هر معرفی تأیید شده {amount} KOP کسب کنید",
+        referral_kopra_earnings: "درآمد معرفی KOP",
         official_links: "لینک‌های رسمی",
         visit: "بازدید",
         group_chat: "گفتگوی گروه",
@@ -511,7 +511,7 @@ const translations = {
         claimed: "دریافت شد",
         ready_to_claim: "آماده دریافت",
         quest_complete_tasks: "{count} وظیفه را کامل کنید",
-        quest_earn_kopr: "{amount} KOPR کسب کنید",
+        quest_earn_kopr: "{amount} KOP کسب کنید",
         quest_invite_friends: "{count} دوست دعوت کنید"
     }
 };
@@ -583,6 +583,18 @@ class App {
         if (n === 0) return '0';
         return n.toFixed(3);
     }
+
+
+    formatCompactKop(num) {
+        const n = parseFloat(num) || 0;
+        if (n >= 1000000) return (n / 1000000).toFixed(2).replace(/\.0+$/, '') + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(2).replace(/\.0+$/, '') + 'K';
+        return this.formatKopra(n);
+    }
+    formatMining(num) {
+        const n = parseFloat(num) || 0;
+        return n.toFixed(5);
+    }
     formatKopra(num) {
         const n = parseFloat(num) || 0;
         if (Number.isInteger(n)) return String(n);
@@ -615,7 +627,7 @@ class App {
         if (existing) existing.remove();
         const notif = document.createElement('div');
         notif.className = `notif ${type}`;
-        notif.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle'}" style="color: ${type === 'success' ? '#4AA8FF' : type === 'error' ? '#e74c3c' : '#f39c12'}"></i><div><strong>${title}</strong><div style="font-size:0.8rem;color:#ccc;"> ${message}</div></div>`;
+        notif.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle'}" style="color:#e8c56b"></i><div><strong>${title}</strong><div style="font-size:0.8rem;color:#f6f3ea;"> ${message}</div></div>`;
         document.body.appendChild(notif);
         setTimeout(() => notif.remove(), 3500);
     }
@@ -789,7 +801,7 @@ class App {
         const kopraEl = document.getElementById('header-kopra');
         if (kopraEl) {
             const span = kopraEl.querySelector('span');
-            if (span) span.textContent = this.formatKopra(this.kopraBalance);
+            if (span) span.textContent = this.formatCompactKop(this.kopraBalance);
             const img = kopraEl.querySelector('img');
             if (img) img.src = this.kopraIcon();
         }
@@ -811,8 +823,8 @@ class App {
             nameEl.textContent = this.tgUser.first_name || this.tgUser.username || 'User';
         }
         const photoEl = document.getElementById('user-photo');
-        if (photoEl && this.tgUser?.photo_url) {
-            photoEl.src = this.tgUser.photo_url;
+        if (photoEl) {
+            photoEl.src = this.tgUser?.photo_url || 'https://i.postimg.cc/jSGywN96/In-Collage-20261125-193120332.png';
         }
     }
     async checkMembership(channel) {
@@ -862,7 +874,7 @@ class App {
         return (link.titles && (link.titles[this.lang] || link.titles.en)) || this.t(link.id);
     }
     rewardChips(kopr, gram) {
-        return `<div class="quest-rewards"><span class="reward-badge kopra-badge"><img class="coin-kopr" draggable="false" src="${this.kopraIcon()}" alt="KOPR"> ${this.formatCompact(kopr)} KOPR</span><span class="reward-badge"><img class="coin-gram" draggable="false" src=" ${this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span></div>`;
+        return `<div class="quest-rewards"><span class="reward-badge kopra-badge"><img class="coin-kopr" draggable="false" src="${this.kopraIcon()}" alt="KOP"> ${this.formatCompact(kopr)} KOP</span><span class="reward-badge"><img class="coin-gram" draggable="false" src=" ${this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span></div>`;
     }
     currentChainQuest(list) {
         const claims = this.claimedQuests || [];
@@ -899,7 +911,7 @@ class App {
         if (verify) {
             const claimed = claims.includes(verify.id);
             const ready = !claimed && this.verified;
-            verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title">${this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id=" ${verify.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
+            verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id=" ${verify.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
         }
         return `<div class="glass-card" style="padding:14px;"><div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-trophy"></i> ${this.t('quests')}</div>${verifyCard}${this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))}${this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}</div>`;
     }
@@ -909,16 +921,16 @@ class App {
         return `<div class="glass-card" style="padding:14px;"><div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-link"></i> ${this.t('official_links')}</div><div class="official-links">${cards}</div></div>`;
     }
     miningCardHtml(pending, dailyReward, minClaim) {
-        const logo = `<div class="mining-logo-plain"><img src="${this.kopraIcon()}" class="mining-logo coin-kopr" alt="KOPR" draggable="false"></div>`;
+        const logo = `<div class="mining-logo-plain"><img src="${this.kopraIcon()}" class="mining-logo coin-kopr" alt="KOP" draggable="false"></div>`;
         if (this.welcomeBonusClaimed === false) {
             const amount = this.config.WELCOME_BONUS_KOPR || 1000;
-            return `<div class="mining-card welcome-card">${logo}<button class="mining-claim-btn" id="claim-welcome-btn"><img src=" ${this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOPR" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim')} ${this.formatCompact(amount)} KOPR</button></div>`;
+            return `<div class="mining-card welcome-card">${logo}<button class="mining-claim-btn" id="claim-welcome-btn"><img src=" ${this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOP" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim')} ${this.formatCompact(amount)} KOP</button></div>`;
         }
         const speedPerHour = this.formatKopra(dailyReward / 24);
         const dailySpeed = this.formatKopra(dailyReward);
         const monthlySpeed = this.formatKopra(dailyReward * 30);
         const ready = pending >= 1 ? `<div class="mining-ready-label" id="mining-ready-label">${this.t('ready_to_claim')}</div>` : '';
-        return `<div class="mining-card active">${logo}<div class="mining-big-number" id="mining-big-number"> ${this.formatKopra(pending)}</div><div class="miner-status active"><span class="dot"></span>${this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> ${speedPerHour}${this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> ${dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" ${pending >= minClaim ? '' : 'disabled'}><img src=" ${this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOPR" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim_mining')} <span id="mining-pending-num"> ${this.formatKopra(pending)}</span> KOPR</button>${ready}</div>`;
+        return `<div class="mining-card active">${logo}<div class="mining-big-number" id="mining-big-number"> ${this.formatMining(pending)}</div><div class="miner-status active"><span class="dot"></span>${this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> ${speedPerHour}${this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> ${dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" ${pending >= minClaim ? '' : 'disabled'}><img src=" ${this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOP" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim_mining')} <span id="mining-pending-num"> ${this.formatMining(pending)}</span> KOP</button>${ready}</div>`;
     }
     async renderHome(skipFetch) {
         const homePage = document.getElementById('home-page');
@@ -1277,7 +1289,7 @@ class App {
                 if (result.reward > 0 || result.kopraReward > 0) {
                     const parts = [];
                     if (result.reward > 0) parts.push(`+${this.formatGram(result.reward)} GRAM`);
-                    if (result.kopraReward > 0) parts.push(`+${this.formatKopra(result.kopraReward)} KOPR`);
+                    if (result.kopraReward > 0) parts.push(`+${this.formatKopra(result.kopraReward)} KOP`);
                     msg = parts.join('  ');
                 }
                 this.showNotification('Success', msg, 'success');
@@ -1360,12 +1372,12 @@ class App {
             container.innerHTML = this.communityTasks.map(task => `
                 <div class="task-card-community" data-task-id="${task.id}">
                     <div class="task-header">
-                        <div class="task-icon"><img src="${this.kopraIcon()}" alt="KOPR"></div>
+                        <div class="task-icon"><img src="${this.kopraIcon()}" alt="KOP"></div>
                         <div class="task-info">
                             <h4>${task.name}</h4>
                             <div class="task-reward">
                                 <span class="reward-badge"><img src="${this.gramIcon()}"> ${this.formatGram(task.reward || 0.001)} GRAM</span>
-                                <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOPR</span>
+                                <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOP</span>
                             </div>
                         </div>
                         <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="community" data-url=" ${task.url}">${this.t('start')}</button>
@@ -1416,7 +1428,7 @@ class App {
                             <h4>${task.name}</h4>
                             <div class="task-reward">
                                 <span class="reward-badge"><img src="${this.gramIcon()}"> ${this.formatGram(task.reward || 0.001)} GRAM</span>
-                                <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOPR</span>
+                                <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOP</span>
                             </div>
                         </div>
                         <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="partner" data-url=" ${task.url}">${this.t('start')}</button>
@@ -1729,7 +1741,7 @@ class App {
             <div class="team-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-users"></i> ${this.t('referral_commissions')}</div>
                 <div class="referral-row"><img src="${this.gramIcon()}" alt="GRAM"><span> ${this.t('earn_gram_line', { amount: this.formatGram(gramPer) })}</span></div>
-                <div class="referral-row"><img src="${this.kopraIcon()}" alt="KOPR"><span> ${this.t('earn_kopra_line', { amount: this.formatKopra(kopraPer) })}</span></div>
+                <div class="referral-row"><img src="${this.kopraIcon()}" alt="KOP"><span> ${this.t('earn_kopra_line', { amount: this.formatKopra(kopraPer) })}</span></div>
                 <div class="referral-row"><span class="pct">%</span><span>${this.t('earn_percent_line', { percent })}</span></div>
                 <div class="team-stats-grid">
                     <div class="team-stat-card"><div class="stat-number">${this.totalReferrals}</div><div class="stat-label"> ${this.t('total_referrals')}</div></div>
@@ -1737,12 +1749,12 @@ class App {
                 </div>
                 <div class="team-link-box">${refLink}</div>
                 <button class="copy-btn" id="copy-ref-btn"><i class="fas fa-copy"></i> ${this.t('copy')}</button>
-                <button class="royal-btn full-width-btn" id="share-friends-btn" style="margin-top:8px;background:linear-gradient(180deg,#d7ecff 0%,#8fd4ff 50%,#5fbfff 100%);color:#0a1622;"><i class="fas fa-share-nodes"></i> Share With Friends</button>
+                <button class="copy-btn" id="share-friends-btn" style="margin-top:8px;background:linear-gradient(180deg,#d7ecff 0%,#8fd4ff 50%,#5fbfff 100%);color:#0a1622;"><i class="fas fa-share-nodes"></i> Share With Friends</button>
             </div>
             <div class="referral-earnings-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-coins"></i> ${this.t('referral_earnings')}</div>
                 <div class="referral-earn-card"><img src="${this.gramIcon()}" alt="GRAM"><div class="referral-earn-info"><div class="referral-earn-name">GRAM</div><div class="referral-earn-amount"> ${this.formatGram(this.referralGramEarnings)} GRAM</div></div><button class="referral-earn-claim" data-claim-type="GRAM" ${canClaimGram ? '' : 'disabled'}> ${this.t('claim')}</button></div>
-                <div class="referral-earn-card"><img src="${this.kopraIcon()}" alt="KOPR"><div class="referral-earn-info"><div class="referral-earn-name">KOPR</div><div class="referral-earn-amount"> ${this.formatKopra(this.referralKopraEarnings)} KOPR</div></div><button class="referral-earn-claim" data-claim-type="KOPR" ${canClaimKopra ? '' : 'disabled'}> ${this.t('claim')}</button></div>
+                <div class="referral-earn-card"><img src="${this.kopraIcon()}" alt="KOP"><div class="referral-earn-info"><div class="referral-earn-name">KOP</div><div class="referral-earn-amount"> ${this.formatKopra(this.referralKopraEarnings)} KOP</div></div><button class="referral-earn-claim" data-claim-type="KOP" ${canClaimKopra ? '' : 'disabled'}> ${this.t('claim')}</button></div>
             </div>
         `;
         const copyBtn = document.getElementById('copy-ref-btn');
@@ -1775,7 +1787,7 @@ class App {
                 this.loadUserData(result.user);
                 const parts = [];
                 if (result.claimed > 0) parts.push(`${this.formatGram(result.claimed)} GRAM`);
-                if (result.claimedKopra > 0) parts.push(`${this.formatKopra(result.claimedKopra)} KOPR`);
+                if (result.claimedKopra > 0) parts.push(`${this.formatKopra(result.claimedKopra)} KOP`);
                 this.showNotification(this.t('claim_earnings'), parts.join(' + ') || this.t('claim_earnings'), 'success');
                 this.vibrate('success');
                 this.renderTeam();
@@ -1811,7 +1823,7 @@ class App {
             }
             if (result.user) {
                 this.loadUserData(result.user);
-                this.showNotification('Success', `${this.t('mining_claimed')} + ${this.formatKopra(result.claimed)} KOPR`, 'success');
+                this.showNotification('Success', `${this.t('mining_claimed')} + ${this.formatKopra(result.claimed)} KOP`, 'success');
                 this.vibrate('success');
                 await this.loadMiningInfo();
                 this.renderHome();
@@ -1858,24 +1870,32 @@ class App {
         try {
             const res = await fetch('https://api.coingecko.com/api/v3/coins/the-open-network/market_chart?vs_currency=usd&days=1');
             const data = await res.json();
-            const prices = (data.prices || []).slice(-40);
-            if (!prices.length) return;
+            const prices = (data.prices || []).slice(-30);
+            if (prices.length < 2) return;
             const canvas = document.getElementById('gramChart');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             if (this.gramChartInstance) this.gramChartInstance.destroy();
+            const opens = [], closes = [], highs = [], lows = [], colors = [];
+            for (let i = 1; i < prices.length; i++) {
+                const open = prices[i-1][1];
+                const close = prices[i][1];
+                opens.push(open);
+                closes.push(close);
+                highs.push(Math.max(open, close));
+                lows.push(Math.min(open, close));
+                colors.push(close >= open ? '#3dbe8b' : '#e15b5b');
+            }
             this.gramChartInstance = new Chart(ctx, {
-                type: 'line',
+                type: 'bar',
                 data: {
-                    labels: prices.map(() => ''),
+                    labels: closes.map(() => ''),
                     datasets: [{
-                        data: prices.map(p => p[1]),
-                        borderColor: '#e8c56b',
-                        backgroundColor: 'rgba(232,197,107,0.12)',
-                        borderWidth: 2,
-                        fill: true,
-                        tension: 0.35,
-                        pointRadius: 0
+                        data: closes,
+                        backgroundColor: colors,
+                        borderColor: colors,
+                        borderWidth: 1,
+                        barPercentage: 0.6
                     }]
                 },
                 options: {
@@ -1886,15 +1906,19 @@ class App {
                         x: { display: false },
                         y: {
                             display: true,
-                            ticks: { color: '#93a0b5', font: { size: 10 }, maxTicksLimit: 4 },
-                            grid: { color: 'rgba(255,255,255,0.06)' }
+                            min: Math.min(...lows) * 0.995,
+                            max: Math.max(...highs) * 1.005,
+                            ticks: { color: '#93a0b5', font: { size: 10 }, maxTicksLimit: 3 },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
                         }
                     }
                 }
             });
             const current = prices[prices.length - 1][1];
+            const high = Math.max(...prices.map(p => p[1]));
+            const low = Math.min(...prices.map(p => p[1]));
             const disp = document.getElementById('gram-price-display');
-            if (disp) disp.textContent = '$' + current.toFixed(4);
+            if (disp) disp.innerHTML = `$${current.toFixed(4)} <span style="font-size:12px;color:#93a0b5;">H:${high.toFixed(4)} L:${low.toFixed(4)}</span>`;
         } catch (e) {}
     }
     async renderWithdraw() {
@@ -1924,8 +1948,8 @@ class App {
             </div>
             <div class="withdraw-card glass-card" style="position:relative;overflow:hidden;">
                 <div class="withdraw-locked">
-                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOPR"><div class="wb-info"><div class="wb-label">KOPR ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOPR</div></div><div class="wb-usd">${this.formatUsd(kopraUsd)}</div></div>
-                    <div class="form-group"><label class="form-label">${this.t('withdraw_kopra')}</label><input type="text" class="form-input royal-input" placeholder="KOPR" disabled></div>
+                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">${this.formatUsd(kopraUsd)}</div></div>
+                    <div class="form-group"><label class="form-label">${this.t('withdraw_kopra')}</label><input type="text" class="form-input royal-input" placeholder="KOP" disabled></div>
                     <button class="withdraw-confirm-btn" disabled>${this.t('confirm_withdrawal')}</button>
                 </div>
                 <div class="withdraw-locked-overlay"><div class="lock-icon"><i class="fas fa-lock"></i></div><span>${this.t('coming_soon')}</span></div>
@@ -2042,10 +2066,40 @@ class App {
         const wd = document.getElementById('nav-withdraw');
         if (wd) wd.textContent = this.t('withdraw');
     }
+
+    async getDeviceFingerprint() {
+        let stored = localStorage.getItem('pirates_device_id');
+        if (stored && stored.length > 20) return stored;
+        try {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.textBaseline = 'top';
+            ctx.font = '14px Arial';
+            ctx.fillText('KOP_FP', 2, 2);
+            const canvasData = canvas.toDataURL();
+            const data = [
+                navigator.userAgent,
+                navigator.language,
+                screen.width + 'x' + screen.height,
+                screen.colorDepth,
+                new Date().getTimezoneOffset(),
+                navigator.hardwareConcurrency || 0,
+                canvasData.slice(-50)
+            ].join('|');
+            let hash = 0;
+            for (let i = 0; i < data.length; i++) {
+                hash = ((hash << 5) - hash) + data.charCodeAt(i);
+                hash |= 0;
+            }
+            return 'fp_' + Math.abs(hash).toString(36) + '_' + Date.now().toString(36);
+        } catch (e) {
+            return 'fp_' + Math.random().toString(36).substring(2, 15);
+        }
+    }
     async initialize() {
         if (this.isInitialized) return;
         this.isInitialized = true;
-        this.revealApp();
+        const start = Date.now();
         try {
             if (window.Telegram && window.Telegram.WebApp) {
                 this.tg = window.Telegram.WebApp;
@@ -2066,7 +2120,7 @@ class App {
                 if (ref) this.referredBy = ref;
             }
             this.lang = localStorage.getItem('pirates_lang') || 'en';
-            this.deviceId = localStorage.getItem('pirates_device_id') || ('dev_' + Math.random().toString(36).substring(2, 10));
+            this.deviceId = await this.getDeviceFingerprint();
             localStorage.setItem('pirates_device_id', this.deviceId);
             await this.getConfig();
             await this.loadPrices();
@@ -2087,11 +2141,13 @@ class App {
             this.setupNavigation();
             this.setupEventListeners();
             this.startSnowfall();
-            this.revealApp();
+            const elapsed = Date.now() - start;
+            const wait = Math.max(0, 5000 - elapsed);
+            setTimeout(() => this.revealApp(), wait);
             if (!this.tgUser) this.showNotRegisteredPage();
         } catch (e) {
             console.error('Init error:', e);
-            this.revealApp();
+            setTimeout(() => this.revealApp(), 5000);
         }
     }
 }
