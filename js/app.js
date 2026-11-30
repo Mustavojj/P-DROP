@@ -580,9 +580,8 @@ class App {
     }
     formatGram(num) {
         const n = parseFloat(num) || 0;
-        let s = n.toFixed(5);
-        if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
-        return s;
+        if (n === 0) return '0';
+        return n.toFixed(3);
     }
     formatKopra(num) {
         const n = parseFloat(num) || 0;
@@ -888,8 +887,9 @@ class App {
         const ready = !claimed && current >= need;
         const pct = need > 0 ? Math.max(0, Math.min(100, (Math.min(current, need) / need) * 100)) : 0;
         const titleKey = type === 'tasks' ? 'quest_complete_tasks' : type === 'earn' ? 'quest_earn_kopr' : 'quest_invite_friends';
+        const icon = type === 'tasks' ? 'fa-list-check' : type === 'earn' ? 'fa-coins' : 'fa-user-plus';
         const title = this.t(titleKey, { count: this.formatCompact(need), amount: this.formatCompact(need) });
-        return `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title">${title}</div><button class="task-btn quest-claim" data-quest-id=" ${quest.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(quest.kopr, quest.gram)}<div class="quest-progress"><div class="quest-progress-fill" style="width: ${pct}%"></div></div><div class="quest-progress-label">${this.formatCompact(Math.min(current, need))} /${this.formatCompact(need)}</div></div>`;
+        return `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title"><i class="fas ${icon}"></i> ${title}</div><button class="task-btn quest-claim" data-quest-id="${quest.id}" ${ready ? '' : 'disabled'}>${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(quest.kopr, quest.gram)}<div class="quest-progress"><div class="quest-progress-fill" style="width: ${pct}%"></div></div><div class="quest-progress-label">${this.formatCompact(Math.min(current, need))} / ${this.formatCompact(need)}</div></div>`;
     }
     questsHtml() {
         const quests = this.config.QUESTS || {};
@@ -901,12 +901,12 @@ class App {
             const ready = !claimed && this.verified;
             verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title">${this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id=" ${verify.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
         }
-        return `<div class="hunter-banner"><i class="fas fa-trophy"></i> ${this.t('quests')}</div> ${verifyCard}${this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))} ${this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}`;
+        return `<div class="glass-card" style="padding:14px;"><div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-trophy"></i> ${this.t('quests')}</div>${verifyCard}${this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))}${this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}</div>`;
     }
     officialLinksHtml() {
         const links = this.config.OFFICIAL_LINKS || [];
-        const cards = links.map(link => `<div class="verify-task-item"><div class="task-icon"><i class="fas ${this.escapeHtml(link.icon || 'fa-link')}"></i></div><div class="task-info"><h4> ${this.escapeHtml(this.linkTitle(link))}</h4></div><button class="task-btn start-btn official-visit" data-url="${this.escapeHtml(link.url || '')}"> ${this.t('visit')}</button></div>`).join('');
-        return `<div class="hunter-banner"><i class="fas fa-link"></i> ${this.t('official_links')}</div><div class="official-links"> ${cards}</div>`;
+        const cards = links.map(link => `<div class="verify-task-item"><div class="task-icon"><i class="fas ${this.escapeHtml(link.icon || 'fa-link')}"></i></div><div class="task-info"><h4>${this.escapeHtml(this.linkTitle(link))}</h4></div><button class="task-btn start-btn official-visit" data-url="${this.escapeHtml(link.url || '')}">${this.t('visit')}</button></div>`).join('');
+        return `<div class="glass-card" style="padding:14px;"><div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-link"></i> ${this.t('official_links')}</div><div class="official-links">${cards}</div></div>`;
     }
     miningCardHtml(pending, dailyReward, minClaim) {
         const logo = `<div class="mining-logo-plain"><img src="${this.kopraIcon()}" class="mining-logo coin-kopr" alt="KOPR" draggable="false"></div>`;
@@ -1023,8 +1023,11 @@ class App {
         const promoInput = document.getElementById('promo-input');
         const promoBtn = document.getElementById('promo-submit');
         if (promoInput && promoBtn) {
+            promoBtn.disabled = true;
             promoInput.addEventListener('input', () => {
-                promoBtn.classList.toggle('active', promoInput.value.trim().length > 0);
+                const hasText = promoInput.value.trim().length > 0;
+                promoBtn.classList.toggle('active', hasText);
+                promoBtn.disabled = !hasText;
             });
             promoBtn.addEventListener('click', () => { this.vibrate('success'); this.claimPromoCode(); });
         }
@@ -1044,9 +1047,8 @@ class App {
                     this.completeSpecialTask(taskId, btn);
                 } else {
                     window.open(url, '_blank');
-                    btn.textContent = this.t('claim');
-                    btn.classList.remove('start-btn');
-                    btn.classList.add('claim-btn');
+                    btn.style.display = 'none';
+                    btn.classList.add('done');
                 }
             });
         });
@@ -1323,11 +1325,19 @@ class App {
                 this.loadUserData(result.user);
                 this.showNotification('Success', result.reward || 'Claimed', 'success');
                 input.value = '';
+                const btn = document.getElementById('promo-submit');
+                if (btn) btn.disabled = true;
             } else {
                 this.showNotification('Error', result.error || 'Failed', 'error');
+                input.value = '';
+                const btn = document.getElementById('promo-submit');
+                if (btn) btn.disabled = true;
             }
         } catch (e) {
             this.showNotification('Error', e.message || 'Failed', 'error');
+            if (input) input.value = '';
+            const btn = document.getElementById('promo-submit');
+            if (btn) btn.disabled = true;
         }
     }
     async loadCommunityTasksList(force = false) {
@@ -1727,6 +1737,7 @@ class App {
                 </div>
                 <div class="team-link-box">${refLink}</div>
                 <button class="copy-btn" id="copy-ref-btn"><i class="fas fa-copy"></i> ${this.t('copy')}</button>
+                <button class="royal-btn full-width-btn" id="share-friends-btn" style="margin-top:8px;background:linear-gradient(180deg,#d7ecff 0%,#8fd4ff 50%,#5fbfff 100%);color:#0a1622;"><i class="fas fa-share-nodes"></i> Share With Friends</button>
             </div>
             <div class="referral-earnings-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-coins"></i> ${this.t('referral_earnings')}</div>
@@ -1736,6 +1747,20 @@ class App {
         `;
         const copyBtn = document.getElementById('copy-ref-btn');
         if (copyBtn) copyBtn.addEventListener('click', () => { this.vibrate('success'); this.copyToClipboard(refLink); });
+        const shareBtn = document.getElementById('share-friends-btn');
+        if (shareBtn) shareBtn.addEventListener('click', async () => {
+            this.vibrate('success');
+            try {
+                const result = await this.fetchFromServer('/api/prepare-share', {});
+                if (result.success && result.msg_id && this.tg) {
+                    this.tg.shareMessage(result.msg_id);
+                } else {
+                    this.showNotification('Error', result.error || 'Failed to prepare share', 'error');
+                }
+            } catch (e) {
+                this.showNotification('Error', e.message || 'Failed', 'error');
+            }
+        });
         document.querySelectorAll('.referral-earn-claim').forEach(b => b.addEventListener('click', () => { this.vibrate('success'); this.claimReferralEarnings(b.getAttribute('data-claim-type')); }));
     }
     async claimReferralEarnings(_type) {
@@ -1828,6 +1853,50 @@ class App {
         };
         draw();
     }
+
+    async loadGramChart() {
+        try {
+            const res = await fetch('https://api.coingecko.com/api/v3/coins/the-open-network/market_chart?vs_currency=usd&days=1');
+            const data = await res.json();
+            const prices = (data.prices || []).slice(-40);
+            if (!prices.length) return;
+            const canvas = document.getElementById('gramChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (this.gramChartInstance) this.gramChartInstance.destroy();
+            this.gramChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: prices.map(() => ''),
+                    datasets: [{
+                        data: prices.map(p => p[1]),
+                        borderColor: '#e8c56b',
+                        backgroundColor: 'rgba(232,197,107,0.12)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                    scales: {
+                        x: { display: false },
+                        y: {
+                            display: true,
+                            ticks: { color: '#93a0b5', font: { size: 10 }, maxTicksLimit: 4 },
+                            grid: { color: 'rgba(255,255,255,0.06)' }
+                        }
+                    }
+                }
+            });
+            const current = prices[prices.length - 1][1];
+            const disp = document.getElementById('gram-price-display');
+            if (disp) disp.textContent = '$' + current.toFixed(4);
+        } catch (e) {}
+    }
     async renderWithdraw() {
         const page = document.getElementById('withdraw-page');
         if (!page) return;
@@ -1836,11 +1905,13 @@ class App {
         const minW = this.config.MINIMUM_WITHDRAW || 0.1;
         page.innerHTML = `
             <div class="withdraw-card glass-card">
-                <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM ${this.t('balance')}</div><div class="wb-amount"> ${this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">${this.formatUsd(gramUsd)}</div></div>
+                <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM ${this.t('balance')}</div><div class="wb-amount"> ${this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">$${this.formatUsd(gramUsd)}</div></div>
+                <div id="gram-price-display" style="text-align:center;font-size:18px;font-weight:800;color:var(--ice);margin:6px 0 4px;">$${this.formatUsd(this.gramUsdPrice)}</div>
+                <canvas id="gramChart" height="120" style="margin:4px 0 12px;"></canvas>
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_gram')}</label>
                     <div class="input-wrapper">
-                        <input type="number" id="withdraw-amount" class="form-input royal-input" placeholder="0.00000" step="0.00001" min="0">
+                        <input type="number" id="withdraw-amount" class="form-input royal-input" placeholder="0.000" step="0.001" min="0">
                         <button class="action-btn" id="withdraw-max-btn">${this.t('max')}</button>
                     </div>
                 </div>
@@ -1869,6 +1940,7 @@ class App {
         const confirmBtn = document.getElementById('withdraw-confirm-btn');
         if (confirmBtn) confirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawGram(); });
         this.loadWithdrawHistory();
+        this.loadGramChart();
         this._withdrawLoaded = true;
     }
     updateWithdrawPreview() {
