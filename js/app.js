@@ -627,7 +627,7 @@ class App {
         if (existing) existing.remove();
         const notif = document.createElement('div');
         notif.className = `notif ${type}`;
-        notif.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle'}" style="color:#e8c56b"></i><div><strong>${title}</strong><div style="font-size:0.8rem;color:#f6f3ea;"> ${message}</div></div>`;
+        notif.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle'}"></i><span>${message || title}</span>`;
         document.body.appendChild(notif);
         setTimeout(() => notif.remove(), 3500);
     }
@@ -1930,8 +1930,7 @@ class App {
         page.innerHTML = `
             <div class="withdraw-card glass-card">
                 <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM ${this.t('balance')}</div><div class="wb-amount"> ${this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">$${this.formatUsd(gramUsd)}</div></div>
-                <div id="gram-price-display" style="text-align:center;font-size:18px;font-weight:800;color:var(--ice);margin:6px 0 4px;">$${this.formatUsd(this.gramUsdPrice)}</div>
-                <canvas id="gramChart" height="120" style="margin:4px 0 12px;"></canvas>
+                
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_gram')}</label>
                     <div class="input-wrapper">
@@ -1964,7 +1963,6 @@ class App {
         const confirmBtn = document.getElementById('withdraw-confirm-btn');
         if (confirmBtn) confirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawGram(); });
         this.loadWithdrawHistory();
-        this.loadGramChart();
         this._withdrawLoaded = true;
     }
     updateWithdrawPreview() {
