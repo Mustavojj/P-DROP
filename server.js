@@ -73,11 +73,11 @@ function verifyTelegramInitData(initData) {
         return false;
     }
 }
-const KOPR_ICON = "https://i.postimg.cc/jSGywN96/In-Collage-20261125-193120332.png";
+const KOPR_ICON = "https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png";
 
 const WITHDRAW_WHITELIST = (process.env.WITHDRAW_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
 const APP_CONFIG = {
-    BOT_LINK: 'https://t.me/PiratesDropBot?start=',
+    BOT_LINK: 'https://t.me/KOP333BOT?start=',
     TON_WALLET_ADDRESS: 'UQD9Q3Jz2a1b0fI7tHhF3Xz1kT6Qj2vE0dC0f1A2B3C4D5E6F7G8H9I',
     PAYMENT_WALLET: 'UQD9Q3Jz2a1b0fI7tHhF3Xz1kT6Qj2vE0dC0f1A2B3C4D5E6F7G8H9I',
     OFFICIAL_CHANNEL_URL: 'https://t.me/Kopr_news',
