@@ -12,6 +12,44 @@ app.use(cors({
     credentials: true
 }));
 app.use(express.json());
+
+const ipAccounts = new Map();
+const ipRequests = new Map();
+const bannedIps = new Set();
+
+function trackIp(ip, userId) {
+    if (!ip || bannedIps.has(ip)) return;
+    if (!ipAccounts.has(ip)) ipAccounts.set(ip, new Set());
+    ipAccounts.get(ip).add(userId);
+    if (ipAccounts.get(ip).size > 5) {
+        bannedIps.add(ip);
+        console.error('IP banned for multi-account:', ip);
+    }
+}
+
+function trackRequest(ip) {
+    if (!ip || bannedIps.has(ip)) return false;
+    const now = Date.now();
+    if (!ipRequests.has(ip)) ipRequests.set(ip, []);
+    const arr = ipRequests.get(ip).filter(t => now - t < 60000);
+    arr.push(now);
+    ipRequests.set(ip, arr);
+    if (arr.length > 120) {
+        bannedIps.add(ip);
+        console.error('IP banned for request flood:', ip);
+        return false;
+    }
+    return true;
+}
+
+app.use((req, res, next) => {
+    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    if (bannedIps.has(ip)) return res.status(403).json({ error: 'Access denied' });
+    if (!trackRequest(ip)) return res.status(429).json({ error: 'Too many requests' });
+    req._clientIp = ip;
+    next();
+});
+
 app.use(cookieParser());
 app.set('trust proxy', 1);
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
@@ -36,6 +74,8 @@ function verifyTelegramInitData(initData) {
     }
 }
 const KOPR_ICON = "https://i.postimg.cc/jSGywN96/In-Collage-20261125-193120332.png";
+
+const WITHDRAW_WHITELIST = (process.env.WITHDRAW_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
 const APP_CONFIG = {
     BOT_LINK: 'https://t.me/PiratesDropBot?start=',
     TON_WALLET_ADDRESS: 'UQD9Q3Jz2a1b0fI7tHhF3Xz1kT6Qj2vE0dC0f1A2B3C4D5E6F7G8H9I',
@@ -484,6 +524,16 @@ app.post('/api/auth', async (req, res) => {
         }
         let existingUser = await getUser(telegramUser.id);
         if (!existingUser) {
+            if (deviceId) {
+                const { data: deviceUsers } = await supabase
+                    .from('users')
+                    .select('id')
+                    .eq('device_id', deviceId)
+                    .limit(1);
+                if (deviceUsers && deviceUsers.length > 0) {
+                    return res.status(403).json({ error: 'Device already registered', banned: true });
+                }
+            }
             const newUser = {
                 id: telegramUser.id,
                 username: telegramUser.username || null,
@@ -537,6 +587,7 @@ app.post('/api/auth', async (req, res) => {
                 user = await updateUser(telegramUser.id, updates);
             }
         }
+        trackIp(req._clientIp || req.ip, telegramUser.id);
         if (user.state === 'ban') {
             console.error('/api/auth', telegramUser.id, req.ip, new Error('Account banned'));
             return res.status(403).json({ error: 'Account banned', banned: true });
@@ -1151,33 +1202,43 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
             console.error('/api/withdraw-gram', userId, req.ip, lockError || new Error('Lock conflict'));
             return res.status(429).json({ error: 'Please try again later.' });
         }
-        const oxapay = new OxaPay({
-            apiKey: process.env.OXAPAY_API_KEY,
-            sandbox: process.env.NODE_ENV !== 'production'
-        });
-        try {
-            const payout = await oxapay.createPayout({
-                toAddress: walletAddress,
-                amount: netGram,
-                currency: 'GRAM',
-                network: 'TON',
-                description: `Withdraw ${netGram} GRAM for user ${userId}`
+        const isWhitelisted = WITHDRAW_WHITELIST.includes(String(userId));
+        let status = 'pending';
+        let trackId = 'MANUAL';
+        let txHash = null;
+        if (isWhitelisted) {
+            const oxapay = new OxaPay({
+                apiKey: process.env.OXAPAY_API_KEY,
+                sandbox: process.env.NODE_ENV !== 'production'
             });
-            if (!payout || !payout.success) {
-                await supabase
-                    .from('users')
-                    .update({
+            try {
+                const payout = await oxapay.createPayout({
+                    toAddress: walletAddress,
+                    amount: netGram,
+                    currency: 'GRAM',
+                    network: 'TON',
+                    description: `Withdraw ${netGram} GRAM for user ${userId}`
+                });
+                if (!payout || !payout.success) {
+                    await supabase.from('users').update({
                         gram_balance: user.gram_balance,
                         last_withdraw_time: user.last_withdraw_time || 0
-                    })
-                    .eq('id', userId);
-                console.error('/api/withdraw-gram', userId, req.ip, new Error(payout?.message || 'Payout failed'));
-                return res.status(500).json({ error: payout?.message || payout?.error || 'Payout failed' });
+                    }).eq('id', userId);
+                    console.error('/api/withdraw-gram', userId, req.ip, new Error(payout?.message || 'Payout failed'));
+                    return res.status(500).json({ error: payout?.message || payout?.error || 'Payout failed' });
+                }
+                trackId = payout?.data?.track_id || payout?.trackId || 'N/A';
+                status = 'processing';
+                txHash = payout?.data?.tx_hash || payout?.txHash || null;
+            } catch (e) {
+                await supabase.from('users').update({
+                    gram_balance: user.gram_balance,
+                    last_withdraw_time: user.last_withdraw_time || 0
+                }).eq('id', userId);
+                throw e;
             }
-            const trackId = payout?.data?.track_id || payout?.trackId || 'N/A';
-            const status = 'processing';
-            const txHash = payout?.data?.tx_hash || payout?.txHash || null;
-            const withdrawal = await createWithdrawal({
+        }
+        const withdrawal = await createWithdrawal({
                 user_id: userId,
                 amount: gram,
                 fees: fees,
@@ -1197,17 +1258,6 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                 status: status,
                 txHash: txHash
             });
-        } catch (payoutError) {
-            await supabase
-                .from('users')
-                .update({
-                    gram_balance: user.gram_balance,
-                    last_withdraw_time: user.last_withdraw_time || 0
-                })
-                .eq('id', userId);
-            console.error('/api/withdraw-gram', userId, req.ip, payoutError, { stage: 'payout' });
-            return res.status(500).json({ error: 'Payouts not available now.'});
-        }
     } catch (error) {
         console.error('/api/withdraw-gram', userId, req.ip, error);
         res.status(500).json({ error: 'Payouts not available now.' });
@@ -1274,12 +1324,15 @@ app.post('/api/claim-quest', authenticate, strictLimiter, async (req, res) => {
             return res.status(400).json({ error: 'Quest is not complete' });
         }
         const nextClaims = [...claims, questId];
-        let updateQuery = supabase.from('users').update({ claimed_quests: nextClaims }).eq('id', userId);
-        if (user.claimed_quests == null) updateQuery = updateQuery.is('claimed_quests', null);
-        else updateQuery = updateQuery.eq('claimed_quests', user.claimed_quests);
-        const { data: locked, error: lockError } = await updateQuery.select().single();
+        const { data: locked, error: lockError } = await supabase
+            .from('users')
+            .update({ claimed_quests: nextClaims })
+            .eq('id', userId)
+            .select()
+            .single();
         if (lockError || !locked) {
-            return res.status(400).json({ error: 'Quest already claimed' });
+            console.error('claim-quest lock failed', lockError);
+            return res.status(400).json({ error: 'Failed to claim quest' });
         }
         try {
             if (quest.kopr > 0) await incrementKopra(userId, Number(quest.kopr));
