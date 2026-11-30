@@ -25,7 +25,7 @@ function verifyTelegramInitData(initData) {
         if (!hash) return false;
         params.delete('hash');
         const dataCheck = Array.from(params.entries())
-            .map(([k, v]) => `\( {k}= \){v}`)
+            .map(([k, v]) => `${k}=${v}`)
             .sort()
             .join('\n');
         const secretKey = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
@@ -111,15 +111,15 @@ const APP_CONFIG = {
 let gramPriceCache = { price: 0.95, fetchedAt: 0 };
 async function getGramUsdPrice() {
     const now = Date.now();
-    if (gramPriceCache.price && (now - gramPriceCache.fetchedAt) < 300000) {
+    if (gramPriceCache.price && (now - gramPriceCache.fetchedAt) < 10 * 60 * 1000) {
         return gramPriceCache.price;
     }
     try {
-        const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=gram&vs_currencies=usd');
+        const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd');
         const data = await response.json();
-        const price = data && data.gram && data.gram.usd;
+        const price = data?.['the-open-network']?.usd;
         if (price && price > 0) {
-            gramPriceCache = { price: price, fetchedAt: now };
+            gramPriceCache = { price, fetchedAt: now };
             return price;
         }
     } catch (e) {}
@@ -212,7 +212,7 @@ function authenticate(req, res, next) {
 const userCooldowns = new Map();
 function checkCooldown(userId, path) {
     const now = Date.now();
-    const key = `\( {userId}: \){path}`;
+    const key = `${userId}: ${path}`;
     const last = userCooldowns.get(key);
     if (last && (now - last) < 2000) {
         return false;
@@ -231,18 +231,6 @@ function checkPromoCooldown(userId) {
 }
 function setPromoCooldown(userId) {
     promoCooldowns.set(userId, Date.now());
-}
-async function logFailure(endpoint, userId, ip, error, extra = {}) {
-    try {
-        await supabase.from('failures').insert([{
-            endpoint,
-            user_id: userId || null,
-            ip: ip || null,
-            error: error?.message || String(error),
-            extra: extra,
-            created_at: getCurrentTime()
-        }]);
-    } catch (e) {}
 }
 async function getUser(userId) {
     const { data, error } = await supabase.from('users').select('*').eq('id', userId).single();
@@ -296,7 +284,7 @@ async function checkUserInChannel(userId, chatId) {
     try {
         if (!BOT_TOKEN) return false;
         const cleanChatId = chatId.startsWith('@') ? chatId : `@${chatId}`;
-        const response = await fetch(`https://api.telegram.org/bot\( {BOT_TOKEN}/getChatMember?chat_id= \){encodeURIComponent(cleanChatId)}&user_id=${userId}`);
+        const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanChatId)}&user_id=${userId}`);
         const data = await response.json();
         if (!data.ok) return false;
         const status = data.result?.status;
@@ -313,7 +301,7 @@ async function checkBotIsAdminInChannel(chatId) {
         const meData = await meRes.json();
         const botId = meData?.result?.id;
         if (!botId) return false;
-        const response = await fetch(`https://api.telegram.org/bot\( {BOT_TOKEN}/getChatMember?chat_id= \){encodeURIComponent(cleanChatId)}&user_id=${botId}`);
+        const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanChatId)}&user_id=${botId}`);
         const data = await response.json();
         if (!data.ok) return false;
         const status = data.result?.status;
@@ -372,7 +360,7 @@ class OxaPay {
         this.baseUrl = sandbox ? 'https://api-sandbox.oxapay.com/merchants' : 'https://api.oxapay.com/merchants';
     }
     async request(endpoint, payload) {
-        const url = `\( {this.baseUrl} \){endpoint}`;
+        const url = `${this.baseUrl} ${endpoint}`;
         const headers = {
             'payout_api_key': this.apiKey,
             'Content-Type': 'application/json'
@@ -419,7 +407,7 @@ class OxaPay {
         }
     }
     async getPayoutStatus(trackId) {
-        const url = `\( {this.baseUrl}/payout/ \){trackId}`;
+        const url = `${this.baseUrl}/payout/${trackId}`;
         const headers = {
             'payout_api_key': this.apiKey,
             'Content-Type': 'application/json'
@@ -477,7 +465,7 @@ app.post('/api/auth', async (req, res) => {
         let telegramUser = _tgUser || null;
         if (initData) {
             if (!verifyTelegramInitData(initData)) {
-                logFailure('/api/auth', _tgUser?.id, req.ip, new Error('Invalid initData'));
+                console.error('/api/auth', _tgUser?.id, req.ip, new Error('Invalid initData'));
                 return res.status(401).json({ error: 'Invalid Telegram data' });
             }
             try {
@@ -488,7 +476,7 @@ app.post('/api/auth', async (req, res) => {
             }
         }
         if (process.env.AUTH_TEST_MODE !== 'true' && !initData) {
-            logFailure('/api/auth', _tgUser?.id, req.ip, new Error('Missing initData'));
+            console.error('/api/auth', _tgUser?.id, req.ip, new Error('Missing initData'));
             return res.status(401).json({ error: 'Telegram authentication required' });
         }
         if (!telegramUser || !telegramUser.id) {
@@ -550,7 +538,7 @@ app.post('/api/auth', async (req, res) => {
             }
         }
         if (user.state === 'ban') {
-            logFailure('/api/auth', telegramUser.id, req.ip, new Error('Account banned'));
+            console.error('/api/auth', telegramUser.id, req.ip, new Error('Account banned'));
             return res.status(403).json({ error: 'Account banned', banned: true });
         }
         const token = generateJWT(user.id, user.id);
@@ -567,7 +555,7 @@ app.post('/api/auth', async (req, res) => {
             authenticated: true
         });
     } catch (error) {
-        logFailure('/api/auth', req.body?.userId, req.ip, error);
+        console.error('/api/auth', req.body?.userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -590,7 +578,7 @@ app.post('/api/refresh', authenticate, async (req, res) => {
         });
         res.json({ success: true, user, token, authenticated: true });
     } catch (error) {
-        logFailure('/api/refresh', req._userId, req.ip, error);
+        console.error('/api/refresh', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -609,7 +597,7 @@ app.post('/api/get-user', authenticate, async (req, res) => {
             miningPending: getMiningPending(user)
         });
     } catch (error) {
-        logFailure('/api/get-user', req._userId, req.ip, error);
+        console.error('/api/get-user', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -620,7 +608,7 @@ app.post('/api/check-membership', authenticate, async (req, res) => {
         const isMember = await checkUserInChannel(userId, channel);
         res.json({ isMember });
     } catch (error) {
-        logFailure('/api/check-membership', req._userId, req.ip, error);
+        console.error('/api/check-membership', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -630,7 +618,7 @@ app.post('/api/check-bot-admin', authenticate, async (req, res) => {
         const isAdmin = await checkBotIsAdminInChannel(channel);
         res.json({ isAdmin });
     } catch (error) {
-        logFailure('/api/check-bot-admin', req._userId, req.ip, error);
+        console.error('/api/check-bot-admin', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -653,7 +641,7 @@ app.post('/api/mining-info', authenticate, async (req, res) => {
             serverTime: Date.now()
         });
     } catch (error) {
-        logFailure('/api/mining-info', req._userId, req.ip, error);
+        console.error('/api/mining-info', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -686,7 +674,7 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
             claimed: claimAmount
         });
     } catch (error) {
-        logFailure('/api/claim-mining', req._userId, req.ip, error);
+        console.error('/api/claim-mining', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -735,19 +723,18 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         if (task.category !== 'verify' && (task.total_completed || 0) >= (task.total || 0)) {
             return res.status(400).json({ error: 'Task is full' });
         }
-        if (task.verification && task.url) {
+        if (task.url && task.url.includes('t.me/')) {
             const match = task.url.match(/t\.me\/([^\/\?]+)/);
             if (match) {
-                const isMember = await checkUserInChannel(userId, match[1]);
-                if (!isMember) {
-                    return res.status(400).json({ error: 'Not a member of the channel' });
+                const chatId = match[1];
+                const botIsAdmin = await checkBotIsAdminInChannel(chatId);
+                if (botIsAdmin) {
+                    const isMember = await checkUserInChannel(userId, chatId);
+                    if (!isMember) {
+                        return res.status(400).json({ error: 'You have not joined the channel yet' });
+                    }
                 }
-            }
-        }
-        if (channel) {
-            const isMember = await checkUserInChannel(userId, channel);
-            if (!isMember) {
-                return res.status(400).json({ error: 'Not a member of the channel' });
+                // If bot is not admin, skip membership check and give rewards
             }
         }
         let rewardGram = 0;
@@ -792,7 +779,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             kopraReward: rewardKopra
         });
     } catch (error) {
-        logFailure('/api/complete-task', req._userId, req.ip, error);
+        console.error('/api/complete-task', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -854,7 +841,7 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
             message: 'Account verified'
         });
     } catch (error) {
-        logFailure('/api/verify-account', req._userId, req.ip, error);
+        console.error('/api/verify-account', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -893,7 +880,7 @@ app.post('/api/claim-referral-earnings', authenticate, strictLimiter, async (req
             claimedKopra: kopraEarnings
         });
     } catch (error) {
-        logFailure('/api/claim-referral-earnings', req._userId, req.ip, error);
+        console.error('/api/claim-referral-earnings', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -949,7 +936,7 @@ app.post('/api/claim-promo-code', authenticate, strictLimiter, async (req, res) 
             reward: rewardText
         });
     } catch (error) {
-        logFailure('/api/claim-promo-code', req._userId, req.ip, error);
+        console.error('/api/claim-promo-code', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -960,7 +947,7 @@ app.post('/api/tasks/:category', authenticate, async (req, res) => {
         const tasks = await getTasks(category, userId);
         res.json({ success: true, tasks });
     } catch (error) {
-        logFailure('/api/tasks', req._userId, req.ip, error);
+        console.error('/api/tasks', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -975,7 +962,7 @@ app.post('/api/my-tasks', authenticate, async (req, res) => {
             .order('created_at', { ascending: false });
         res.json({ success: true, tasks: tasks || [] });
     } catch (error) {
-        logFailure('/api/my-tasks', req._userId, req.ip, error);
+        console.error('/api/my-tasks', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -991,7 +978,7 @@ app.post('/api/delete-task', authenticate, strictLimiter, async (req, res) => {
         await supabase.from('tasks').delete().eq('id', taskId);
         res.json({ success: true });
     } catch (error) {
-        logFailure('/api/delete-task', req._userId, req.ip, error);
+        console.error('/api/delete-task', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1089,14 +1076,14 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
             task: newTask
         });
     } catch (error) {
-        logFailure('/api/check-payment', req._userId, req.ip, error);
+        console.error('/api/check-payment', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
 app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res) => {
     const userId = req._userId;
     if (withdrawLocks.has(userId)) {
-        logFailure('/api/withdraw-gram', userId, req.ip, new Error('Withdrawal already in progress'));
+        console.error('/api/withdraw-gram', userId, req.ip, new Error('Withdrawal already in progress'));
         return res.status(429).json({ error: 'Withdrawal already in progress. Please wait.' });
     }
     withdrawLocks.set(userId, Date.now());
@@ -1104,45 +1091,45 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         const { gramAmount, walletAddress } = req.body;
         const user = await getUser(userId);
         if (!user) {
-            logFailure('/api/withdraw-gram', userId, req.ip, new Error('User not found'));
+            console.error('/api/withdraw-gram', userId, req.ip, new Error('User not found'));
             return res.status(404).json({ error: 'User not found' });
         }
         const now = Date.now();
         const cooldownMs = 6 * 3600000;
         if (user.last_withdraw_time && (now - user.last_withdraw_time) < cooldownMs) {
             const remaining = Math.ceil((cooldownMs - (now - user.last_withdraw_time)) / 3600000);
-            logFailure('/api/withdraw-gram', userId, req.ip, new Error(`Cooldown: ${remaining}h`));
+            console.error('/api/withdraw-gram', userId, req.ip, new Error(`Cooldown: ${remaining}h`));
             return res.status(400).json({ error: `Wait ${remaining}h before next withdrawal` });
         }
         if (!walletAddress || !walletAddress.startsWith('UQ') || walletAddress.length < 20) {
-            logFailure('/api/withdraw-gram', userId, req.ip, new Error('Invalid wallet address'));
+            console.error('/api/withdraw-gram', userId, req.ip, new Error('Invalid wallet address'));
             return res.status(400).json({ error: 'Invalid wallet address. Must start with UQ and be at least 20 characters.' });
         }
         const gram = parseFloat(gramAmount);
         if (isNaN(gram) || gram <= 0) {
-            logFailure('/api/withdraw-gram', userId, req.ip, new Error('Invalid amount'));
+            console.error('/api/withdraw-gram', userId, req.ip, new Error('Invalid amount'));
             return res.status(400).json({ error: 'Invalid amount' });
         }
         const fees = APP_CONFIG.WITHDRAWAL_FEES;
         const netGram = gram - fees;
         if (netGram <= 0) {
-            logFailure('/api/withdraw-gram', userId, req.ip, new Error('Amount less than fees'));
+            console.error('/api/withdraw-gram', userId, req.ip, new Error('Amount less than fees'));
             return res.status(400).json({ error: `Amount must be greater than fees (${fees} GRAM)` });
         }
         if (gram < APP_CONFIG.MINIMUM_WITHDRAW) {
-            logFailure('/api/withdraw-gram', userId, req.ip, new Error('Below minimum'));
+            console.error('/api/withdraw-gram', userId, req.ip, new Error('Below minimum'));
             return res.status(400).json({ error: `Minimum withdrawal: ${APP_CONFIG.MINIMUM_WITHDRAW} GRAM` });
         }
         if (gram > APP_CONFIG.MAXIMUM_WITHDRAW) {
-            logFailure('/api/withdraw-gram', userId, req.ip, new Error('Above maximum'));
+            console.error('/api/withdraw-gram', userId, req.ip, new Error('Above maximum'));
             return res.status(400).json({ error: `Maximum withdrawal: ${APP_CONFIG.MAXIMUM_WITHDRAW} GRAM` });
         }
         if ((user.gram_balance || 0) < gram) {
-            logFailure('/api/withdraw-gram', userId, req.ip, new Error('Insufficient balance'));
+            console.error('/api/withdraw-gram', userId, req.ip, new Error('Insufficient balance'));
             return res.status(400).json({ error: 'Insufficient GRAM balance' });
         }
         if (!user.verified) {
-            logFailure('/api/withdraw-gram', userId, req.ip, new Error('Account not verified'));
+            console.error('/api/withdraw-gram', userId, req.ip, new Error('Account not verified'));
             return res.status(400).json({ error: 'Account not verified' });
         }
         if ((user.verified_referrals || 0) < 3) {
@@ -1161,7 +1148,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
             .select()
             .single();
         if (lockError || !lockResult) {
-            logFailure('/api/withdraw-gram', userId, req.ip, lockError || new Error('Lock conflict'));
+            console.error('/api/withdraw-gram', userId, req.ip, lockError || new Error('Lock conflict'));
             return res.status(429).json({ error: 'Please try again later.' });
         }
         const oxapay = new OxaPay({
@@ -1184,7 +1171,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                         last_withdraw_time: user.last_withdraw_time || 0
                     })
                     .eq('id', userId);
-                logFailure('/api/withdraw-gram', userId, req.ip, new Error(payout?.message || 'Payout failed'));
+                console.error('/api/withdraw-gram', userId, req.ip, new Error(payout?.message || 'Payout failed'));
                 return res.status(500).json({ error: payout?.message || payout?.error || 'Payout failed' });
             }
             const trackId = payout?.data?.track_id || payout?.trackId || 'N/A';
@@ -1218,11 +1205,11 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                     last_withdraw_time: user.last_withdraw_time || 0
                 })
                 .eq('id', userId);
-            logFailure('/api/withdraw-gram', userId, req.ip, payoutError, { stage: 'payout' });
+            console.error('/api/withdraw-gram', userId, req.ip, payoutError, { stage: 'payout' });
             return res.status(500).json({ error: 'Payouts not available now.'});
         }
     } catch (error) {
-        logFailure('/api/withdraw-gram', userId, req.ip, error);
+        console.error('/api/withdraw-gram', userId, req.ip, error);
         res.status(500).json({ error: 'Payouts not available now.' });
     } finally {
         setTimeout(() => withdrawLocks.delete(userId), 3000);
@@ -1257,7 +1244,7 @@ app.post('/api/claim-welcome', authenticate, strictLimiter, async (req, res) => 
         const freshUser = await getUser(userId);
         res.json({ success: true, user: freshUser, claimed: amount });
     } catch (error) {
-        logFailure('/api/claim-welcome', req._userId, req.ip, error);
+        console.error('/api/claim-welcome', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1304,10 +1291,54 @@ app.post('/api/claim-quest', authenticate, strictLimiter, async (req, res) => {
         const freshUser = await getUser(userId);
         res.json({ success: true, user: freshUser, questId });
     } catch (error) {
-        logFailure('/api/claim-quest', req._userId, req.ip, error);
+        console.error('/api/claim-quest', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
+
+app.post('/api/prepare-share', authenticate, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const botUsername = (process.env.BOT_USERNAME || 'PiratesDropBot').replace('@', '');
+        const appShortName = process.env.APP_SHORT_NAME || 'app';
+        const promoImage = "https://i.postimg.cc/c4MybBLc/IMG-20261111-053610-514.jpg";
+        const miniAppUrl = `https://t.me/${botUsername}/${appShortName}?startapp=${userId}`;
+
+        const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/savePreparedInlineMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                user_id: userId,
+                allow_user_chats: true,
+                allow_group_chats: true,
+                allow_channel_chats: true,
+                result: {
+                    type: "photo",
+                    id: `share_${userId}_${Date.now()}`,
+                    photo_url: promoImage,
+                    thumbnail_url: promoImage,
+                    photo_width: 1200,
+                    photo_height: 675,
+                    title: "KOPR",
+                    description: "Mine. Collect. Level Up. Withdraw!",
+                    caption: "🎁 <b>Join & get 0.20 GRAM!</b>\n\n⛏️ Mine, Collect and Withdraw\n\n💰 Complete tasks and earn GRAM\n\n🥷 Join me and start hunting!",
+                    parse_mode: "HTML",
+                    reply_markup: {
+                        inline_keyboard: [[{ text: "🥷 Start Hunting", url: miniAppUrl }]]
+                    }
+                }
+            })
+        });
+
+        const data = await response.json();
+        if (!data.ok) throw new Error(data.description || 'Failed to prepare');
+        res.json({ success: true, msg_id: data.result.id });
+    } catch (e) { 
+        console.error('prepare-share error:', e);
+        res.status(500).json({ error: e.message }); 
+    }
+});
+
 const PORT = process.env.PORT || 8080;
 const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`PIRATES DROP server running on port ${PORT}`);
