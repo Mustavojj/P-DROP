@@ -1121,10 +1121,10 @@ class App {
             const now = Date.now() + this.serverTimeOffset;
             const elapsed = Math.max(0, (now - st.lastClaim) / 86400000);
             const pending = st.daily * elapsed;
-            const big = document.getElementById('mining-big-number');
-            if (big) big.textContent = this.formatKopra(pending);
+            const big = document.getElementById('mining-big-number'); 
+            if (big) big.textContent = this.formatMining(pending);
             const num = document.getElementById('mining-pending-num');
-            if (num) num.textContent = this.formatKopra(pending);
+            if (num) num.textContent = this.formatMining(pending);
             const btn = document.getElementById('claim-mining-btn');
             if (btn) btn.disabled = pending < st.minClaim;
             let readyEl = document.getElementById('mining-ready-label');
