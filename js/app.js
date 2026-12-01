@@ -1113,7 +1113,7 @@ class App {
         if (btn) btn.disabled = true;
         try {
             if (window.Adsgram) {
-                const rewardAd = window.Adsgram.init({ blockId: '62960' });
+                const rewardAd = window.Adsgram.init({ blockId: '62990' });
                 await rewardAd.show();
             }
             const result = await this.fetchFromServer('/api/claim-reward-ad', {});
@@ -2240,7 +2240,7 @@ class App {
             this.startSnowfall();
             const elapsed = Date.now() - start;
             const wait = Math.max(0, 5000 - elapsed);
-            setTimeout(() => { this.revealApp(); this.initAds(); }, wait);
+            setTimeout(() => { this.revealApp(); }, wait);
             if (!this.tgUser) this.showNotRegisteredPage();
         } catch (e) {
             console.error('Init error:', e);
