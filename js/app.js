@@ -570,6 +570,7 @@ class App {
         this.kopraUsdPrice = 0.001;
         this.welcomeBonusClaimed = true;
         this.claimedQuests = [];
+        this.openedVerifyTasks = new Set();
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -590,6 +591,17 @@ class App {
         if (n >= 1000000) return (n / 1000000).toFixed(2).replace(/\.0+$/, '') + 'M';
         if (n >= 1000) return (n / 1000).toFixed(2).replace(/\.0+$/, '') + 'K';
         return this.formatKopra(n);
+    }
+
+    normalizeClaims(value) {
+        if (Array.isArray(value)) return value.filter(v => typeof v === 'string');
+        if (typeof value === 'string') {
+            try {
+                const p = JSON.parse(value);
+                return Array.isArray(p) ? p.filter(v => typeof v === 'string') : [];
+            } catch (e) { return []; }
+        }
+        return [];
     }
     formatMining(num) {
         const n = parseFloat(num) || 0;
@@ -781,7 +793,7 @@ class App {
         this.verifiedReferrals = userData.verified_referrals || 0;
         this.totalTasksCompleted = userData.total_tasks_completed || 0;
         this.welcomeBonusClaimed = userData.welcome_bonus !== false;
-        this.claimedQuests = Array.isArray(userData.claimed_quests) ? userData.claimed_quests : [];
+        this.claimedQuests = this.normalizeClaims(userData.claimed_quests);
         this.userCompletedTasks = new Set(userData.completed_tasks || []);
         this._specialCompleted = userData.completed_special_tasks || [];
         if (Array.isArray(userData.completedTasks)) { userData.completedTasks.forEach(id => this.userCompletedTasks.add(id)); }
@@ -948,6 +960,16 @@ class App {
         }).join('');
         homePage.innerHTML = `
             ${this.miningCardHtml(pending, dailyReward, minClaim)}
+            <div class="glass-card" style="padding:14px;margin-top:10px;">
+                <div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-play-circle"></i> Watch Reward AD</div>
+                <div class="quest-rewards">
+                    <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> 100 KOP</span>
+                    <span class="reward-badge"><img src="${this.gramIcon()}"> 0.0001 GRAM</span>
+                </div>
+                <button class="copy-btn" id="watch-reward-ad-btn" style="margin-top:8px;">Watch AD</button>
+                <div id="ad-cooldown-text" style="font-size:12px;color:#93a0b5;text-align:center;margin-top:6px;"></div>
+            </div>
+
             <div class="verify-card glass-card">
                 <div class="card-title-row"><span class="card-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</span><button class="add-btn" id="add-verify-task-btn"><i class="fas fa-plus"></i></button></div>
                 <div class="verify-tasks" id="verify-special-tasks">${specialHtml}</div>
@@ -1059,8 +1081,15 @@ class App {
                     this.completeSpecialTask(taskId, btn);
                 } else {
                     window.open(url, '_blank');
+                    this.openedVerifyTasks.add(taskId);
                     btn.style.display = 'none';
-                    btn.classList.add('done');
+                    this.updateVerifyButtonState();
+
+        const adBtn = document.getElementById('watch-reward-ad-btn');
+        if (adBtn) {
+            adBtn.addEventListener('click', () => this.watchRewardAd());
+        }
+
                 }
             });
         });
@@ -1071,6 +1100,37 @@ class App {
             });
         });
         this.updateVerifyButtonState();
+
+        const adBtn = document.getElementById('watch-reward-ad-btn');
+        if (adBtn) {
+            adBtn.addEventListener('click', () => this.watchRewardAd());
+        }
+
+    }
+
+    async watchRewardAd() {
+        const btn = document.getElementById('watch-reward-ad-btn');
+        if (btn) btn.disabled = true;
+        try {
+            if (window.Adsgram) {
+                const rewardAd = window.Adsgram.init({ blockId: '62960' });
+                await rewardAd.show();
+            }
+            const result = await this.fetchFromServer('/api/claim-reward-ad', {});
+            if (result.success) {
+                this.loadUserData(result.user);
+                this.showNotification('Success', '+100 KOP + 0.0001 GRAM', 'success');
+            } else {
+                this.showNotification('Error', result.error || 'Cooldown', 'error');
+            }
+        } catch (e) {
+            this.showNotification('Error', 'Ad not completed', 'error');
+        }
+        if (btn) btn.disabled = false;
+        this.updateAdCooldown();
+    }
+    async updateAdCooldown() {
+        // Simple local display; server enforces real cooldown
     }
     async claimWelcome() {
         const btn = document.getElementById('claim-welcome-btn');
@@ -1121,7 +1181,7 @@ class App {
             const now = Date.now() + this.serverTimeOffset;
             const elapsed = Math.max(0, (now - st.lastClaim) / 86400000);
             const pending = st.daily * elapsed;
-            const big = document.getElementById('mining-big-number'); 
+            const big = document.getElementById('mining-big-number');
             if (big) big.textContent = this.formatMining(pending);
             const num = document.getElementById('mining-pending-num');
             if (num) num.textContent = this.formatMining(pending);
@@ -1181,13 +1241,10 @@ class App {
         const verifyBtn = document.getElementById('verify-account-btn');
         if (!verifyBtn || this.verified) return;
         const specialTasks = this.config.SPECIAL_TASKS || [];
-        const specialDone = specialTasks.every(task => {
-            const completed = this._specialCompleted || [];
-            return completed.includes(task.id) || this.userCompletedTasks.has(task.id);
-        });
-        const verifyDbDone = (this.verifyDbTasks || []).every(task => this.userCompletedTasks.has(task.id));
-        const allDone = specialDone && verifyDbDone;
-        verifyBtn.disabled = !allDone;
+        const specialOpened = specialTasks.every(task => this.openedVerifyTasks.has(task.id) || this.userCompletedTasks.has(task.id));
+        const verifyDbOpened = (this.verifyDbTasks || []).every(task => this.openedVerifyTasks.has(task.id) || this.userCompletedTasks.has(task.id));
+        const allOpened = specialOpened && verifyDbOpened;
+        verifyBtn.disabled = !allOpened;
     }
     async loadVerifyDbTasksList() {
         const container = document.getElementById('verify-db-tasks-container');
@@ -1199,6 +1256,12 @@ class App {
             if (tasks.length === 0) {
                 container.innerHTML = '';
                 this.updateVerifyButtonState();
+
+        const adBtn = document.getElementById('watch-reward-ad-btn');
+        if (adBtn) {
+            adBtn.addEventListener('click', () => this.watchRewardAd());
+        }
+
                 return;
             }
             container.innerHTML = tasks.map(task => `
@@ -1224,6 +1287,12 @@ class App {
                 });
             });
             this.updateVerifyButtonState();
+
+        const adBtn = document.getElementById('watch-reward-ad-btn');
+        if (adBtn) {
+            adBtn.addEventListener('click', () => this.watchRewardAd());
+        }
+
         } catch (e) {
             container.innerHTML = '';
         }
@@ -1252,6 +1321,12 @@ class App {
                 this.showNotification('Success', this.t('task_completed'), 'success');
                 this.vibrate('success');
                 this.updateVerifyButtonState();
+
+        const adBtn = document.getElementById('watch-reward-ad-btn');
+        if (adBtn) {
+            adBtn.addEventListener('click', () => this.watchRewardAd());
+        }
+
             } else {
                 this.showNotification('Error', result.error || 'Failed', 'error');
             }
@@ -1295,6 +1370,12 @@ class App {
                 this.showNotification('Success', msg, 'success');
                 this.vibrate('success');
                 this.updateVerifyButtonState();
+
+        const adBtn = document.getElementById('watch-reward-ad-btn');
+        if (adBtn) {
+            adBtn.addEventListener('click', () => this.watchRewardAd());
+        }
+
             } else {
                 this.showNotification('Error', result.error || 'Failed', 'error');
             }
@@ -1947,7 +2028,7 @@ class App {
             </div>
             <div class="withdraw-card glass-card" style="position:relative;overflow:hidden;">
                 <div class="withdraw-locked">
-                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
+                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">${this.formatUsd(kopraUsd)}</div></div>
                     <div class="form-group"><label class="form-label">${this.t('withdraw_kopra')}</label><input type="text" class="form-input royal-input" placeholder="KOP" disabled></div>
                     <button class="withdraw-confirm-btn" disabled>${this.t('confirm_withdrawal')}</button>
                 </div>
@@ -2021,6 +2102,9 @@ class App {
         }
     }
     showPage(pageId) {
+        const pages = document.querySelectorAll('.page');
+        pages.forEach(p => p.style.opacity = '0.3');
+        setTimeout(() => pages.forEach(p => p.style.opacity = '1'), 300);
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
         const page = document.getElementById(pageId);
         if (page) page.classList.add('active');
@@ -2094,6 +2178,21 @@ class App {
             return 'fp_' + Math.random().toString(36).substring(2, 15);
         }
     }
+
+    initAds() {
+        if (window.Adsgram) {
+            try {
+                this.interstitialAd = window.Adsgram.init({ blockId: 'int-62959' });
+                setTimeout(() => this.showInterstitial(), 30000);
+                setInterval(() => this.showInterstitial(), 120000);
+            } catch (e) {}
+        }
+    }
+    showInterstitial() {
+        if (this.interstitialAd) {
+            this.interstitialAd.show().catch(() => {});
+        }
+    }
     async initialize() {
         if (this.isInitialized) return;
         this.isInitialized = true;
@@ -2141,7 +2240,7 @@ class App {
             this.startSnowfall();
             const elapsed = Date.now() - start;
             const wait = Math.max(0, 5000 - elapsed);
-            setTimeout(() => this.revealApp(), wait);
+            setTimeout(() => { this.revealApp(); this.initAds(); }, wait);
             if (!this.tgUser) this.showNotRegisteredPage();
         } catch (e) {
             console.error('Init error:', e);
