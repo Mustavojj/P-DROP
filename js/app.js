@@ -1113,7 +1113,7 @@ class App {
         if (btn) btn.disabled = true;
         try {
             if (window.Adsgram) {
-                const rewardAd = window.Adsgram.init({ blockId: '62990' });
+                const rewardAd = window.Adsgram.init({ blockId: '63007' });
                 await rewardAd.show();
             }
             const result = await this.fetchFromServer('/api/claim-reward-ad', {});
