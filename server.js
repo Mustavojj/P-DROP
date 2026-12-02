@@ -77,7 +77,7 @@ const KOPR_ICON = "https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png";
 
 const WITHDRAW_WHITELIST = (process.env.WITHDRAW_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
 const APP_CONFIG = {
-    BOT_LINK: 'https://t.me/PiratesDropBot?start=',
+    BOT_LINK: 'https://t.me/KOP333BOT?start=',
     TON_WALLET_ADDRESS: 'UQA25p8On3ggbE2MqupDpRfTNoQM080g85gBy9wPAVNB3cxW',
     PAYMENT_WALLET: 'UQA25p8On3ggbE2MqupDpRfTNoQM080g85gBy9wPAVNB3cxW',
     OFFICIAL_CHANNEL_URL: 'https://t.me/Kopr_news',
