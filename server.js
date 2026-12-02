@@ -141,11 +141,9 @@ const APP_CONFIG = {
         ]
     },
     SPECIAL_TASKS: [
-        { id: 'task_join_pirates', title: 'Join Pirates Drop', description: '', url: 'https://t.me/PiratesDrop', icon: 'fa-users', reward: 0 },
-        { id: 'task_join_payouts', title: 'Join Payouts Channel', description: '', url: 'https://t.me/PiratesDropPayouts', icon: 'fa-money-bill-wave', reward: 0 },
-        { id: 'task_join_ultra', title: 'Join Ultra Wallet', description: '', url: 'https://t.me/UltraWallet', icon: 'fa-wallet', reward: 0 },
-        { id: 'task_join_moneyhub', title: 'Join Money Hub', description: '', url: 'https://t.me/MoneyHub', icon: 'fa-coins', reward: 0 },
-        { id: 'task_join_masterx', title: 'Join Master X', description: '', url: 'https://t.me/MasterX', icon: 'fa-star', reward: 0 }
+        { id: 'task_join_news', title: 'KOP News', description: '', url: 'https://t.me/kopr_news', icon: 'fa-users', reward: 0 },
+        { id: 'task_join_payouts', title: 'KOP Payouts', description: '', url: 'https://t.me/kopr_payo', icon: 'fa-money-bill-wave', reward: 0 },
+        { id: 'task_join_chat', title: 'KOP Chat', description: '', url: 'https://t.me/kopr_chat', icon: 'fa-wallet', reward: 0 },
     ]
 };
 let gramPriceCache = { price: 0.95, fetchedAt: 0 };
