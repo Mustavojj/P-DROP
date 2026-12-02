@@ -730,18 +730,18 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
 app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => {
     try {
         const userId = req._userId;
-        const { taskId, taskType, channel } = req.body;
+        const rawTaskId = req.body?.taskId;
+        const taskId = String(rawTaskId || '').trim();
         const user = await getUser(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
-        if (taskType === 'special') {
-            const task = APP_CONFIG.SPECIAL_TASKS.find(t => t.id === taskId);
-            if (!task) return res.status(404).json({ error: 'Task not found' });
+        const specialTask = APP_CONFIG.SPECIAL_TASKS.find(t => t.id === taskId);
+        if (specialTask) {
             const completed = user.completed_special_tasks || [];
-            if (completed.includes(taskId)) {
+            if (completed.includes(specialTask.id)) {
                 return res.status(400).json({ error: 'Task already completed' });
             }
-            if (task.url && task.url.includes('t.me/')) {
-                const chatId = task.url.split('t.me/')[1].split('/')[0].split('?')[0];
+            if (specialTask.url && specialTask.url.includes('t.me/')) {
+                const chatId = specialTask.url.split('t.me/')[1].split('/')[0].split('?')[0];
                 const botIsAdmin = await checkBotIsAdminInChannel(chatId);
                 if (botIsAdmin) {
                     const isMember = await checkUserInChannel(userId, chatId);
@@ -750,20 +750,19 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
                     }
                 }
             }
-            const updatedCompleted = [...completed, taskId];
+            const updatedCompleted = [...completed, specialTask.id];
             await updateUser(userId, {
                 completed_special_tasks: updatedCompleted,
                 total_tasks_completed: (user.total_tasks_completed || 0) + 1,
                 task_count: (user.task_count || 0) + 1
             });
             const freshUser = await getUser(userId);
-            res.json({
+            return res.json({
                 success: true,
                 user: freshUser,
                 reward: 0,
                 kopraReward: 0
             });
-            return;
         }
         const { data: task } = await supabase.from('tasks').select('*').eq('id', taskId).single();
         if (!task) return res.status(404).json({ error: 'Task not found' });
@@ -854,9 +853,7 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
             }
         }
         const verifyTasks = await getTasks('verify', null);
-        const completedTasks = await getCompletedTasks(userId);
         for (const task of verifyTasks) {
-            
             if (task.url && task.url.includes('t.me/')) {
                 const match = task.url.match(/t\.me\/([^\/\?]+)/);
                 if (match) {
