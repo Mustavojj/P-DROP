@@ -134,7 +134,8 @@ const translations = {
         ready_to_claim: "READY TO CLAIM",
         quest_complete_tasks: "Complete {count} Tasks",
         quest_earn_kopr: "Earn {amount} KOP",
-        quest_invite_friends: "Invite {count} Friends"
+        quest_invite_friends: "Invite {count} Friends",
+        open: "Open"
     },
     ar: {
         start: "بدء",
@@ -260,7 +261,8 @@ const translations = {
         ready_to_claim: "جاهز للاستلام",
         quest_complete_tasks: "أكمل {count} مهمة",
         quest_earn_kopr: "اجمع {amount} KOP",
-        quest_invite_friends: "ادعُ {count} أصدقاء"
+        quest_invite_friends: "ادعُ {count} أصدقاء",
+        open: "فتح"
     },
     ru: {
         start: "Начать",
@@ -386,7 +388,8 @@ const translations = {
         ready_to_claim: "ГОТОВО К ПОЛУЧЕНИЮ",
         quest_complete_tasks: "Выполните {count} заданий",
         quest_earn_kopr: "Заработайте {amount} KOP",
-        quest_invite_friends: "Пригласите {count} друзей"
+        quest_invite_friends: "Пригласите {count} друзей",
+        open: "Открыть"
     },
     fa: {
         start: "شروع",
@@ -512,7 +515,8 @@ const translations = {
         ready_to_claim: "آماده دریافت",
         quest_complete_tasks: "{count} وظیفه را کامل کنید",
         quest_earn_kopr: "{amount} KOP کسب کنید",
-        quest_invite_friends: "{count} دوست دعوت کنید"
+        quest_invite_friends: "{count} دوست دعوت کنید",
+        open: "باز کردن"
     }
 };
 
@@ -956,19 +960,10 @@ class App {
         const specialHtml = specialTasks.map(task => {
             const completedFromServer = this._specialCompleted || [];
             const done = completedFromServer.includes(task.id) || this.userCompletedTasks.has(task.id);
-            return `<div class="verify-task-item" data-task-id="${task.id}" data-task-type="special"><div class="task-icon"><i class="fas fa-clipboard-list"></i></div><div class="task-info"><h4> ${this.escapeHtml(task.title)}</h4></div><button class="task-btn ${done ? 'done' : 'start-btn'}" data-task-id=" ${task.id}" data-task-type="special" data-url="${this.escapeHtml(task.url)}"> ${done ? this.t('done') : this.t('start')}</button></div>`;
+            return `<div class="verify-task-item" data-task-id="${task.id}" data-task-type="special"><div class="task-icon"><i class="fas fa-clipboard-list"></i></div><div class="task-info"><h4> ${this.escapeHtml(task.title)}</h4></div><button class="task-btn ${done ? 'done' : 'start-btn'}" data-task-id=" ${task.id}" data-task-type="special" data-url="${this.escapeHtml(task.url)}"> ${done ? this.t('done') : this.t('open')}</button></div>`;
         }).join('');
         homePage.innerHTML = `
             ${this.miningCardHtml(pending, dailyReward, minClaim)}
-            <div class="glass-card" style="padding:14px;margin-top:10px;">
-                <div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-play-circle"></i> Watch Reward AD</div>
-                <div class="quest-rewards">
-                    <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> 100 KOP</span>
-                    <span class="reward-badge"><img src="${this.gramIcon()}"> 0.0001 GRAM</span>
-                </div>
-                <button class="copy-btn" id="watch-reward-ad-btn" style="margin-top:8px;">Watch AD</button>
-                <div id="ad-cooldown-text" style="font-size:12px;color:#93a0b5;text-align:center;margin-top:6px;"></div>
-            </div>
 
             <div class="verify-card glass-card">
                 <div class="card-title-row"><span class="card-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</span><button class="add-btn" id="add-verify-task-btn"><i class="fas fa-plus"></i></button></div>
@@ -1084,12 +1079,6 @@ class App {
                     this.openedVerifyTasks.add(taskId);
                     btn.style.display = 'none';
                     this.updateVerifyButtonState();
-
-        const adBtn = document.getElementById('watch-reward-ad-btn');
-        if (adBtn) {
-            adBtn.addEventListener('click', () => this.watchRewardAd());
-        }
-
                 }
             });
         });
@@ -1240,11 +1229,7 @@ class App {
     updateVerifyButtonState() {
         const verifyBtn = document.getElementById('verify-account-btn');
         if (!verifyBtn || this.verified) return;
-        const specialTasks = this.config.SPECIAL_TASKS || [];
-        const specialOpened = specialTasks.every(task => this.openedVerifyTasks.has(task.id) || this.userCompletedTasks.has(task.id));
-        const verifyDbOpened = (this.verifyDbTasks || []).every(task => this.openedVerifyTasks.has(task.id) || this.userCompletedTasks.has(task.id));
-        const allOpened = specialOpened && verifyDbOpened;
-        verifyBtn.disabled = !allOpened;
+        verifyBtn.disabled = false;
     }
     async loadVerifyDbTasksList() {
         const container = document.getElementById('verify-db-tasks-container');
@@ -1256,19 +1241,13 @@ class App {
             if (tasks.length === 0) {
                 container.innerHTML = '';
                 this.updateVerifyButtonState();
-
-        const adBtn = document.getElementById('watch-reward-ad-btn');
-        if (adBtn) {
-            adBtn.addEventListener('click', () => this.watchRewardAd());
-        }
-
                 return;
             }
             container.innerHTML = tasks.map(task => `
                 <div class="verify-task-item" data-task-id="${task.id}" data-task-type="verify">
                     <div class="task-icon"><i class="fas fa-clipboard-list"></i></div>
                     <div class="task-info"><h4>${task.name}</h4></div>
-                    <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="verify" data-url=" ${task.url}">${this.t('start')}</button>
+                    <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="verify" data-url=" ${task.url}">${this.t('open')}</button>
                 </div>
             `).join('');
             container.querySelectorAll('.task-btn').forEach(btn => {
@@ -1280,6 +1259,7 @@ class App {
                         this.completeTask(taskId, 'verify', btn);
                     } else {
                         window.open(url, '_blank');
+                        this.openedVerifyTasks.add(taskId);
                         btn.textContent = this.t('claim');
                         btn.classList.remove('start-btn');
                         btn.classList.add('claim-btn');
@@ -1287,12 +1267,6 @@ class App {
                 });
             });
             this.updateVerifyButtonState();
-
-        const adBtn = document.getElementById('watch-reward-ad-btn');
-        if (adBtn) {
-            adBtn.addEventListener('click', () => this.watchRewardAd());
-        }
-
         } catch (e) {
             container.innerHTML = '';
         }
@@ -1321,12 +1295,6 @@ class App {
                 this.showNotification('Success', this.t('task_completed'), 'success');
                 this.vibrate('success');
                 this.updateVerifyButtonState();
-
-        const adBtn = document.getElementById('watch-reward-ad-btn');
-        if (adBtn) {
-            adBtn.addEventListener('click', () => this.watchRewardAd());
-        }
-
             } else {
                 this.showNotification('Error', result.error || 'Failed', 'error');
             }
@@ -1370,12 +1338,6 @@ class App {
                 this.showNotification('Success', msg, 'success');
                 this.vibrate('success');
                 this.updateVerifyButtonState();
-
-        const adBtn = document.getElementById('watch-reward-ad-btn');
-        if (adBtn) {
-            adBtn.addEventListener('click', () => this.watchRewardAd());
-        }
-
             } else {
                 this.showNotification('Error', result.error || 'Failed', 'error');
             }
@@ -1391,6 +1353,13 @@ class App {
     async verifyAccount() { this.vibrate('success');
         if (this.verified) {
             this.showNotification('Info', this.t('already_verified'), 'warning');
+            return;
+        }
+        const specialTasks = this.config.SPECIAL_TASKS || [];
+        const allSpecialOpened = specialTasks.every(task => this.openedVerifyTasks.has(task.id) || this.userCompletedTasks.has(task.id));
+        const allDbOpened = (this.verifyDbTasks || []).every(task => this.openedVerifyTasks.has(task.id) || this.userCompletedTasks.has(task.id));
+        if (!allSpecialOpened || !allDbOpened) {
+            this.showNotification('Error', this.t('join_all_channels'), 'error');
             return;
         }
         try {
