@@ -873,7 +873,16 @@ class App {
     }
     showBanModal() {
         const modal = document.getElementById('ban-modal');
-        if (modal) modal.style.display = 'flex';
+        if (modal) {
+            modal.style.display = 'flex';
+            modal.style.position = 'fixed';
+            modal.style.inset = '0';
+            modal.style.zIndex = '99999';
+        }
+        const main = document.getElementById('main-content');
+        if (main) main.innerHTML = '';
+        const nav = document.getElementById('bottom-nav');
+        if (nav) nav.style.display = 'none';
     }
     showNotRegisteredPage() {
         const main = document.getElementById('main-content');
@@ -973,14 +982,17 @@ class App {
         homePage.innerHTML = `
             ${this.miningCardHtml(pending, dailyReward, minClaim)}
 
+            ${!this.verified ? `
             <div class="verify-card glass-card">
-                <div class="card-title-row"><span class="card-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</span><button class="add-btn" id="add-verify-task-btn"><i class="fas fa-plus"></i></button></div>
-                <div class="verify-tasks" id="verify-special-tasks">${specialHtml}</div>
-                <div id="verify-db-tasks-container"></div>
-                <button class="verify-btn" id="verify-account-btn" ${this.verified ? 'disabled' : ''}>
-                    <i class="fas fa-shield-alt"></i> ${this.verified ? this.t('verified') : this.t('verify_bonus')}
-                </button>
-            </div>
+            <div class="card-title-row"><span class="card-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</span><button class="add-btn" id="add-verify-task-btn"><i class="fas fa-plus"></i></button></div>
+            <div class="verify-tasks" id="verify-special-tasks">${specialHtml}</div>
+            <div id="verify-db-tasks-container"></div>
+        <button class="verify-btn" id="verify-account-btn">
+        <i class="fas fa-shield-alt"></i> ${this.t('verify_bonus')}
+        </button>
+    </div>
+    ` : ''}
+
             ${this.officialLinksHtml()}
         `;
         this.attachHomeHandlers();
@@ -2228,6 +2240,11 @@ class App {
                         const res = await this.fetchFromServer('/api/get-user', {});
                         if (res.user) this.loadUserData(res.user);
                         if (res.completedTasks) res.completedTasks.forEach(id => this.userCompletedTasks.add(id));
+                        if (res.user && res.user.state === 'ban') {
+                            this.showBanModal();
+                            this.revealApp();
+                            return;
+                        }
                     } catch (e) {}
                 }
             }
