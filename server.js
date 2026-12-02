@@ -856,9 +856,7 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
         const verifyTasks = await getTasks('verify', null);
         const completedTasks = await getCompletedTasks(userId);
         for (const task of verifyTasks) {
-            if (!completedTasks.has(task.id)) {
-                return res.status(400).json({ error: 'Please join all required channels first' });
-            }
+            
             if (task.url && task.url.includes('t.me/')) {
                 const match = task.url.match(/t\.me\/([^\/\?]+)/);
                 if (match) {
