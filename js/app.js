@@ -944,7 +944,7 @@ class App {
         if (verify) {
             const claimed = claims.includes(verify.id);
             const ready = !claimed && this.verified;
-            verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id=" ${verify.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
+            verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id="${verify.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
         }
         return `<div style="height:14px;background:transparent;"></div><div class="glass-card" style="padding:14px;"><div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-trophy"></i> ${this.t('quests')}</div>${verifyCard}${this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))}${this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}</div>`;
     }
