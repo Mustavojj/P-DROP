@@ -230,7 +230,7 @@ app.use(generalLimiter);
 function generateJWT(userId, deviceId) {
     return jwt.sign({ userId, deviceId }, JWT_SECRET, { expiresIn: '7d' });
 }
-function authenticate(req, res, next) {
+async function authenticate(req, res, next) {
     try {
         let token = req.headers.authorization?.replace('Bearer ', '') || req.cookies?.token;
         if (!token) {
