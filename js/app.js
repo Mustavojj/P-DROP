@@ -103,7 +103,7 @@ const translations = {
         kopra: "KOP",
         coming_soon: "Coming Soon",
         withdraw_kopra: "Withdraw KOP",
-        claim_mining: "CLAIM",
+        claim_mining: "CLAIM TOKENS",
         mining_rewards: "Mining Rewards",
         mining_daily_rate: "Daily Mining 5%",
         mining_balance: "KOP Balance",
@@ -135,7 +135,8 @@ const translations = {
         quest_complete_tasks: "Complete {count} Tasks",
         quest_earn_kopr: "Earn {amount} KOP",
         quest_invite_friends: "Invite {count} Friends",
-        open: "Open"
+        open: "Open",
+        check: "Check"
     },
     ar: {
         start: "بدء",
@@ -230,7 +231,7 @@ const translations = {
         kopra: "KOP",
         coming_soon: "قريباً",
         withdraw_kopra: "سحب KOP",
-        claim_mining: "استلام",
+        claim_mining: "استلام الرموز",
         mining_rewards: "مكافآت التعدين",
         mining_daily_rate: "التعدين اليومي 5%",
         mining_balance: "رصيد KOP",
@@ -262,7 +263,8 @@ const translations = {
         quest_complete_tasks: "أكمل {count} مهمة",
         quest_earn_kopr: "اجمع {amount} KOP",
         quest_invite_friends: "ادعُ {count} أصدقاء",
-        open: "فتح"
+        open: "فتح",
+        check: "تحقق"
     },
     ru: {
         start: "Начать",
@@ -357,7 +359,7 @@ const translations = {
         kopra: "KOP",
         coming_soon: "Скоро",
         withdraw_kopra: "Вывести KOP",
-        claim_mining: "ЗАБРАТЬ",
+        claim_mining: "ЗАБРАТЬ ТОКЕНЫ",
         mining_rewards: "Награды майнинга",
         mining_daily_rate: "Ежедневный майнинг 5%",
         mining_balance: "Баланс KOP",
@@ -389,7 +391,8 @@ const translations = {
         quest_complete_tasks: "Выполните {count} заданий",
         quest_earn_kopr: "Заработайте {amount} KOP",
         quest_invite_friends: "Пригласите {count} друзей",
-        open: "Открыть"
+        open: "Открыть",
+        check: "Проверить"
     },
     fa: {
         start: "شروع",
@@ -484,7 +487,7 @@ const translations = {
         kopra: "KOP",
         coming_soon: "به زودی",
         withdraw_kopra: "برداشت KOP",
-        claim_mining: "دریافت",
+        claim_mining: "دریافت توکن‌ها",
         mining_rewards: "پاداش‌های استخراج",
         mining_daily_rate: "استخراج روزانه ۵٪",
         mining_balance: "موجودی KOP",
@@ -516,7 +519,8 @@ const translations = {
         quest_complete_tasks: "{count} وظیفه را کامل کنید",
         quest_earn_kopr: "{amount} KOP کسب کنید",
         quest_invite_friends: "{count} دوست دعوت کنید",
-        open: "باز کردن"
+        open: "باز کردن",
+        check: "بررسی"
     }
 };
 
@@ -575,6 +579,7 @@ class App {
         this.welcomeBonusClaimed = true;
         this.claimedQuests = [];
         this.openedVerifyTasks = new Set();
+        this._taskLoadingTimers = new Map();
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -586,10 +591,13 @@ class App {
     formatGram(num) {
         const n = parseFloat(num) || 0;
         if (n === 0) return '0';
-        return n.toFixed(3);
+        return n.toFixed(4).replace(/0+$/, '').replace(/\.$/, '') || '0';
     }
-
-
+    formatGramRaw(num) {
+        const n = parseFloat(num) || 0;
+        if (Number.isInteger(n)) return String(n);
+        return String(n).replace(/\.?0+$/, '');
+    }
     formatCompactKop(num) {
         const n = parseFloat(num) || 0;
         if (n >= 1000000) return (n / 1000000).toFixed(2).replace(/\.0+$/, '') + 'M';
@@ -929,7 +937,7 @@ class App {
             const ready = !claimed && this.verified;
             verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id=" ${verify.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
         }
-        return `<div class="glass-card" style="padding:14px;"><div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-trophy"></i> ${this.t('quests')}</div>${verifyCard}${this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))}${this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}</div>`;
+        return `<div style="height:14px;background:transparent;"></div><div class="glass-card" style="padding:14px;"><div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-trophy"></i> ${this.t('quests')}</div>${verifyCard}${this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))}${this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}</div>`;
     }
     officialLinksHtml() {
         const links = this.config.OFFICIAL_LINKS || [];
@@ -946,7 +954,7 @@ class App {
         const dailySpeed = this.formatKopra(dailyReward);
         const monthlySpeed = this.formatKopra(dailyReward * 30);
         const ready = pending >= 1 ? `<div class="mining-ready-label" id="mining-ready-label">${this.t('ready_to_claim')}</div>` : '';
-        return `<div class="mining-card active">${logo}<div class="mining-big-number" id="mining-big-number"> ${this.formatMining(pending)}</div><div class="miner-status active"><span class="dot"></span>${this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> ${speedPerHour}${this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> ${dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" ${pending >= minClaim ? '' : 'disabled'}><img src=" ${this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOP" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim_mining')} <span id="mining-pending-num"> ${this.formatMining(pending)}</span> KOP</button>${ready}</div>`;
+        return `<div class="mining-card active">${logo}<div class="mining-big-number" id="mining-big-number"> ${this.formatMining(pending)}</div><div class="miner-status active"><span class="dot"></span>${this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> ${speedPerHour}${this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> ${dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" ${pending >= minClaim ? '' : 'disabled'}>${this.t('claim_mining')}</button>${ready}</div>`;
     }
     async renderHome(skipFetch) {
         const homePage = document.getElementById('home-page');
@@ -1075,10 +1083,7 @@ class App {
                 if (btn.classList.contains('claim-btn')) {
                     this.completeSpecialTask(taskId, btn);
                 } else {
-                    window.open(url, '_blank');
-                    this.openedVerifyTasks.add(taskId);
-                    btn.style.display = 'none';
-                    this.updateVerifyButtonState();
+                    this.startTaskFlow(btn, taskId, 'special', url);
                 }
             });
         });
@@ -1095,6 +1100,31 @@ class App {
             adBtn.addEventListener('click', () => this.watchRewardAd());
         }
 
+    }
+
+    startTaskFlow(btn, taskId, taskType, url) {
+        if (!btn || btn.disabled) return;
+        if (url) {
+            try { window.open(url, '_blank'); } catch (e) {}
+        }
+        const originalText = this.t(taskType === 'verify' || taskType === 'special' ? 'open' : 'start');
+        btn.disabled = true;
+        btn.dataset.originalText = originalText;
+        btn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i>';
+        const key = taskType + ':' + taskId;
+        if (this._taskLoadingTimers.has(key)) {
+            clearTimeout(this._taskLoadingTimers.get(key));
+        }
+        const timer = setTimeout(() => {
+            this._taskLoadingTimers.delete(key);
+            if (!btn || !btn.isConnected) return;
+            btn.disabled = false;
+            btn.dataset.stage = 'check';
+            btn.classList.remove('start-btn');
+            btn.classList.add('claim-btn');
+            btn.textContent = this.t('check');
+        }, 5000);
+        this._taskLoadingTimers.set(key, timer);
     }
 
     async watchRewardAd() {
@@ -1119,7 +1149,6 @@ class App {
         this.updateAdCooldown();
     }
     async updateAdCooldown() {
-        // Simple local display; server enforces real cooldown
     }
     async claimWelcome() {
         const btn = document.getElementById('claim-welcome-btn');
@@ -1172,8 +1201,6 @@ class App {
             const pending = st.daily * elapsed;
             const big = document.getElementById('mining-big-number');
             if (big) big.textContent = this.formatMining(pending);
-            const num = document.getElementById('mining-pending-num');
-            if (num) num.textContent = this.formatMining(pending);
             const btn = document.getElementById('claim-mining-btn');
             if (btn) btn.disabled = pending < st.minClaim;
             let readyEl = document.getElementById('mining-ready-label');
@@ -1258,11 +1285,7 @@ class App {
                     if (btn.classList.contains('claim-btn')) {
                         this.completeTask(taskId, 'verify', btn);
                     } else {
-                        window.open(url, '_blank');
-                        this.openedVerifyTasks.add(taskId);
-                        btn.textContent = this.t('claim');
-                        btn.classList.remove('start-btn');
-                        btn.classList.add('claim-btn');
+                        this.startTaskFlow(btn, taskId, 'verify', url);
                     }
                 });
             });
@@ -1280,6 +1303,11 @@ class App {
         }
         this.isTaskRunning = true;
         this._taskCompletionCooldown = now;
+        const originalHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i>';
+        }
         try {
             const result = await this.fetchFromServer('/api/complete-task', { taskId: taskId, taskType: 'special' });
             if (result.success) {
@@ -1291,18 +1319,28 @@ class App {
                     btn.textContent = this.t('done');
                     btn.classList.remove('claim-btn');
                     btn.classList.add('done');
+                    btn.disabled = true;
                 }
                 this.showNotification('Success', this.t('task_completed'), 'success');
                 this.vibrate('success');
                 this.updateVerifyButtonState();
             } else {
                 this.showNotification('Error', result.error || 'Failed', 'error');
+                this.resetTaskButton(btn, 'open');
             }
         } catch (e) {
             this.showNotification('Error', e.message || 'Failed', 'error');
+            this.resetTaskButton(btn, 'open');
         } finally {
             this.isTaskRunning = false;
         }
+    }
+    resetTaskButton(btn, labelKey) {
+        if (!btn || !btn.isConnected) return;
+        btn.disabled = false;
+        btn.classList.remove('claim-btn');
+        btn.classList.add('start-btn');
+        btn.textContent = this.t(labelKey);
     }
     async completeTask(taskId, taskType, btn) {
         if (this.isTaskRunning) return;
@@ -1313,6 +1351,10 @@ class App {
         }
         this.isTaskRunning = true;
         this._taskCompletionCooldown = now;
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i>';
+        }
         try {
             const result = await this.fetchFromServer('/api/complete-task', { taskId: taskId, taskType: taskType });
             if (result.success) {
@@ -1340,9 +1382,11 @@ class App {
                 this.updateVerifyButtonState();
             } else {
                 this.showNotification('Error', result.error || 'Failed', 'error');
+                this.resetTaskButton(btn, 'start');
             }
         } catch (e) {
             this.showNotification('Error', e.message || 'Failed', 'error');
+            this.resetTaskButton(btn, 'start');
         } finally {
             this.isTaskRunning = false;
         }
@@ -1353,13 +1397,6 @@ class App {
     async verifyAccount() { this.vibrate('success');
         if (this.verified) {
             this.showNotification('Info', this.t('already_verified'), 'warning');
-            return;
-        }
-        const specialTasks = this.config.SPECIAL_TASKS || [];
-        const allSpecialOpened = specialTasks.every(task => this.openedVerifyTasks.has(task.id) || this.userCompletedTasks.has(task.id));
-        const allDbOpened = (this.verifyDbTasks || []).every(task => this.openedVerifyTasks.has(task.id) || this.userCompletedTasks.has(task.id));
-        if (!allSpecialOpened || !allDbOpened) {
-            this.showNotification('Error', this.t('join_all_channels'), 'error');
             return;
         }
         try {
@@ -1422,7 +1459,7 @@ class App {
             container.innerHTML = this.communityTasks.map(task => `
                 <div class="task-card-community" data-task-id="${task.id}">
                     <div class="task-header">
-                        <div class="task-icon"><img src="${this.kopraIcon()}" alt="KOP"></div>
+                        <div class="task-icon"><i class="fas fa-clipboard-list"></i></div>
                         <div class="task-info">
                             <h4>${task.name}</h4>
                             <div class="task-reward">
@@ -1442,10 +1479,7 @@ class App {
                     if (btn.classList.contains('claim-btn')) {
                         this.completeTask(taskId, 'community', btn);
                     } else {
-                        window.open(url, '_blank');
-                        btn.textContent = this.t('claim');
-                        btn.classList.remove('start-btn');
-                        btn.classList.add('claim-btn');
+                        this.startTaskFlow(btn, taskId, 'community', url);
                     }
                 });
             });
@@ -1473,7 +1507,7 @@ class App {
             container.innerHTML = this.partnerTasks.map(task => `
                 <div class="task-card-community" data-task-id="${task.id}">
                     <div class="task-header">
-                        <div class="task-icon"><img src="${this.gramIcon()}" alt="GRAM"></div>
+                        <div class="task-icon"><i class="fas fa-handshake"></i></div>
                         <div class="task-info">
                             <h4>${task.name}</h4>
                             <div class="task-reward">
@@ -1493,10 +1527,7 @@ class App {
                     if (btn.classList.contains('claim-btn')) {
                         this.completeTask(taskId, 'partner', btn);
                     } else {
-                        window.open(url, '_blank');
-                        btn.textContent = this.t('claim');
-                        btn.classList.remove('start-btn');
-                        btn.classList.add('claim-btn');
+                        this.startTaskFlow(btn, taskId, 'partner', url);
                     }
                 });
             });
@@ -1780,8 +1811,8 @@ class App {
     renderTeam() {
         const teamPage = document.getElementById('team-page');
         if (!teamPage) return;
-        const gramPer = this.config.REFERRAL_REWARD_GRAM || 0.01;
-        const kopraPer = this.config.REFERRAL_REWARD_KOPR || 500;
+        const gramPer = this.formatGramRaw(this.config.REFERRAL_REWARD_GRAM || 0.02);
+        const kopraPer = this.formatKopra(this.config.REFERRAL_REWARD_KOPR || 500);
         const percent = this.config.REFERRAL_TASKS_PERCENTAGE || 15;
         const botUsername = this.config.BOT_USERNAME || 'PiratesDropBot';
         const refLink = `https://t.me/${botUsername}?start=${this.tgUser ? this.tgUser.id : ''}`;
@@ -1790,8 +1821,8 @@ class App {
         teamPage.innerHTML = `
             <div class="team-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-users"></i> ${this.t('referral_commissions')}</div>
-                <div class="referral-row"><img src="${this.gramIcon()}" alt="GRAM"><span> ${this.t('earn_gram_line', { amount: this.formatGram(gramPer) })}</span></div>
-                <div class="referral-row"><img src="${this.kopraIcon()}" alt="KOP"><span> ${this.t('earn_kopra_line', { amount: this.formatKopra(kopraPer) })}</span></div>
+                <div class="referral-row"><img src="${this.gramIcon()}" alt="GRAM"><span> ${this.t('earn_gram_line', { amount: gramPer })}</span></div>
+                <div class="referral-row"><img src="${this.kopraIcon()}" alt="KOP"><span> ${this.t('earn_kopra_line', { amount: kopraPer })}</span></div>
                 <div class="referral-row"><span class="pct">%</span><span>${this.t('earn_percent_line', { percent })}</span></div>
                 <div class="team-stats-grid">
                     <div class="team-stat-card"><div class="stat-number">${this.totalReferrals}</div><div class="stat-label"> ${this.t('total_referrals')}</div></div>
@@ -1997,7 +2028,7 @@ class App {
             </div>
             <div class="withdraw-card glass-card" style="position:relative;overflow:hidden;">
                 <div class="withdraw-locked">
-                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">${this.formatUsd(kopraUsd)}</div></div>
+                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">${this.formatUsd(kopraUsd)}$</div></div>
                     <div class="form-group"><label class="form-label">${this.t('withdraw_kopra')}</label><input type="text" class="form-input royal-input" placeholder="KOP" disabled></div>
                     <button class="withdraw-confirm-btn" disabled>${this.t('confirm_withdrawal')}</button>
                 </div>
