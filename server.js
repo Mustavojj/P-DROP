@@ -1378,7 +1378,7 @@ app.post('/api/prepare-share', authenticate, async (req, res) => {
                     photo_height: 675,
                     title: "KOP",
                     description: "Mine. Collect. Level Up. Withdraw!",
-                    caption: "🎁 <b>Join & get 1K $KOP!</b>\n\n⛏️ Mine, Collect and Withdraw\n\n💰 Complete tasks and earn more\n\n🥷 Join me and start mining!",
+                    caption: "🚀 <b>Join and get 1000 $KOP!</b>\n\n⛏️ Mine, Collect and Withdraw\n\n💰 Complete tasks and earn more\n\n🥷 Join me and start mining!",
                     parse_mode: "HTML",
                     reply_markup: {
                         inline_keyboard: [[{ text: "⚡ Start Now", url: miniAppUrl }]]
