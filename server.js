@@ -237,6 +237,9 @@ function authenticate(req, res, next) {
             return res.status(401).json({ error: 'No token provided' });
         }
         const decoded = jwt.verify(token, JWT_SECRET);
+        const user = await getUser(decoded.userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        if (user.state === 'ban') return res.status(403).json({ error: 'Account banned', banned: true });
         req._userId = decoded.userId;
         req._deviceId = decoded.deviceId;
         next();
