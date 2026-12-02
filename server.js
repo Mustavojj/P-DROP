@@ -73,7 +73,7 @@ function verifyTelegramInitData(initData) {
         return false;
     }
 }
-const KOPR_ICON = "https://i.postimg.cc/jSGywN96/In-Collage-20261125-193120332.png";
+const KOPR_ICON = "https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png";
 
 const WITHDRAW_WHITELIST = (process.env.WITHDRAW_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
 const APP_CONFIG = {
