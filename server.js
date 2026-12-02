@@ -740,12 +740,14 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             if (completed.includes(taskId)) {
                 return res.status(400).json({ error: 'Task already completed' });
             }
-            let isMember = true;
             if (task.url && task.url.includes('t.me/')) {
                 const chatId = task.url.split('t.me/')[1].split('/')[0].split('?')[0];
-                isMember = await checkUserInChannel(userId, chatId);
-                if (!isMember) {
-                    return res.status(400).json({ error: 'Not a member of the channel' });
+                const botIsAdmin = await checkBotIsAdminInChannel(chatId);
+                if (botIsAdmin) {
+                    const isMember = await checkUserInChannel(userId, chatId);
+                    if (!isMember) {
+                        return res.status(400).json({ error: 'Not a member of the channel' });
+                    }
                 }
             }
             const updatedCompleted = [...completed, taskId];
@@ -783,7 +785,6 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
                         return res.status(400).json({ error: 'You have not joined the channel yet' });
                     }
                 }
-                // If bot is not admin, skip membership check and give rewards
             }
         }
         let rewardGram = 0;
@@ -843,9 +844,12 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
         for (const task of APP_CONFIG.SPECIAL_TASKS) {
             if (task.url && task.url.includes('t.me/')) {
                 const chatId = task.url.split('t.me/')[1].split('/')[0].split('?')[0];
-                const isMember = await checkUserInChannel(userId, chatId);
-                if (!isMember) {
-                    return res.status(400).json({ error: 'Please join all required channels first' });
+                const botIsAdmin = await checkBotIsAdminInChannel(chatId);
+                if (botIsAdmin) {
+                    const isMember = await checkUserInChannel(userId, chatId);
+                    if (!isMember) {
+                        return res.status(400).json({ error: 'Please join all required channels first' });
+                    }
                 }
             }
         }
@@ -858,9 +862,13 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
             if (task.url && task.url.includes('t.me/')) {
                 const match = task.url.match(/t\.me\/([^\/\?]+)/);
                 if (match) {
-                    const isMember = await checkUserInChannel(userId, match[1]);
-                    if (!isMember) {
-                        return res.status(400).json({ error: 'Please join all required channels first' });
+                    const chatId = match[1];
+                    const botIsAdmin = await checkBotIsAdminInChannel(chatId);
+                    if (botIsAdmin) {
+                        const isMember = await checkUserInChannel(userId, chatId);
+                        if (!isMember) {
+                            return res.status(400).json({ error: 'Please join all required channels first' });
+                        }
                     }
                 }
             }
@@ -1394,7 +1402,7 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
         const user = await getUser(userId);
-        if (user) return res.status(404).json({ error: 'User not found' });
+        if (!user) return res.status(404).json({ error: 'User not found' });
         const last = user.last_reward_ad || 0;
         const now = Date.now();
         if (now - last < 5 * 60 * 1000) {
