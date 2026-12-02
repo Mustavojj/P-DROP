@@ -1827,7 +1827,7 @@ class App {
         const kopraPer = this.formatKopra(this.config.REFERRAL_REWARD_KOPR || 500);
         const percent = this.config.REFERRAL_TASKS_PERCENTAGE || 15;
         const botUsername = this.config.BOT_USERNAME || 'KOP333BOT';
-        const refLink = `https://t.me/${botUsername}?start=${this.tgUser ? this.tgUser.id : ''}`;
+        const refLink = `https://t.me/${botUsername}/app?startapp=${this.tgUser ? this.tgUser.id : ''}`;
         const canClaimGram = this.referralGramEarnings >= 0.001;
         const canClaimKopra = this.referralKopraEarnings >= 1;
         teamPage.innerHTML = `
