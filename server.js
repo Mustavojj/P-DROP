@@ -78,17 +78,17 @@ const KOPR_ICON = "https://i.postimg.cc/jSGywN96/In-Collage-20261125-193120332.p
 const WITHDRAW_WHITELIST = (process.env.WITHDRAW_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
 const APP_CONFIG = {
     BOT_LINK: 'https://t.me/PiratesDropBot?start=',
-    TON_WALLET_ADDRESS: 'UQD9Q3Jz2a1b0fI7tHhF3Xz1kT6Qj2vE0dC0f1A2B3C4D5E6F7G8H9I',
-    PAYMENT_WALLET: 'UQD9Q3Jz2a1b0fI7tHhF3Xz1kT6Qj2vE0dC0f1A2B3C4D5E6F7G8H9I',
+    TON_WALLET_ADDRESS: 'UQA25p8On3ggbE2MqupDpRfTNoQM080g85gBy9wPAVNB3cxW',
+    PAYMENT_WALLET: 'UQA25p8On3ggbE2MqupDpRfTNoQM080g85gBy9wPAVNB3cxW',
     OFFICIAL_CHANNEL_URL: 'https://t.me/Kopr_news',
     PAYOUTS_CHANNEL_URL: 'https://t.me/Kopr_payo',
     GRAM_ICON: 'https://i.postimg.cc/gktVp1HT/Glossy-Blue-Star-Gem-Badge-0d9c38f5.webp',
     TASK_IMAGE: 'https://i.postimg.cc/gktVp1HT/Glossy-Blue-Star-Gem-Badge-0d9c38f5.webp',
     KOPR_ICON: KOPR_ICON,
     VERIFY_BONUS: 0,
-    REFERRAL_REWARD_GRAM: 0.01,
-    REFERRAL_REWARD_KOPR: 500,
-    REFERRAL_TASKS_PERCENTAGE: 15,
+    REFERRAL_REWARD_GRAM: 0.02,
+    REFERRAL_REWARD_KOPR: 250,
+    REFERRAL_TASKS_PERCENTAGE: 10,
     MIN_CLAIM_GRAM: 0.001,
     SOCIAL_TASK_REWARD: 0.001,
     TASK_REWARD_KOPR: 100,
@@ -1183,7 +1183,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
             console.error('/api/withdraw-gram', userId, req.ip, new Error('Account not verified'));
             return res.status(400).json({ error: 'Account not verified' });
         }
-        if ((user.verified_referrals || 0) < 3) {
+        if ((user.verified_referrals || 0) < 1) {
             return res.status(400).json({
                 error: `Error, please try again later`
             });
@@ -1352,9 +1352,9 @@ app.post('/api/claim-quest', authenticate, strictLimiter, async (req, res) => {
 app.post('/api/prepare-share', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
-        const botUsername = (process.env.BOT_USERNAME || 'PiratesDropBot').replace('@', '');
+        const botUsername = (process.env.BOT_USERNAME || 'KOP333BOT').replace('@', '');
         const appShortName = process.env.APP_SHORT_NAME || 'app';
-        const promoImage = "https://i.postimg.cc/c4MybBLc/IMG-20261111-053610-514.jpg";
+        const promoImage = "https://i.postimg.cc/05S85BLr/IMG-20261202-133716-234.jpg";
         const miniAppUrl = `https://t.me/${botUsername}/${appShortName}?startapp=${userId}`;
 
         const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/savePreparedInlineMessage`, {
@@ -1372,12 +1372,12 @@ app.post('/api/prepare-share', authenticate, async (req, res) => {
                     thumbnail_url: promoImage,
                     photo_width: 1200,
                     photo_height: 675,
-                    title: "KOPR",
+                    title: "KOP",
                     description: "Mine. Collect. Level Up. Withdraw!",
-                    caption: "🎁 <b>Join & get 0.20 GRAM!</b>\n\n⛏️ Mine, Collect and Withdraw\n\n💰 Complete tasks and earn GRAM\n\n🥷 Join me and start hunting!",
+                    caption: "🎁 <b>Join & get 1K $KOP!</b>\n\n⛏️ Mine, Collect and Withdraw\n\n💰 Complete tasks and earn more\n\n🥷 Join me and start mining!",
                     parse_mode: "HTML",
                     reply_markup: {
-                        inline_keyboard: [[{ text: "🥷 Start Hunting", url: miniAppUrl }]]
+                        inline_keyboard: [[{ text: "⚡ Start Now", url: miniAppUrl }]]
                     }
                 }
             })
@@ -1392,12 +1392,11 @@ app.post('/api/prepare-share', authenticate, async (req, res) => {
     }
 });
 
-
 app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
         const user = await getUser(userId);
-        if (!user) return res.status(404).json({ error: 'User not found' });
+        if (user) return res.status(404).json({ error: 'User not found' });
         const last = user.last_reward_ad || 0;
         const now = Date.now();
         if (now - last < 5 * 60 * 1000) {
