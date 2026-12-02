@@ -83,7 +83,7 @@ const APP_CONFIG = {
     OFFICIAL_CHANNEL_URL: 'https://t.me/Kopr_news',
     PAYOUTS_CHANNEL_URL: 'https://t.me/Kopr_payo',
     GRAM_ICON: 'https://i.postimg.cc/gktVp1HT/Glossy-Blue-Star-Gem-Badge-0d9c38f5.webp',
-    TASK_IMAGE: 'https://i.postimg.cc/gktVp1HT/Glossy-Blue-Star-Gem-Badge-0d9c38f5.webp',
+    TASK_IMAGE: 'https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png',
     KOPR_ICON: KOPR_ICON,
     VERIFY_BONUS: 0,
     REFERRAL_REWARD_GRAM: 0.02,
