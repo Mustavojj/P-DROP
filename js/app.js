@@ -2013,7 +2013,10 @@ class App {
         if (copyBtn) copyBtn.addEventListener('click', () => this.handleCopyLink(copyBtn, refLink));
         const shareBtn = document.getElementById('share-friends-btn');
         if (shareBtn) shareBtn.addEventListener('click', () => this.handleShare(shareBtn));
-        document.querySelectorAll('.referral-earn-claim').forEach(b => b.addEventListener('click', () => { this.vibrate('success'); this.claimReferralEarnings(b); }));
+        document.querySelectorAll('.referral-earn-claim').forEach(b => b.addEventListener('click', () => {
+            this.vibrate('success');
+            this.claimReferralEarnings(b, b.getAttribute('data-claim-type'));
+        }));
     }
     handleCopyLink(btn, refLink) {
         this.vibrate('success');
@@ -2054,7 +2057,7 @@ class App {
     async claimReferralEarnings(btn) {
         if (btn) this.setBtnLoading(btn, this.t('claiming'));
         try {
-            const result = await this.fetchFromServer('/api/claim-referral-earnings', {});
+            const result = await this.fetchFromServer('/api/claim-referral-earnings', { type: type || 'GRAM' });
             this.restoreBtn(btn);
             if (result.error) {
                 this.showNotification(this.t('notif_error_title'), result.error, 'error');
