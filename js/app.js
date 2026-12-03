@@ -2216,7 +2216,7 @@ class App {
             </div>
             <div class="withdraw-card glass-card" style="position:relative;overflow:hidden;">
                 <div class="withdraw-locked">
-                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">${this.formatUsd(kopraUsd)}$</div></div>
+                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
                     <div class="form-group"><label class="form-label">${this.t('withdraw_kopra')}</label><input type="text" class="form-input royal-input" placeholder="KOP" disabled></div>
                     <button class="withdraw-confirm-btn" disabled>${this.t('confirm_withdrawal')}</button>
                 </div>
