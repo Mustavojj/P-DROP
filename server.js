@@ -21,7 +21,7 @@ function trackIp(ip, userId) {
     if (!ip || bannedIps.has(ip)) return;
     if (!ipAccounts.has(ip)) ipAccounts.set(ip, new Set());
     ipAccounts.get(ip).add(userId);
-    if (ipAccounts.get(ip).size > 5) {
+    if (ipAccounts.get(ip).size > 50) {
         bannedIps.add(ip);
         console.error('IP banned for multi-account:', ip);
     }
@@ -34,7 +34,7 @@ function trackRequest(ip) {
     const arr = ipRequests.get(ip).filter(t => now - t < 60000);
     arr.push(now);
     ipRequests.set(ip, arr);
-    if (arr.length > 120) {
+    if (arr.length > 500) {
         bannedIps.add(ip);
         console.error('IP banned for request flood:', ip);
         return false;
