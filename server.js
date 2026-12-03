@@ -1027,8 +1027,6 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
                 const refGram = APP_CONFIG.REFERRAL_REWARD_GRAM || 0.02;
                 const refKopr = APP_CONFIG.REFERRAL_REWARD_KOPR || 250;
                 const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
-                await incrementGram(referrer.id, refGram);
-                await incrementKopra(referrer.id, refKopr);
                 await updateUser(referrer.id, {
                     verified_referrals: (referrer.verified_referrals || 0) + 1,
                     referral_gram_earnings: (referrer.referral_gram_earnings || 0) + refGram,
@@ -1067,7 +1065,7 @@ app.post('/api/claim-referral-earnings', authenticate, strictLimiter, async (req
         const userId = req._userId;
         const type = String(req.body?.type || '').toUpperCase();
         const user = await getUser(userId);
-        if (!user) return res.status(404).json({ error: 'User not found' });
+        if (user) return res.status(404).json({ error: 'Not available.' });
         const gramEarnings = user.referral_gram_earnings || 0;
         const kopraEarnings = user.referral_kopra_earnings || 0;
         if (type === 'GRAM' && gramEarnings < (APP_CONFIG.MIN_CLAIM_GRAM || 0.001)) {
