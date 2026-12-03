@@ -1274,12 +1274,7 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
         } catch (e) {
             return res.status(500).json({ error: 'Failed to verify payment' });
         }
-        if (!isMember) {
-            const testMode = process.env.PAYMENT_TEST_MODE === 'true';
-            if (!testMode) {
-                return res.status(400).json({ error: 'Payment not found. Please send the payment first.' });
-            }
-        }
+        
         await recordMemo(memo, userId);
         const { data: newTask, error: taskError } = await supabase.from('tasks').insert([{
             id: memo,
