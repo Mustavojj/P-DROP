@@ -2,6 +2,7 @@ const translations = {
     en: {
         start: "Start",
         tasks: "Tasks",
+        earn: "Earn",
         change_language: "Change Language",
         community: "Community",
         partner: "Partner",
@@ -10,10 +11,10 @@ const translations = {
         done: "Done",
         verify_account: "Verify Your Account",
         verify_bonus: "Verify Account",
+        verifying: "Verifying...",
         verified: "Verified",
         unverified: "Unverified",
         promo_code: "Promo Code",
-        tasks: "Tasks",
         referral_commissions: "Referral Commissions",
         no_miner: "No Miner",
         speed: "Speed",
@@ -35,6 +36,9 @@ const translations = {
         balance: "Balance",
         referral_link: "Referral Link",
         copy: "Copy",
+        copy_link: "Copy Link",
+        share_with_friends: "Share With Friends",
+        sharing: "Sharing...",
         copied: "Copied!",
         total_referrals: "Total Referrals",
         verified_referrals: "Verified Referrals",
@@ -42,14 +46,17 @@ const translations = {
         earn_per_referral: "Earn {amount} GRAM each verified referral",
         earn_percent_tasks: "Earn {percent}% from tasks earnings",
         claim_earnings: "CLAIM",
+        claiming: "Claiming...",
         withdraw_gram: "Withdraw GRAM",
         amount: "Amount",
         wallet_address: "Wallet Address",
         confirm_withdrawal: "Confirm Withdrawal",
+        confirming: "Confirming...",
         withdrawal_history: "Withdrawal History",
         no_withdrawals: "No withdrawals yet",
         pending: "PENDING",
         completed: "PAID",
+        rejected: "REJECTED",
         processing: "PROCESSING",
         name: "Name",
         link: "Link",
@@ -104,6 +111,7 @@ const translations = {
         coming_soon: "Coming Soon",
         withdraw_kopra: "Withdraw KOP",
         claim_mining: "CLAIM TOKENS",
+        claiming_tokens: "CLAIMING...",
         mining_rewards: "Mining Rewards",
         mining_daily_rate: "Daily Mining 5%",
         mining_balance: "KOP Balance",
@@ -136,11 +144,34 @@ const translations = {
         quest_earn_kopr: "Earn {amount} KOP",
         quest_invite_friends: "Invite {count} Friends",
         open: "Open",
-        check: "Check"
+        check: "Check",
+        notif_claimed_title: "Claimed",
+        notif_copied_title: "Copied!",
+        notif_completed_title: "Completed",
+        notif_verified_title: "Verified",
+        notif_requested_title: "Requested",
+        notif_shared_title: "Shared",
+        notif_error_title: "Error",
+        notif_warning_title: "Please Wait",
+        notif_verified_detail: "Your account has been verified!",
+        notif_rewards_added: "Rewards have been added to balance",
+        notif_withdrawal_requested: "Withdrawal has been requested",
+        notif_withdrawal_success: "Withdrawal request submitted successfully",
+        notif_copied_detail: "Referral link copied to clipboard",
+        notif_link_label: "Your link",
+        notif_shared_detail: "Share dialog opened",
+        notif_claimed_mining: "Mining reward claimed! +{amount} KOP",
+        notif_claimed_quest: "Quest reward added to balance",
+        notif_claimed_earnings: "Referral earnings added to balance",
+        notif_claimed_promo: "Promo code applied!",
+        notif_task_completed: "Task completed successfully",
+        notif_verify_sent: "Verifying your account...",
+        notif_promo_claimed_title: "Promo Claimed"
     },
     ar: {
         start: "بدء",
         tasks: "المهام",
+        earn: "الأرباح",
         change_language: "تغيير اللغة",
         community: "المجتمع",
         partner: "الشركاء",
@@ -149,6 +180,7 @@ const translations = {
         done: "تم",
         verify_account: "تحقق من حسابك",
         verify_bonus: "تحقق من الحساب",
+        verifying: "جارٍ التحقق...",
         verified: "موثق",
         unverified: "غير موثق",
         promo_code: "رمز ترويجي",
@@ -163,6 +195,9 @@ const translations = {
         balance: "الرصيد",
         referral_link: "رابط الإحالة",
         copy: "نسخ",
+        copy_link: "نسخ الرابط",
+        share_with_friends: "شارك مع أصدقائك",
+        sharing: "جارٍ المشاركة...",
         copied: "تم النسخ!",
         total_referrals: "إجمالي الإحالات",
         verified_referrals: "الإحالات الموثقة",
@@ -170,14 +205,17 @@ const translations = {
         earn_per_referral: "اربح {amount} GRAM لكل إحالة موثقة",
         earn_percent_tasks: "اربح {percent}% من أرباح المهام",
         claim_earnings: "استلام",
+        claiming: "جارٍ الاستلام...",
         withdraw_gram: "سحب GRAM",
         amount: "المبلغ",
         wallet_address: "عنوان المحفظة",
         confirm_withdrawal: "تأكيد السحب",
+        confirming: "جارٍ التأكيد...",
         withdrawal_history: "سجل السحوبات",
         no_withdrawals: "لا توجد سحوبات بعد",
         pending: "قيد الانتظار",
         completed: "مدفوع",
+        rejected: "مرفوض",
         processing: "قيد المعالجة",
         name: "الاسم",
         link: "الرابط",
@@ -232,6 +270,7 @@ const translations = {
         coming_soon: "قريباً",
         withdraw_kopra: "سحب KOP",
         claim_mining: "استلام الرموز",
+        claiming_tokens: "جارٍ الاستلام...",
         mining_rewards: "مكافآت التعدين",
         mining_daily_rate: "التعدين اليومي 5%",
         mining_balance: "رصيد KOP",
@@ -264,11 +303,34 @@ const translations = {
         quest_earn_kopr: "اجمع {amount} KOP",
         quest_invite_friends: "ادعُ {count} أصدقاء",
         open: "فتح",
-        check: "تحقق"
+        check: "تحقق",
+        notif_claimed_title: "تم الاستلام",
+        notif_copied_title: "تم النسخ!",
+        notif_completed_title: "تم",
+        notif_verified_title: "تم التوثيق",
+        notif_requested_title: "تم الطلب",
+        notif_shared_title: "تمت المشاركة",
+        notif_error_title: "خطأ",
+        notif_warning_title: "يرجى الانتظار",
+        notif_verified_detail: "تم توثيق حسابك!",
+        notif_rewards_added: "تمت إضافة المكافآت إلى الرصيد",
+        notif_withdrawal_requested: "تم إرسال طلب السحب",
+        notif_withdrawal_success: "تم إرسال طلب السحب بنجاح",
+        notif_copied_detail: "تم نسخ رابط الإحالة",
+        notif_link_label: "رابطك",
+        notif_shared_detail: "تم فتح نافذة المشاركة",
+        notif_claimed_mining: "تم استلام مكافأة التعدين! +{amount} KOP",
+        notif_claimed_quest: "تمت إضافة مكافأة الإنجاز إلى الرصيد",
+        notif_claimed_earnings: "تمت إضافة أرباح الإحالة إلى الرصيد",
+        notif_claimed_promo: "تم تطبيق الرمز الترويجي!",
+        notif_task_completed: "تم إكمال المهمة بنجاح",
+        notif_verify_sent: "جارٍ توثيق حسابك...",
+        notif_promo_claimed_title: "تم الاستلام"
     },
     ru: {
         start: "Начать",
         tasks: "Задания",
+        earn: "Заработок",
         change_language: "Сменить язык",
         community: "Сообщество",
         partner: "Партнёры",
@@ -277,6 +339,7 @@ const translations = {
         done: "Готово",
         verify_account: "Подтвердите аккаунт",
         verify_bonus: "Подтвердить аккаунт",
+        verifying: "Проверка...",
         verified: "Подтверждён",
         unverified: "Не подтверждён",
         promo_code: "Промокод",
@@ -291,6 +354,9 @@ const translations = {
         balance: "Баланс",
         referral_link: "Реферальная ссылка",
         copy: "Копировать",
+        copy_link: "Копировать ссылку",
+        share_with_friends: "Поделиться с друзьями",
+        sharing: "Отправка...",
         copied: "Скопировано!",
         total_referrals: "Всего рефералов",
         verified_referrals: "Подтверждённых рефералов",
@@ -298,14 +364,17 @@ const translations = {
         earn_per_referral: "Заработай {amount} GRAM за каждого подтверждённого реферала",
         earn_percent_tasks: "Зарабатывай {percent}% от дохода с заданий",
         claim_earnings: "ЗАБРАТЬ",
+        claiming: "Забираем...",
         withdraw_gram: "Вывести GRAM",
         amount: "Сумма",
         wallet_address: "Адрес кошелька",
         confirm_withdrawal: "Подтвердить вывод",
+        confirming: "Подтверждение...",
         withdrawal_history: "История выводов",
         no_withdrawals: "Выводов пока нет",
         pending: "В ОЖИДАНИИ",
         completed: "ОПЛАЧЕНО",
+        rejected: "ОТКЛОНЕНО",
         processing: "ОБРАБОТКА",
         name: "Название",
         link: "Ссылка",
@@ -360,6 +429,7 @@ const translations = {
         coming_soon: "Скоро",
         withdraw_kopra: "Вывести KOP",
         claim_mining: "ЗАБРАТЬ ТОКЕНЫ",
+        claiming_tokens: "ЗАБИРАЕМ...",
         mining_rewards: "Награды майнинга",
         mining_daily_rate: "Ежедневный майнинг 5%",
         mining_balance: "Баланс KOP",
@@ -392,11 +462,34 @@ const translations = {
         quest_earn_kopr: "Заработайте {amount} KOP",
         quest_invite_friends: "Пригласите {count} друзей",
         open: "Открыть",
-        check: "Проверить"
+        check: "Проверить",
+        notif_claimed_title: "Получено",
+        notif_copied_title: "Скопировано!",
+        notif_completed_title: "Выполнено",
+        notif_verified_title: "Подтверждено",
+        notif_requested_title: "Запрошено",
+        notif_shared_title: "Отправлено",
+        notif_error_title: "Ошибка",
+        notif_warning_title: "Подождите",
+        notif_verified_detail: "Ваш аккаунт подтверждён!",
+        notif_rewards_added: "Награды добавлены на баланс",
+        notif_withdrawal_requested: "Запрос на вывод отправлен",
+        notif_withdrawal_success: "Запрос на вывод успешно отправлен",
+        notif_copied_detail: "Реферальная ссылка скопирована",
+        notif_link_label: "Ваша ссылка",
+        notif_shared_detail: "Открыто окно поделиться",
+        notif_claimed_mining: "Награда майнинга получена! +{amount} KOP",
+        notif_claimed_quest: "Награда квеста добавлена на баланс",
+        notif_claimed_earnings: "Реферальный доход добавлен на баланс",
+        notif_claimed_promo: "Промокод применён!",
+        notif_task_completed: "Задание успешно выполнено",
+        notif_verify_sent: "Проверяем ваш аккаунт...",
+        notif_promo_claimed_title: "Промокод активирован"
     },
     fa: {
         start: "شروع",
         tasks: "وظایف",
+        earn: "درآمد",
         change_language: "تغییر زبان",
         community: "جامعه",
         partner: "شرکا",
@@ -405,6 +498,7 @@ const translations = {
         done: "انجام شد",
         verify_account: "حساب خود را تأیید کنید",
         verify_bonus: "تأیید حساب",
+        verifying: "در حال تأیید...",
         verified: "تأیید شده",
         unverified: "تأیید نشده",
         promo_code: "کد تبلیغاتی",
@@ -419,6 +513,9 @@ const translations = {
         balance: "موجودی",
         referral_link: "لینک معرفی",
         copy: "کپی",
+        copy_link: "کپی لینک",
+        share_with_friends: "با دوستان به اشتراک بگذار",
+        sharing: "در حال ارسال...",
         copied: "کپی شد!",
         total_referrals: "کل معرفی‌ها",
         verified_referrals: "معرفی‌های تأیید شده",
@@ -426,14 +523,17 @@ const translations = {
         earn_per_referral: "برای هر معرفی تأیید شده {amount} GRAM کسب کنید",
         earn_percent_tasks: "{percent}% از درآمد وظایف را کسب کنید",
         claim_earnings: "دریافت",
+        claiming: "در حال دریافت...",
         withdraw_gram: "برداشت GRAM",
         amount: "مبلغ",
         wallet_address: "آدرس کیف پول",
         confirm_withdrawal: "تأیید برداشت",
+        confirming: "در حال تأیید...",
         withdrawal_history: "تاریخچه برداشت",
         no_withdrawals: "هنوز برداشتی انجام نشده",
         pending: "در انتظار",
         completed: "پرداخت شده",
+        rejected: "رد شده",
         processing: "در حال پردازش",
         name: "نام",
         link: "لینک",
@@ -488,6 +588,7 @@ const translations = {
         coming_soon: "به زودی",
         withdraw_kopra: "برداشت KOP",
         claim_mining: "دریافت توکن‌ها",
+        claiming_tokens: "در حال دریافت...",
         mining_rewards: "پاداش‌های استخراج",
         mining_daily_rate: "استخراج روزانه ۵٪",
         mining_balance: "موجودی KOP",
@@ -520,7 +621,29 @@ const translations = {
         quest_earn_kopr: "{amount} KOP کسب کنید",
         quest_invite_friends: "{count} دوست دعوت کنید",
         open: "باز کردن",
-        check: "بررسی"
+        check: "بررسی",
+        notif_claimed_title: "دریافت شد",
+        notif_copied_title: "کپی شد!",
+        notif_completed_title: "انجام شد",
+        notif_verified_title: "تأیید شد",
+        notif_requested_title: "درخواست شد",
+        notif_shared_title: "ارسال شد",
+        notif_error_title: "خطا",
+        notif_warning_title: "لطفاً صبر کنید",
+        notif_verified_detail: "حساب شما تأیید شد!",
+        notif_rewards_added: "پاداش‌ها به موجودی اضافه شد",
+        notif_withdrawal_requested: "درخواست برداشت ارسال شد",
+        notif_withdrawal_success: "درخواست برداشت با موفقیت ارسال شد",
+        notif_copied_detail: "لینک معرفی کپی شد",
+        notif_link_label: "لینک شما",
+        notif_shared_detail: "پنجره اشتراک باز شد",
+        notif_claimed_mining: "پاداش استخراج دریافت شد! +{amount} KOP",
+        notif_claimed_quest: "پاداش مأموریت به موجودی اضافه شد",
+        notif_claimed_earnings: "درآمد معرفی به موجودی اضافه شد",
+        notif_claimed_promo: "کد تبلیغاتی اعمال شد!",
+        notif_task_completed: "وظیفه با موفقیت انجام شد",
+        notif_verify_sent: "در حال تأیید حساب شما...",
+        notif_promo_claimed_title: "دریافت شد"
     }
 };
 
@@ -604,7 +727,6 @@ class App {
         if (n >= 1000) return (n / 1000).toFixed(2).replace(/\.0+$/, '') + 'K';
         return this.formatKopra(n);
     }
-
     normalizeClaims(value) {
         if (Array.isArray(value)) return value.filter(v => typeof v === 'string');
         if (typeof value === 'string') {
@@ -628,6 +750,18 @@ class App {
         const n = parseFloat(num) || 0;
         return n.toFixed(2);
     }
+    formatDate(ts) {
+        try {
+            const d = new Date(Number(ts) || 0);
+            if (isNaN(d.getTime())) return '';
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const yy = d.getFullYear();
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mi = String(d.getMinutes()).padStart(2, '0');
+            return `${dd}.${mm}.${yy} ${hh}:${mi}`;
+        } catch (e) { return ''; }
+    }
     kopraIcon() {
         return this.config.KOPR_ICON || 'https://i.postimg.cc/jSGywN96/In-Collage-20261125-193120332.png';
     }
@@ -645,15 +779,41 @@ class App {
             }
         } catch (e) {}
     }
-    showNotification(title, message, type = 'success') {
+    showNotification(title, detail, type = 'success') {
         this.vibrate(type === 'success' ? 'success' : type === 'error' ? 'error' : 'light');
         const existing = document.querySelector('.notif');
         if (existing) existing.remove();
         const notif = document.createElement('div');
         notif.className = `notif ${type}`;
-        notif.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle'}"></i><span>${message || title}</span>`;
+        const icon = type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-xmark' : 'fa-triangle-exclamation';
+        notif.innerHTML = `
+            <div class="notif-icon"><i class="fas ${icon}"></i></div>
+            <div class="notif-body">
+                <div class="notif-title">${title || ''}</div>
+                ${detail ? `<div class="notif-detail">${detail}</div>` : ''}
+            </div>
+        `;
         document.body.appendChild(notif);
-        setTimeout(() => notif.remove(), 3500);
+        setTimeout(() => notif.remove(), 3800);
+    }
+    setBtnLoading(btn, loadingText) {
+        if (!btn) return null;
+        const prev = btn.innerHTML;
+        btn.dataset.prevHtml = prev;
+        btn.classList.add('is-loading');
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fas fa-spinner fa-pulse"></i> ${loadingText ? `<span>${loadingText}</span>` : ''}`;
+        return prev;
+    }
+    restoreBtn(btn) {
+        if (!btn || !btn.isConnected) return;
+        const prev = btn.dataset.prevHtml;
+        if (prev !== undefined) {
+            btn.innerHTML = prev;
+            delete btn.dataset.prevHtml;
+        }
+        btn.classList.remove('is-loading');
+        btn.disabled = false;
     }
     async fetchJson(url, options = {}, ms = 8000) {
         const ctrl = new AbortController();
@@ -865,11 +1025,10 @@ class App {
         return match ? match[1] : '';
     }
     copyToClipboard(text) {
-        this.vibrate('success');
         try {
             navigator.clipboard.writeText(text);
-            this.showNotification(this.t('copied'), text, 'success');
-        } catch (e) {}
+            return true;
+        } catch (e) { return false; }
     }
     showBanModal() {
         const modal = document.getElementById('ban-modal');
@@ -919,7 +1078,7 @@ class App {
     questProgressValue(type) {
         if (type === 'tasks') return Number(this.totalTasksCompleted || 0);
         if (type === 'earn') return Number(this.kopraBalance || 0);
-        if (type === 'invite') return Number(this.totalReferrals || 0);
+        if (type === 'invite') return Number(this.verifiedReferrals || 0);
         if (type === 'verify') return this.verified ? 1 : 0;
         return 0;
     }
@@ -977,7 +1136,7 @@ class App {
         const specialHtml = specialTasks.map(task => {
             const completedFromServer = this._specialCompleted || [];
             const done = completedFromServer.includes(task.id) || this.userCompletedTasks.has(task.id);
-            return `<div class="verify-task-item" data-task-id="${task.id}" data-task-type="special"><div class="task-icon"><i class="fas fa-clipboard-list"></i></div><div class="task-info"><h4> ${this.escapeHtml(task.title)}</h4></div><button class="task-btn ${done ? 'done' : 'start-btn'}" data-task-id=" ${task.id}" data-task-type="special" data-url="${this.escapeHtml(task.url)}"> ${done ? this.t('done') : this.t('open')}</button></div>`;
+            return `<div class="verify-task-item" data-task-id="${task.id}" data-task-type="special"><div class="task-icon"><i class="fas fa-clipboard-list"></i></div><div class="task-info"><h4> ${this.escapeHtml(task.title)}</h4></div><button class="task-btn ${done ? 'done' : 'start-btn'}" data-task-id="${task.id}" data-task-type="special" data-url="${this.escapeHtml(task.url)}"> ${done ? this.t('done') : this.t('open')}</button></div>`;
         }).join('');
         homePage.innerHTML = `
             ${this.miningCardHtml(pending, dailyReward, minClaim)}
@@ -999,7 +1158,7 @@ class App {
         this.loadVerifyDbTasksList();
         if (this.welcomeBonusClaimed !== false) this.startMiningTicker();
         const claimBtn = document.getElementById('claim-mining-btn');
-        if (claimBtn) claimBtn.addEventListener('click', () => { this.vibrate('success'); this.claimMining(); });
+        if (claimBtn) claimBtn.addEventListener('click', () => { this.vibrate('success'); this.claimMining(claimBtn); });
         const welcomeBtn = document.getElementById('claim-welcome-btn');
         if (welcomeBtn) welcomeBtn.addEventListener('click', () => { this.vibrate('success'); this.claimWelcome(); });
         this.loadMiningInfo().then(() => {
@@ -1019,8 +1178,6 @@ class App {
                 if (fresh.completedTasks) fresh.completedTasks.forEach(id => this.userCompletedTasks.add(id));
             } catch (e) {}
         }
-        const commCount = (this.communityTasks || []).length;
-        const partCount = (this.partnerTasks || []).length;
         tasksPage.innerHTML = `
             <div class="promo-card glass-card">
                 <div class="promo-header">
@@ -1031,7 +1188,7 @@ class App {
                     <button id="promo-submit" class="promo-submit-btn">${this.t('claim')}</button>
                 </div>
             </div>
-            <div class="hunter-tabs"><button class="hunter-tab active" data-tab="community">${this.t('community')} <span class="tab-count"> ${commCount}</span></button><button class="hunter-tab" data-tab="partner">${this.t('partner')} <span class="tab-count"> ${partCount}</span></button></div>
+            <div class="hunter-tabs"><button class="hunter-tab active" data-tab="community">${this.t('community')}</button><button class="hunter-tab" data-tab="partner">${this.t('partner')}</button></div>
             <div class="hunter-actions" id="community-only-actions"><button class="hunter-add" id="add-community-task-btn-tasks">+ ${this.t('add_task')}</button><button class="hunter-my" id="my-tasks-btn-tasks"> ${this.t('my_tasks')}</button></div>
             <div id="community-tasks-container" class="tasks-list"><div class="task-loading"><i class="fas fa-spinner fa-pulse"></i><p>${this.t('loading')}</p></div></div>
             <div id="partner-tasks-container" class="tasks-list" style="display:none;"><div class="task-loading"><i class="fas fa-spinner fa-pulse"></i><p>${this.t('loading')}</p></div></div>
@@ -1045,7 +1202,7 @@ class App {
         const promoBtn = document.getElementById('promo-submit');
         if (promoInput && promoBtn) {
             promoInput.addEventListener('input', () => { promoBtn.classList.toggle('active', promoInput.value.trim().length > 0); });
-            promoBtn.addEventListener('click', () => { this.vibrate('success'); this.claimPromoCode(); });
+            promoBtn.addEventListener('click', () => { this.vibrate('success'); this.claimPromoCode(promoBtn); });
         }
         document.querySelectorAll('.hunter-tab').forEach(tab => tab.addEventListener('click', () => {
             this.vibrate('light');
@@ -1078,11 +1235,11 @@ class App {
                 promoBtn.classList.toggle('active', hasText);
                 promoBtn.disabled = !hasText;
             });
-            promoBtn.addEventListener('click', () => { this.vibrate('success'); this.claimPromoCode(); });
+            promoBtn.addEventListener('click', () => { this.vibrate('success'); this.claimPromoCode(promoBtn); });
         }
         const verifyBtn = document.getElementById('verify-account-btn');
         if (verifyBtn) {
-            verifyBtn.addEventListener('click', () => { this.vibrate('success'); this.verifyAccount(); });
+            verifyBtn.addEventListener('click', () => { this.vibrate('success'); this.verifyAccount(verifyBtn); });
         }
         const addVerifyBtn2 = document.getElementById('add-verify-task-btn');
         if (addVerifyBtn2) { addVerifyBtn2.addEventListener('click', () => { this.vibrate('light'); this.showAddVerifyTaskModal(); }); }
@@ -1111,9 +1268,7 @@ class App {
         if (adBtn) {
             adBtn.addEventListener('click', () => this.watchRewardAd());
         }
-
     }
-
     startTaskFlow(btn, taskId, taskType, url) {
         if (!btn || btn.disabled) return;
         if (url) {
@@ -1138,7 +1293,6 @@ class App {
         }, 5000);
         this._taskLoadingTimers.set(key, timer);
     }
-
     async watchRewardAd() {
         const btn = document.getElementById('watch-reward-ad-btn');
         if (btn) btn.disabled = true;
@@ -1150,18 +1304,17 @@ class App {
             const result = await this.fetchFromServer('/api/claim-reward-ad', {});
             if (result.success) {
                 this.loadUserData(result.user);
-                this.showNotification('Success', '+100 KOP + 0.0001 GRAM', 'success');
+                this.showNotification(this.t('notif_claimed_title'), '+100 KOP + 0.0001 GRAM', 'success');
             } else {
-                this.showNotification('Error', result.error || 'Cooldown', 'error');
+                this.showNotification(this.t('notif_error_title'), result.error || 'Cooldown', 'error');
             }
         } catch (e) {
-            this.showNotification('Error', 'Ad not completed', 'error');
+            this.showNotification(this.t('notif_error_title'), 'Ad not completed', 'error');
         }
         if (btn) btn.disabled = false;
         this.updateAdCooldown();
     }
-    async updateAdCooldown() {
-    }
+    async updateAdCooldown() {}
     async claimWelcome() {
         const btn = document.getElementById('claim-welcome-btn');
         if (btn) btn.disabled = true;
@@ -1169,32 +1322,32 @@ class App {
             const result = await this.fetchFromServer('/api/claim-welcome', {});
             if (result.success && result.user) {
                 this.loadUserData(result.user);
-                this.showNotification('Success', this.t('claimed'), 'success');
+                this.showNotification(this.t('notif_claimed_title'), `${this.formatCompact(result.claimed || 0)} KOP`, 'success');
                 this.renderHome();
             } else {
                 if (btn) btn.disabled = false;
-                this.showNotification('Error', result.error || 'Error', 'error');
+                this.showNotification(this.t('notif_error_title'), result.error || 'Error', 'error');
             }
         } catch (e) {
             if (btn) btn.disabled = false;
-            this.showNotification('Error', e.message || 'Error', 'error');
+            this.showNotification(this.t('notif_error_title'), e.message || 'Error', 'error');
         }
     }
     async claimQuest(questId, btn) {
-        if (btn) btn.disabled = true;
+        if (btn) this.setBtnLoading(btn, this.t('claiming'));
         try {
             const result = await this.fetchFromServer('/api/claim-quest', { questId });
             if (result.success && result.user) {
                 this.loadUserData(result.user);
-                this.showNotification('Success', this.t('claimed'), 'success');
+                this.showNotification(this.t('notif_claimed_title'), this.t('notif_claimed_quest'), 'success');
                 this.renderTasks();
             } else {
-                if (btn) btn.disabled = false;
-                this.showNotification('Error', result.error || 'Error', 'error');
+                this.restoreBtn(btn);
+                this.showNotification(this.t('notif_error_title'), result.error || 'Error', 'error');
             }
         } catch (e) {
-            if (btn) btn.disabled = false;
-            this.showNotification('Error', e.message || 'Error', 'error');
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), e.message || 'Error', 'error');
         }
     }
     startMiningTicker() {
@@ -1214,7 +1367,7 @@ class App {
             const big = document.getElementById('mining-big-number');
             if (big) big.textContent = this.formatMining(pending);
             const btn = document.getElementById('claim-mining-btn');
-            if (btn) btn.disabled = pending < st.minClaim;
+            if (btn && !btn.classList.contains('is-loading')) btn.disabled = pending < st.minClaim;
             let readyEl = document.getElementById('mining-ready-label');
             if (pending >= 1) {
                 if (!readyEl && btn) {
@@ -1268,7 +1421,7 @@ class App {
     updateVerifyButtonState() {
         const verifyBtn = document.getElementById('verify-account-btn');
         if (!verifyBtn || this.verified) return;
-        verifyBtn.disabled = false;
+        if (!verifyBtn.classList.contains('is-loading')) verifyBtn.disabled = false;
     }
     async loadVerifyDbTasksList() {
         const container = document.getElementById('verify-db-tasks-container');
@@ -1286,7 +1439,7 @@ class App {
                 <div class="verify-task-item" data-task-id="${task.id}" data-task-type="verify">
                     <div class="task-icon"><i class="fas fa-clipboard-list"></i></div>
                     <div class="task-info"><h4>${task.name}</h4></div>
-                    <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="verify" data-url=" ${task.url}">${this.t('open')}</button>
+                    <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="verify" data-url="${task.url}">${this.t('open')}</button>
                 </div>
             `).join('');
             container.querySelectorAll('.task-btn').forEach(btn => {
@@ -1310,16 +1463,12 @@ class App {
         if (this.isTaskRunning) return;
         const now = Date.now();
         if (now - this._taskCompletionCooldown < 1000) {
-            this.showNotification('Wait', this.t('task_cooldown', { s: 1 }), 'warning');
+            this.showNotification(this.t('notif_warning_title'), this.t('task_cooldown', { s: 1 }), 'warning');
             return;
         }
         this.isTaskRunning = true;
         this._taskCompletionCooldown = now;
-        const originalHtml = btn ? btn.innerHTML : '';
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i>';
-        }
+        if (btn) this.setBtnLoading(btn, this.t('loading'));
         try {
             const result = await this.fetchFromServer('/api/complete-task', { taskId: taskId, taskType: 'special' });
             if (result.success) {
@@ -1328,45 +1477,45 @@ class App {
                 this._specialCompleted.push(taskId);
                 this.userCompletedTasks.add(taskId);
                 if (btn) {
-                    btn.textContent = this.t('done');
-                    btn.classList.remove('claim-btn');
+                    btn.classList.remove('is-loading', 'claim-btn');
                     btn.classList.add('done');
                     btn.disabled = true;
+                    btn.textContent = this.t('done');
+                    delete btn.dataset.prevHtml;
                 }
-                this.showNotification('Success', this.t('task_completed'), 'success');
-                this.vibrate('success');
+                this.showNotification(this.t('notif_completed_title'), this.t('notif_task_completed'), 'success');
                 this.updateVerifyButtonState();
             } else {
-                this.showNotification('Error', result.error || 'Failed', 'error');
+                this.restoreBtn(btn);
                 this.resetTaskButton(btn, 'open');
+                this.showNotification(this.t('notif_error_title'), result.error || 'Failed', 'error');
             }
         } catch (e) {
-            this.showNotification('Error', e.message || 'Failed', 'error');
+            this.restoreBtn(btn);
             this.resetTaskButton(btn, 'open');
+            this.showNotification(this.t('notif_error_title'), e.message || 'Failed', 'error');
         } finally {
             this.isTaskRunning = false;
         }
     }
     resetTaskButton(btn, labelKey) {
         if (!btn || !btn.isConnected) return;
-        btn.disabled = false;
-        btn.classList.remove('claim-btn');
+        btn.classList.remove('claim-btn', 'is-loading');
         btn.classList.add('start-btn');
+        delete btn.dataset.prevHtml;
         btn.textContent = this.t(labelKey);
+        btn.disabled = false;
     }
     async completeTask(taskId, taskType, btn) {
         if (this.isTaskRunning) return;
         const now = Date.now();
         if (now - this._taskCompletionCooldown < 1000) {
-            this.showNotification('Wait', this.t('task_cooldown', { s: 1 }), 'warning');
+            this.showNotification(this.t('notif_warning_title'), this.t('task_cooldown', { s: 1 }), 'warning');
             return;
         }
         this.isTaskRunning = true;
         this._taskCompletionCooldown = now;
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i>';
-        }
+        if (btn) this.setBtnLoading(btn, this.t('claiming'));
         try {
             const result = await this.fetchFromServer('/api/complete-task', { taskId: taskId, taskType: taskType });
             if (result.success) {
@@ -1382,23 +1531,24 @@ class App {
                     this.verifyDbTasks = this.verifyDbTasks.filter(t => t.id !== taskId);
                     this.loadVerifyDbTasksList();
                 }
-                let msg = this.t('task_completed');
+                let detail = this.t('notif_task_completed');
                 if (result.reward > 0 || result.kopraReward > 0) {
                     const parts = [];
                     if (result.reward > 0) parts.push(`+${this.formatGram(result.reward)} GRAM`);
                     if (result.kopraReward > 0) parts.push(`+${this.formatKopra(result.kopraReward)} KOP`);
-                    msg = parts.join('  ');
+                    detail = parts.join('  ') + ' · ' + this.t('notif_rewards_added');
                 }
-                this.showNotification('Success', msg, 'success');
-                this.vibrate('success');
+                this.showNotification(this.t('notif_completed_title'), detail, 'success');
                 this.updateVerifyButtonState();
             } else {
-                this.showNotification('Error', result.error || 'Failed', 'error');
+                this.restoreBtn(btn);
                 this.resetTaskButton(btn, 'start');
+                this.showNotification(this.t('notif_error_title'), result.error || 'Failed', 'error');
             }
         } catch (e) {
-            this.showNotification('Error', e.message || 'Failed', 'error');
+            this.restoreBtn(btn);
             this.resetTaskButton(btn, 'start');
+            this.showNotification(this.t('notif_error_title'), e.message || 'Failed', 'error');
         } finally {
             this.isTaskRunning = false;
         }
@@ -1406,49 +1556,54 @@ class App {
     async completeTaskOnServer(taskId, taskType) {
         return this.completeTask(taskId, taskType, null);
     }
-    async verifyAccount() { this.vibrate('success');
+    async verifyAccount(btn) {
+        this.vibrate('success');
         if (this.verified) {
-            this.showNotification('Info', this.t('already_verified'), 'warning');
+            this.showNotification(this.t('notif_warning_title'), this.t('already_verified'), 'warning');
             return;
         }
+        if (btn) this.setBtnLoading(btn, this.t('verifying'));
         try {
             const result = await this.fetchFromServer('/api/verify-account', {});
             if (result.success) {
                 this.loadUserData(result.user);
                 this.verified = true;
                 this.updateUserStatus();
-                this.showNotification('Success', this.t('verify_success'), 'success');
+                this.showNotification(this.t('notif_verified_title'), this.t('notif_verified_detail'), 'success');
                 this.vibrate('success');
                 this.renderHome();
             } else {
-                this.showNotification('Error', result.error || this.t('join_all_channels'), 'error');
+                this.restoreBtn(btn);
+                this.showNotification(this.t('notif_error_title'), result.error || this.t('join_all_channels'), 'error');
             }
         } catch (e) {
-            this.showNotification('Error', e.message || this.t('join_all_channels'), 'error');
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), e.message || this.t('join_all_channels'), 'error');
         }
     }
-    async claimPromoCode() { this.vibrate('success');
+    async claimPromoCode(btnEl) {
+        this.vibrate('success');
         const input = document.getElementById('promo-input');
         if (!input || !input.value.trim()) return;
+        const btn = btnEl || document.getElementById('promo-submit');
+        if (btn) this.setBtnLoading(btn, this.t('claiming'));
         try {
             const result = await this.fetchFromServer('/api/claim-promo-code', { code: input.value.trim() });
             if (result.success) {
                 this.loadUserData(result.user);
-                this.showNotification('Success', result.reward || 'Claimed', 'success');
+                this.showNotification(this.t('notif_promo_claimed_title'), result.reward || this.t('notif_claimed_promo'), 'success');
                 input.value = '';
-                const btn = document.getElementById('promo-submit');
-                if (btn) btn.disabled = true;
+                this.restoreBtn(btn);
+                if (btn) btn.classList.remove('active');
             } else {
-                this.showNotification('Error', result.error || 'Failed', 'error');
+                this.restoreBtn(btn);
+                this.showNotification(this.t('notif_error_title'), result.error || 'Failed', 'error');
                 input.value = '';
-                const btn = document.getElementById('promo-submit');
-                if (btn) btn.disabled = true;
             }
         } catch (e) {
-            this.showNotification('Error', e.message || 'Failed', 'error');
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), e.message || 'Failed', 'error');
             if (input) input.value = '';
-            const btn = document.getElementById('promo-submit');
-            if (btn) btn.disabled = true;
         }
     }
     async loadCommunityTasksList(force = false) {
@@ -1479,7 +1634,7 @@ class App {
                                 <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOP</span>
                             </div>
                         </div>
-                        <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="community" data-url=" ${task.url}">${this.t('start')}</button>
+                        <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="community" data-url="${task.url}">${this.t('start')}</button>
                     </div>
                 </div>
             `).join('');
@@ -1527,7 +1682,7 @@ class App {
                                 <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}"> ${this.formatKopra(task.reward_kopra || kopraReward)} KOP</span>
                             </div>
                         </div>
-                        <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="partner" data-url=" ${task.url}">${this.t('start')}</button>
+                        <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="partner" data-url="${task.url}">${this.t('start')}</button>
                     </div>
                 </div>
             `).join('');
@@ -1628,15 +1783,15 @@ class App {
         const link = document.getElementById('community-task-link')?.value.trim();
         const total = this._selectedTotal || parseInt(document.getElementById('community-task-total-custom')?.value || 0);
         if (!name || name.length < 5 || name.length > 20) {
-            this.showNotification('Error', this.t('name_required'), 'error');
+            this.showNotification(this.t('notif_error_title'), this.t('name_required'), 'error');
             return;
         }
         if (!link || !link.startsWith('https://')) {
-            this.showNotification('Error', this.t('link_required'), 'error');
+            this.showNotification(this.t('notif_error_title'), this.t('link_required'), 'error');
             return;
         }
         if (!total || total < 100 || total > 5000) {
-            this.showNotification('Error', this.t('invalid_total'), 'error');
+            this.showNotification(this.t('notif_error_title'), this.t('invalid_total'), 'error');
             return;
         }
         const cost = (total / 100) * (this.config.PRICE_PER_100 || 0.20);
@@ -1691,11 +1846,11 @@ class App {
         const name = document.getElementById('verify-task-name')?.value.trim();
         const link = document.getElementById('verify-task-link')?.value.trim();
         if (!name || name.length < 5 || name.length > 20) {
-            this.showNotification('Error', this.t('name_required'), 'error');
+            this.showNotification(this.t('notif_error_title'), this.t('name_required'), 'error');
             return;
         }
         if (!link || !link.startsWith('https://')) {
-            this.showNotification('Error', this.t('link_required'), 'error');
+            this.showNotification(this.t('notif_error_title'), this.t('link_required'), 'error');
             return;
         }
         const cost = this.config.VERIFY_TASK_PRICE || 10;
@@ -1735,14 +1890,16 @@ class App {
         }
         const checkBtn = document.getElementById('check-payment-btn');
         if (checkBtn) {
-            checkBtn.onclick = () => this.checkPayment();
+            checkBtn.onclick = () => this.checkPayment(checkBtn);
         }
         const statusEl = document.getElementById('payment-status');
         if (statusEl) statusEl.textContent = '';
     }
-    async checkPayment() {
+    async checkPayment(btnEl) {
         const statusEl = document.getElementById('payment-status');
         if (statusEl) statusEl.textContent = this.t('payment_checking');
+        const btn = btnEl || document.getElementById('check-payment-btn');
+        if (btn) this.setBtnLoading(btn, this.t('payment_checking'));
         try {
             const taskData = this.paymentMode === 'verify' ? this.pendingVerifyTaskData : this.pendingTaskData;
             const result = await this.fetchFromServer('/api/check-payment', {
@@ -1750,29 +1907,30 @@ class App {
                 amount: this._currentAmount,
                 taskData: taskData
             });
+            this.restoreBtn(btn);
             if (result.success) {
                 if (statusEl) statusEl.textContent = this.t('payment_verified');
                 const modal = document.getElementById('payment-modal');
                 if (modal) modal.style.display = 'none';
                 if (this.paymentMode === 'verify') {
-                    this.showNotification('Success', this.t('verify_task_added'), 'success');
+                    this.showNotification(this.t('notif_completed_title'), this.t('verify_task_added'), 'success');
                     this.pendingVerifyTaskData = null;
                     this.taskCache.verify = { data: [], timestamp: 0 };
                     this.loadVerifyDbTasksList();
                 } else {
-                    this.showNotification('Success', this.t('community_task_added'), 'success');
+                    this.showNotification(this.t('notif_completed_title'), this.t('community_task_added'), 'success');
                     this.pendingTaskData = null;
                     this.taskCache.community = { data: [], timestamp: 0 };
                     this.loadCommunityTasksList(true);
                 }
-                this.vibrate('success');
             } else {
                 if (statusEl) statusEl.textContent = result.error || this.t('payment_failed');
-                this.showNotification('Error', result.error || this.t('payment_failed'), 'error');
+                this.showNotification(this.t('notif_error_title'), result.error || this.t('payment_failed'), 'error');
             }
         } catch (e) {
+            this.restoreBtn(btn);
             if (statusEl) statusEl.textContent = e.message || this.t('payment_failed');
-            this.showNotification('Error', e.message || this.t('payment_failed'), 'error');
+            this.showNotification(this.t('notif_error_title'), e.message || this.t('payment_failed'), 'error');
         }
     }
     async showMyTasksModal() {
@@ -1805,14 +1963,14 @@ class App {
                     try {
                         const res = await this.fetchFromServer('/api/delete-task', { taskId });
                         if (res.success) {
-                            this.showNotification('Success', this.t('task_deleted'), 'success');
+                            this.showNotification(this.t('notif_completed_title'), this.t('task_deleted'), 'success');
                             this.showMyTasksModal();
                             this.loadCommunityTasksList(true);
                         } else {
-                            this.showNotification('Error', res.error || 'Failed', 'error');
+                            this.showNotification(this.t('notif_error_title'), res.error || 'Failed', 'error');
                         }
                     } catch (e) {
-                        this.showNotification('Error', e.message, 'error');
+                        this.showNotification(this.t('notif_error_title'), e.message, 'error');
                     }
                 });
             });
@@ -1841,8 +1999,8 @@ class App {
                     <div class="team-stat-card"><div class="stat-number">${this.verifiedReferrals}</div><div class="stat-label"> ${this.t('verified_referrals')}</div></div>
                 </div>
                 <div class="team-link-box">${refLink}</div>
-                <button class="copy-btn" id="copy-ref-btn"><i class="fas fa-copy"></i> ${this.t('copy')}</button>
-                <button class="copy-btn" id="share-friends-btn" style="margin-top:8px;background:linear-gradient(180deg,#d7ecff 0%,#8fd4ff 50%,#5fbfff 100%);color:#0a1622;"><i class="fas fa-share-nodes"></i> Share With Friends</button>
+                <button class="copy-btn" id="copy-ref-btn"><i class="fas fa-copy"></i> ${this.t('copy_link')}</button>
+                <button class="copy-btn" id="share-friends-btn" style="margin-top:8px;background:linear-gradient(180deg,#d7ecff 0%,#8fd4ff 50%,#5fbfff 100%);color:#0a1622;"><i class="fas fa-share-nodes"></i> ${this.t('share_with_friends')}</button>
             </div>
             <div class="referral-earnings-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-coins"></i> ${this.t('referral_earnings')}</div>
@@ -1851,28 +2009,54 @@ class App {
             </div>
         `;
         const copyBtn = document.getElementById('copy-ref-btn');
-        if (copyBtn) copyBtn.addEventListener('click', () => { this.vibrate('success'); this.copyToClipboard(refLink); });
+        if (copyBtn) copyBtn.addEventListener('click', () => this.handleCopyLink(copyBtn, refLink));
         const shareBtn = document.getElementById('share-friends-btn');
-        if (shareBtn) shareBtn.addEventListener('click', async () => {
-            this.vibrate('success');
-            try {
-                const result = await this.fetchFromServer('/api/prepare-share', {});
-                if (result.success && result.msg_id && this.tg) {
-                    this.tg.shareMessage(result.msg_id);
-                } else {
-                    this.showNotification('Error', result.error || 'Failed to prepare share', 'error');
-                }
-            } catch (e) {
-                this.showNotification('Error', e.message || 'Failed', 'error');
-            }
-        });
-        document.querySelectorAll('.referral-earn-claim').forEach(b => b.addEventListener('click', () => { this.vibrate('success'); this.claimReferralEarnings(b.getAttribute('data-claim-type')); }));
+        if (shareBtn) shareBtn.addEventListener('click', () => this.handleShare(shareBtn));
+        document.querySelectorAll('.referral-earn-claim').forEach(b => b.addEventListener('click', () => { this.vibrate('success'); this.claimReferralEarnings(b); }));
     }
-    async claimReferralEarnings(_type) {
+    handleCopyLink(btn, refLink) {
+        this.vibrate('success');
+        const ok = this.copyToClipboard(refLink);
+        if (!ok) {
+            this.showNotification(this.t('notif_error_title'), this.t('notif_copied_detail'), 'error');
+            return;
+        }
+        const prevHtml = btn.innerHTML;
+        btn.classList.add('is-loading');
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fas fa-check"></i> ${this.t('copied')}`;
+        this.showNotification(this.t('notif_copied_title'), `${this.t('notif_link_label')}: ${refLink}`, 'success');
+        setTimeout(() => {
+            if (!btn.isConnected) return;
+            btn.innerHTML = prevHtml;
+            btn.classList.remove('is-loading');
+            btn.disabled = false;
+        }, 3000);
+    }
+    async handleShare(btn) {
+        this.vibrate('success');
+        if (btn) this.setBtnLoading(btn, this.t('sharing'));
+        try {
+            const result = await this.fetchFromServer('/api/prepare-share', {});
+            if (result.success && result.msg_id && this.tg) {
+                this.tg.shareMessage(result.msg_id);
+                this.showNotification(this.t('notif_shared_title'), this.t('notif_shared_detail'), 'success');
+            } else {
+                this.showNotification(this.t('notif_error_title'), result.error || 'Failed to prepare share', 'error');
+            }
+        } catch (e) {
+            this.showNotification(this.t('notif_error_title'), e.message || 'Failed', 'error');
+        } finally {
+            this.restoreBtn(btn);
+        }
+    }
+    async claimReferralEarnings(btn) {
+        if (btn) this.setBtnLoading(btn, this.t('claiming'));
         try {
             const result = await this.fetchFromServer('/api/claim-referral-earnings', {});
+            this.restoreBtn(btn);
             if (result.error) {
-                this.showNotification('Error', result.error, 'error');
+                this.showNotification(this.t('notif_error_title'), result.error, 'error');
                 this.vibrate('error');
                 return false;
             }
@@ -1881,14 +2065,15 @@ class App {
                 const parts = [];
                 if (result.claimed > 0) parts.push(`${this.formatGram(result.claimed)} GRAM`);
                 if (result.claimedKopra > 0) parts.push(`${this.formatKopra(result.claimedKopra)} KOP`);
-                this.showNotification(this.t('claim_earnings'), parts.join(' + ') || this.t('claim_earnings'), 'success');
+                this.showNotification(this.t('notif_claimed_title'), parts.join(' + ') || this.t('notif_claimed_earnings'), 'success');
                 this.vibrate('success');
                 this.renderTeam();
                 return true;
             }
             return false;
         } catch (e) {
-            this.showNotification('Error', 'Failed to claim earnings', 'error');
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), 'Failed to claim earnings', 'error');
             this.vibrate('error');
             return false;
         }
@@ -1905,27 +2090,32 @@ class App {
         } catch (e) {}
         return null;
     }
-    async claimMining() {
+    async claimMining(btnEl) {
         this.vibrate('success');
+        const btn = btnEl || document.getElementById('claim-mining-btn');
+        if (btn) this.setBtnLoading(btn, this.t('claiming_tokens'));
         try {
             const result = await this.fetchFromServer('/api/claim-mining', {});
             if (result.error) {
-                this.showNotification('Error', result.error, 'error');
+                this.restoreBtn(btn);
+                this.showNotification(this.t('notif_error_title'), result.error, 'error');
                 this.vibrate('error');
                 return false;
             }
             if (result.user) {
                 this.loadUserData(result.user);
-                this.showNotification('Success', `${this.t('mining_claimed')} + ${this.formatKopra(result.claimed)} KOP`, 'success');
+                this.showNotification(this.t('notif_claimed_title'), this.t('notif_claimed_mining', { amount: this.formatKopra(result.claimed) }), 'success');
                 this.vibrate('success');
                 await this.loadMiningInfo();
                 this.renderHome();
                 this.renderWithdraw();
                 return true;
             }
+            this.restoreBtn(btn);
             return false;
         } catch (e) {
-            this.showNotification('Error', e.message || 'Failed', 'error');
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), e.message || 'Failed', 'error');
             return false;
         }
     }
@@ -1958,7 +2148,6 @@ class App {
         };
         draw();
     }
-
     async loadGramChart() {
         try {
             const res = await fetch('https://api.coingecko.com/api/v3/coins/the-open-network/market_chart?vs_currency=usd&days=1');
@@ -1983,27 +2172,14 @@ class App {
                 type: 'bar',
                 data: {
                     labels: closes.map(() => ''),
-                    datasets: [{
-                        data: closes,
-                        backgroundColor: colors,
-                        borderColor: colors,
-                        borderWidth: 1,
-                        barPercentage: 0.6
-                    }]
+                    datasets: [{ data: closes, backgroundColor: colors, borderColor: colors, borderWidth: 1, barPercentage: 0.6 }]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
+                    responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false }, tooltip: { enabled: false } },
                     scales: {
                         x: { display: false },
-                        y: {
-                            display: true,
-                            min: Math.min(...lows) * 0.995,
-                            max: Math.max(...highs) * 1.005,
-                            ticks: { color: '#93a0b5', font: { size: 10 }, maxTicksLimit: 3 },
-                            grid: { color: 'rgba(255,255,255,0.05)' }
-                        }
+                        y: { display: true, min: Math.min(...lows) * 0.995, max: Math.max(...highs) * 1.005, ticks: { color: '#93a0b5', font: { size: 10 }, maxTicksLimit: 3 }, grid: { color: 'rgba(255,255,255,0.05)' } }
                     }
                 }
             });
@@ -2023,7 +2199,6 @@ class App {
         page.innerHTML = `
             <div class="withdraw-card glass-card">
                 <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM ${this.t('balance')}</div><div class="wb-amount"> ${this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">$${this.formatUsd(gramUsd)}</div></div>
-                
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_gram')}</label>
                     <div class="input-wrapper">
@@ -2040,7 +2215,7 @@ class App {
             </div>
             <div class="withdraw-card glass-card" style="position:relative;overflow:hidden;">
                 <div class="withdraw-locked">
-                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
+                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">${this.formatUsd(kopraUsd)}$</div></div>
                     <div class="form-group"><label class="form-label">${this.t('withdraw_kopra')}</label><input type="text" class="form-input royal-input" placeholder="KOP" disabled></div>
                     <button class="withdraw-confirm-btn" disabled>${this.t('confirm_withdrawal')}</button>
                 </div>
@@ -2054,7 +2229,7 @@ class App {
         if (maxBtn && amountInput) maxBtn.addEventListener('click', () => { this.vibrate('light'); amountInput.value = this.formatGram(this.gramBalance); this.updateWithdrawPreview(); });
         if (amountInput) amountInput.addEventListener('input', () => this.updateWithdrawPreview());
         const confirmBtn = document.getElementById('withdraw-confirm-btn');
-        if (confirmBtn) confirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawGram(); });
+        if (confirmBtn) confirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawGram(confirmBtn); });
         this.loadWithdrawHistory();
         this._withdrawLoaded = true;
     }
@@ -2067,26 +2242,30 @@ class App {
         const net = Math.max(0, val - fees);
         preview.textContent = val > 0 ? `You will receive: ${this.formatGram(net)} GRAM` : this.t('min_withdrawal_label', { amount: this.formatGram(this.config.MINIMUM_WITHDRAW || 0.1) });
     }
-    async handleWithdrawGram() {
+    async handleWithdrawGram(btnEl) {
         if (this._withdrawLock) return;
         const amount = parseFloat(document.getElementById('withdraw-amount')?.value || 0);
         const wallet = document.getElementById('withdraw-wallet')?.value.trim();
-        if (!amount || amount <= 0) { this.showNotification('Error', this.t('invalid_amount'), 'error'); return; }
-        if (!wallet || !wallet.startsWith('UQ') || wallet.length < 20) { this.showNotification('Error', this.t('invalid_wallet'), 'error'); return; }
-        if (amount > this.gramBalance) { this.showNotification('Error', this.t('insufficient_balance'), 'error'); return; }
+        if (!amount || amount <= 0) { this.showNotification(this.t('notif_error_title'), this.t('invalid_amount'), 'error'); return; }
+        if (!wallet || !wallet.startsWith('UQ') || wallet.length < 20) { this.showNotification(this.t('notif_error_title'), this.t('invalid_wallet'), 'error'); return; }
+        if (amount > this.gramBalance) { this.showNotification(this.t('notif_error_title'), this.t('insufficient_balance'), 'error'); return; }
         this._withdrawLock = true;
+        const btn = btnEl || document.getElementById('withdraw-confirm-btn');
+        if (btn) this.setBtnLoading(btn, this.t('confirming'));
         try {
             const result = await this.fetchFromServer('/api/withdraw-gram', { gramAmount: amount, walletAddress: wallet });
             if (result.success) {
                 if (result.user) this.loadUserData(result.user);
-                this.showNotification('Success', this.t('withdrawal_success'), 'success');
+                this.showNotification(this.t('notif_requested_title'), this.t('notif_withdrawal_success'), 'success');
                 this.vibrate('success');
                 this.renderWithdraw();
             } else {
-                this.showNotification('Error', result.error || this.t('withdrawal_failed'), 'error');
+                this.restoreBtn(btn);
+                this.showNotification(this.t('notif_error_title'), result.error || this.t('withdrawal_failed'), 'error');
             }
         } catch (e) {
-            this.showNotification('Error', e.message || this.t('withdrawal_failed'), 'error');
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), e.message || this.t('withdrawal_failed'), 'error');
         } finally {
             this._withdrawLock = false;
         }
@@ -2102,13 +2281,27 @@ class App {
                 container.innerHTML = `<div class="no-data"><p>${this.t('no_withdrawals')}</p></div>`;
                 return;
             }
-            container.innerHTML = list.map(w => `
+            container.innerHTML = list.map(w => {
+                const isKop = (w.currency || 'GRAM').toUpperCase() === 'KOP';
+                const logo = isKop ? this.kopraIcon() : this.gramIcon();
+                const sym = isKop ? 'KOP' : 'GRAM';
+                const amt = w.gram_amount || w.amount || 0;
+                const statusRaw = String(w.status || 'pending').toLowerCase();
+                let statusKey = 'pending';
+                if (statusRaw === 'completed' || statusRaw === 'approved' || statusRaw === 'paid' || statusRaw === 'done') statusKey = 'completed';
+                else if (statusRaw === 'rejected' || statusRaw === 'failed') statusKey = 'rejected';
+                else if (statusRaw === 'processing') statusKey = 'processing';
+                const date = this.formatDate(w.timestamp || w.created_at || Date.now());
+                return `
                 <div class="history-item">
-                    <div><div class="history-amount"><img src="${this.gramIcon()}"> ${this.formatGram(w.gram_amount || w.amount || 0)} GRAM</div>
-                    ${w.tx_hash ? `<a class="history-explorer-link" href="https://tonviewer.com/transaction/${w.tx_hash}" target="_blank">View <i class="fas fa-external-link-alt"></i></a>` : ''}</div>
-                    <span class="history-status ${w.status || 'pending'}"> ${this.t(w.status || 'pending')}</span>
-                </div>
-            `).join('');
+                    <div class="history-logo"><img src="${logo}" alt="${sym}"></div>
+                    <div class="history-body">
+                        <div class="history-amount"><span class="amt">${this.formatGram(amt)} ${sym}</span></div>
+                        <div class="history-date">${date}</div>
+                    </div>
+                    <span class="history-status ${statusKey}">${this.t(statusKey)}</span>
+                </div>`;
+            }).join('');
         } catch (e) {
             container.innerHTML = `<div class="no-data"><p>${this.t('no_withdrawals')}</p></div>`;
         }
@@ -2154,13 +2347,23 @@ class App {
         const home = document.getElementById('nav-home');
         if (home) home.textContent = this.t('home');
         const tasksNav = document.getElementById('nav-tasks');
-        if (tasksNav) tasksNav.textContent = this.t('tasks');
+        if (tasksNav) tasksNav.textContent = this.t('earn');
         const team = document.getElementById('nav-team');
         if (team) team.textContent = this.t('team');
         const wd = document.getElementById('nav-withdraw');
         if (wd) wd.textContent = this.t('withdraw');
+        const navTasks = document.getElementById('nav-tasks');
+        if (navTasks) {
+            let icon = navTasks.querySelector('i');
+            if (!icon) {
+                navTasks.innerHTML = `<span style="font-size:18px;line-height:1;">💰</span> <span>${this.t('earn')}</span>`;
+            } else {
+                icon.outerHTML = '<span style="font-size:18px;line-height:1;">💰</span>';
+                const sp = navTasks.querySelector('span:last-child');
+                if (sp) sp.textContent = this.t('earn');
+            }
+        }
     }
-
     async getDeviceFingerprint() {
         let stored = localStorage.getItem('pirates_device_id');
         if (stored && stored.length > 20) return stored;
@@ -2172,12 +2375,9 @@ class App {
             ctx.fillText('KOP_FP', 2, 2);
             const canvasData = canvas.toDataURL();
             const data = [
-                navigator.userAgent,
-                navigator.language,
-                screen.width + 'x' + screen.height,
-                screen.colorDepth,
-                new Date().getTimezoneOffset(),
-                navigator.hardwareConcurrency || 0,
+                navigator.userAgent, navigator.language,
+                screen.width + 'x' + screen.height, screen.colorDepth,
+                new Date().getTimezoneOffset(), navigator.hardwareConcurrency || 0,
                 canvasData.slice(-50)
             ].join('|');
             let hash = 0;
@@ -2190,7 +2390,6 @@ class App {
             return 'fp_' + Math.random().toString(36).substring(2, 15);
         }
     }
-
     initAds() {
         if (window.Adsgram) {
             try {
@@ -2201,9 +2400,7 @@ class App {
         }
     }
     showInterstitial() {
-        if (this.interstitialAd) {
-            this.interstitialAd.show().catch(() => {});
-        }
+        if (this.interstitialAd) this.interstitialAd.show().catch(() => {});
     }
     async initialize() {
         if (this.isInitialized) return;
