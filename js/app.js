@@ -2005,8 +2005,8 @@ class App {
             </div>
             <div class="referral-earnings-card glass-card">
                 <div class="hunter-banner"><i class="fas fa-coins"></i> ${this.t('referral_earnings')}</div>
-                <div class="referral-earn-card"><img src="${this.gramIcon()}" alt="GRAM"><div class="referral-earn-info"><div class="referral-earn-name">GRAM</div><div class="referral-earn-amount"> ${this.formatGram(this.referralGramEarnings)} GRAM</div></div><button class="referral-earn-claim" data-claim-type="GRAM" ${canClaimGram ? '' : 'disabled'}> ${this.t('claim')}</button></div>
-                <div class="referral-earn-card"><img src="${this.kopraIcon()}" alt="KOP"><div class="referral-earn-info"><div class="referral-earn-name">KOP</div><div class="referral-earn-amount"> ${this.formatKopra(this.referralKopraEarnings)} KOP</div></div><button class="referral-earn-claim" data-claim-type="KOP" ${canClaimKopra ? '' : 'disabled'}> ${this.t('claim')}</button></div>
+                <div class="referral-earn-card"><img src="${this.gramIcon()}" alt="GRAM"><div class="referral-earn-info"><div class="referral-earn-name">GRAM</div><div class="referral-earn-amount"> ${this.formatGram(this.referralGramEarnings)} GRAM</div></div></div>
+                <div class="referral-earn-card"><img src="${this.kopraIcon()}" alt="KOP"><div class="referral-earn-info"><div class="referral-earn-name">KOP</div><div class="referral-earn-amount"> ${this.formatKopra(this.referralKopraEarnings)} KOP</div></div></div>
             </div>
         `;
         const copyBtn = document.getElementById('copy-ref-btn');
