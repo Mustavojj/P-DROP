@@ -2345,15 +2345,25 @@ class App {
         if (closeBtn) closeBtn.addEventListener('click', () => { try { this.tg?.close(); } catch (e) {} });
     }
     updateNavLabels() {
-        const setNav = (id, icon, label) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.innerHTML = `<i class="fas ${icon}"></i><span>${label}</span>`;
-        };
-    setNav('nav-home', this.t('home'));
-    setNav('nav-tasks', this.t('earn'));
-    setNav('nav-team', this.t('team'));
-    setNav('nav-withdraw', this.t('withdraw'));
+        const home = document.getElementById('nav-home');
+        if (home) home.textContent = this.t('home');
+        const tasksNav = document.getElementById('nav-tasks');
+        if (tasksNav) tasksNav.textContent = this.t('earn');
+        const team = document.getElementById('nav-team');
+        if (team) team.textContent = this.t('team');
+        const wd = document.getElementById('nav-withdraw');
+        if (wd) wd.textContent = this.t('withdraw');
+        const navTasks = document.getElementById('nav-tasks');
+        if (navTasks) {
+            let icon = navTasks.querySelector('i');
+            if (!icon) {
+                navTasks.innerHTML = `<span style="font-size:18px;line-height:1;"></span> <span>${this.t('earn')}</span>`;
+            } else {
+                icon.outerHTML = '<span style="font-size:18px;line-height:1;"></span>';
+                const sp = navTasks.querySelector('span:last-child');
+                if (sp) sp.textContent = this.t('earn');
+            }
+        }
     }
     async getDeviceFingerprint() {
         let stored = localStorage.getItem('pirates_device_id');
