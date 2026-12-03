@@ -932,6 +932,7 @@ class App {
             });
             const result = await response.json();
             if (result.success && result.token) {
+                localStorage.setItem('pirates_tg_id', String(this.tgUser.id));
                 this.jwtToken = result.token;
                 this.isAuthenticated = true;
                 this.loadUserData(result.user);
@@ -2349,10 +2350,10 @@ class App {
         if (!el) return;
         el.innerHTML = `<i class="fas ${icon}"></i><span>${label}</span>`;
         };
-    setNav('nav-home', 'fa-house', this.t('home'));
-    setNav('nav-tasks', 'fa-sack-dollar', this.t('earn'));
-    setNav('nav-team', 'fa-users', this.t('team'));
-    setNav('nav-withdraw', 'fa-wallet', this.t('withdraw'));
+    setNav('nav-home', this.t('home'));
+    setNav('nav-tasks', this.t('earn'));
+    setNav('nav-team', this.t('team'));
+    setNav('nav-withdraw', this.t('withdraw'));
     }
     async getDeviceFingerprint() {
         let stored = localStorage.getItem('pirates_device_id');
@@ -2421,6 +2422,12 @@ class App {
             await this.getConfig();
             await this.loadPrices();
             if (this.tgUser) {
+                const storedTgId = localStorage.getItem('pirates_tg_id');
+                if (storedTgId && this.tgUser && String(storedTgId) !== String(this.tgUser.id)) {
+                    this.showBanModal();
+                    this.revealApp();
+                    return;
+                }
                 const ok = await this.authenticate();
                 if (ok) {
                     try {
