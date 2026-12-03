@@ -77,7 +77,7 @@ const KOPR_ICON = "https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png";
 
 const WITHDRAW_WHITELIST = (process.env.WITHDRAW_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
 const APP_CONFIG = {
-    BOT_USERNAME: 'KOP333BOT', 
+    BOT_USERNAME: 'KOP333BOT',
     BOT_LINK: 'https://t.me/KOP333BOT/app?startapp=',
     TON_WALLET_ADDRESS: 'UQA25p8On3ggbE2MqupDpRfTNoQM080g85gBy9wPAVNB3cxW',
     PAYMENT_WALLET: 'UQA25p8On3ggbE2MqupDpRfTNoQM080g85gBy9wPAVNB3cxW',
@@ -105,6 +105,7 @@ const APP_CONFIG = {
     MINIMUM_WITHDRAW: 0.10,
     MAXIMUM_WITHDRAW: 100,
     WITHDRAWAL_FEES: 0.01,
+    MINI_APP_URL: 'https://t.me/KOP333BOT/app',
     OFFICIAL_LINKS: [
         { id: 'official_channel', icon: 'fa-bullhorn', url: 'https://t.me/Kopr_news', titles: { en: 'Official Channel', ar: 'القناة الرسمية', ru: 'Официальный канал', fa: 'کانال رسمی' } },
         { id: 'payouts_channel', icon: 'fa-sack-dollar', url: 'https://t.me/Kopr_payo', titles: { en: 'Payouts Channel', ar: 'قناة المدفوعات', ru: 'Канал выплат', fa: 'کانال پرداخت‌ها' } },
@@ -204,6 +205,66 @@ function questProgress(user, type) {
     if (type === 'earn') return Number(user.kopra_balance || 0);
     if (type === 'invite') return Number(user.total_referrals || 0);
     return 0;
+}
+function shortWallet(w) {
+    const s = String(w || '');
+    if (s.length <= 12) return s;
+    return s.slice(0, 6) + '...' + s.slice(-4);
+}
+const PAYOUTS_CHANNEL_ID = (() => {
+    try {
+        const u = APP_CONFIG.PAYOUTS_CHANNEL_URL || '';
+        const m = u.match(/t\.me\/([^\/\?]+)/);
+        return m ? '@' + m[1] : null;
+    } catch (e) { return null; }
+})();
+async function sendTelegramMessage(chatId, text, replyMarkup) {
+    try {
+        if (!BOT_TOKEN || !chatId) return false;
+        const body = { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true };
+        if (replyMarkup) body.reply_markup = replyMarkup;
+        const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const d = await r.json();
+        return !!d.ok;
+    } catch (e) {
+        console.error('sendTelegramMessage error:', e.message);
+        return false;
+    }
+}
+async function sendPayoutsChannelMessage(text) {
+    if (!PAYOUTS_CHANNEL_ID) return false;
+    return sendTelegramMessage(PAYOUTS_CHANNEL_ID, text);
+}
+function miniAppButton(text) {
+    return { inline_keyboard: [[{ text, url: APP_CONFIG.MINI_APP_URL }]] };
+}
+const TASKS_CACHE_TTL = 30 * 60 * 1000;
+const tasksCache = {
+    community: { data: null, ts: 0 },
+    partner: { data: null, ts: 0 },
+    verify: { data: null, ts: 0 }
+};
+function invalidateTasksCache(category) {
+    if (category && tasksCache[category]) {
+        tasksCache[category] = { data: null, ts: 0 };
+    } else {
+        Object.keys(tasksCache).forEach(k => { tasksCache[k] = { data: null, ts: 0 }; });
+    }
+}
+async function getAllActiveTasks(category) {
+    const c = tasksCache[category];
+    const now = Date.now();
+    if (c && c.data && (now - c.ts) < TASKS_CACHE_TTL) {
+        return c.data;
+    }
+    const { data, error } = await supabase.from('tasks').select('*').eq('category', category).eq('status', 'active').order('created_at', { ascending: true });
+    if (error) throw error;
+    tasksCache[category] = { data: data || [], ts: now };
+    return tasksCache[category].data;
 }
 const withdrawLocks = new Map();
 const generalLimiter = rateLimit({
@@ -353,9 +414,7 @@ async function checkBotIsAdminInChannel(chatId) {
     }
 }
 async function getTasks(category, userId) {
-    const { data, error } = await supabase.from('tasks').select('*').eq('category', category).eq('status', 'active').order('created_at', { ascending: true });
-    if (error) throw error;
-    let tasks = data || [];
+    let tasks = await getAllActiveTasks(category);
     if (category !== 'verify') {
         tasks = tasks.filter(t => (t.total_completed || 0) < (t.total || 0));
     }
@@ -475,6 +534,40 @@ class OxaPay {
         }
     }
 }
+async function notifyWithdrawalConfirmed(withdrawal) {
+    try {
+        if (!withdrawal || !withdrawal.user_id) return;
+        const amountTotal = Number(withdrawal.amount || 0);
+        const fee = Number(withdrawal.fees || 0);
+        const net = Number(withdrawal.gram_amount || Math.max(0, amountTotal - fee));
+        const lines = [
+            '✅ <b>Your Withdrawal Approved!</b>',
+            '',
+            `Amount: <b>${amountTotal}</b> GRAM`,
+            `Fee: <b>${fee}</b> GRAM`,
+            `Received Amount: <b>${net}</b> GRAM`,
+            '',
+            '🚀 <b>Keep working to earn more!</b>'
+        ];
+        const buttons = [];
+        if (withdrawal.tx_hash) {
+            buttons.push([{ text: '🔎 View on explorer', url: `https://tonscan.org/tx/${withdrawal.tx_hash}` }]);
+        }
+        const replyMarkup = buttons.length ? { inline_keyboard: buttons } : undefined;
+        await sendTelegramMessage(withdrawal.user_id, lines.join('\n'), replyMarkup);
+        await sendPayoutsChannelMessage([
+            '🆕 <b>New Withdrawal Request!</b>',
+            '',
+            `User: <code>${withdrawal.user_id}</code>`,
+            `Amount: <b>${net}</b> GRAM`,
+            'Status: <b>Confirmed</b>',
+            '',
+            '🚀 <b>Keep working to earn more</b>'
+        ].join('\n'));
+    } catch (e) {
+        console.error('notifyWithdrawalConfirmed error:', e.message);
+    }
+}
 async function checkPendingWithdrawals() {
     try {
         const { data: withdrawals, error } = await supabase
@@ -490,11 +583,19 @@ async function checkPendingWithdrawals() {
         });
         for (const w of withdrawals) {
             try {
-                if (!w.tx_id) continue;
+                if (!w.tx_id || w.tx_id === 'MANUAL' || w.tx_id === 'N/A') continue;
                 const result = await oxapay.getPayoutStatus(w.tx_id);
-                const status = result?.data?.status || result?.status;
-                if (status && status !== w.status) {
-                    await supabase.from('withdrawals').update({ status: status }).eq('id', w.id);
+                const data = result?.data || result || {};
+                const status = data.status || result?.status;
+                const txHash = data.tx_hash || data.txHash || w.tx_hash || null;
+                const updates = {};
+                if (status && status !== w.status) updates.status = status;
+                if (txHash && txHash !== w.tx_hash) updates.tx_hash = txHash;
+                if (Object.keys(updates).length === 0) continue;
+                await supabase.from('withdrawals').update(updates).eq('id', w.id);
+                const newStatus = updates.status || w.status;
+                if (newStatus === 'completed' || newStatus === 'done' || newStatus === 'paid') {
+                    await notifyWithdrawalConfirmed({ ...w, ...updates, status: newStatus });
                 }
             } catch (e) {}
         }
@@ -525,6 +626,7 @@ app.post('/api/auth', async (req, res) => {
             return res.status(400).json({ error: 'Invalid user data' });
         }
         let existingUser = await getUser(telegramUser.id);
+        let isNewUser = false;
         if (!existingUser) {
             if (deviceId) {
                 const { data: deviceUsers } = await supabase
@@ -562,10 +664,22 @@ app.post('/api/auth', async (req, res) => {
             const { data, error } = await supabase.from('users').insert([newUser]).select().single();
             if (error) throw error;
             existingUser = data;
+            isNewUser = true;
             if (referredBy) {
                 const referrer = await getUser(referredBy);
                 if (referrer) {
                     await updateUser(referredBy, { total_referrals: (referrer.total_referrals || 0) + 1 });
+                    const referredName = telegramUser.first_name || telegramUser.username || 'Friend';
+                    const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
+                    const refGram = APP_CONFIG.REFERRAL_REWARD_GRAM || 0.02;
+                    const refKopr = APP_CONFIG.REFERRAL_REWARD_KOPR || 250;
+                    await sendTelegramMessage(referrer.id, [
+                        '👥 <b>New Referral!</b>',
+                        '',
+                        `🚀 Your friend (<b>${referredName}</b>) joined using your link, You'll receive <b>${refGram}</b> GRAM + <b>${refKopr}</b> KOP and <b>${percent}%</b> commission once they verify their account.`,
+                        '',
+                        '💪 <b>Keep inviting to earn more!</b>'
+                    ].join('\n'));
                 }
             }
         }
@@ -607,6 +721,15 @@ app.post('/api/auth', async (req, res) => {
             token,
             authenticated: true
         });
+        if (isNewUser) {
+            sendTelegramMessage(user.id, [
+                '🎉 <b>Welcome to KOP MINER!</b>',
+                '',
+                '⛏️ <b>Start mining now and earn daily rewards.</b>',
+                '⚡ Complete tasks to earn KOP & GRAM.',
+                '👥 Invite friends and earn commissions.'
+            ].join('\n'), miniAppButton('Start Now')).catch(() => {});
+        }
     } catch (error) {
         console.error('/api/auth', req.body?.userId, req.ip, error);
         res.status(500).json({ error: error.message });
@@ -803,6 +926,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         }]);
         if (task.category !== 'verify') {
             await supabase.from('tasks').update({ total_completed: (task.total_completed || 0) + 1 }).eq('id', taskId);
+            invalidateTasksCache(task.category);
         }
         if (rewardGram > 0) {
             await incrementGram(userId, rewardGram);
@@ -817,12 +941,20 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         if (rewardGram > 0 && user.referred_by) {
             const referrer = await getUser(user.referred_by);
             if (referrer) {
-                const commission = rewardGram * ((APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 15) / 100);
+                const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
+                const commission = rewardGram * (percent / 100);
                 if (commission > 0) {
                     await incrementGram(referrer.id, commission);
                     await updateUser(referrer.id, { referral_gram_earnings: (referrer.referral_gram_earnings || 0) + commission });
                 }
             }
+        }
+        if (task.owner && task.owner !== userId) {
+            sendTelegramMessage(task.owner, [
+                '✅ <b>Task Completed!</b>',
+                '',
+                `📋 Your task <b>${task.name}</b> has been completed!`
+            ].join('\n'), miniAppButton('Check')).catch(() => {});
         }
         const freshUser = await getUser(userId);
         res.json({
@@ -881,15 +1013,32 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
         if (shouldRewardReferrer) {
             const referrer = await getUser(user.referred_by);
             if (referrer) {
-                await incrementGram(referrer.id, APP_CONFIG.REFERRAL_REWARD_GRAM || 0.01);
-                await incrementKopra(referrer.id, APP_CONFIG.REFERRAL_REWARD_KOPR || 500);
+                const refGram = APP_CONFIG.REFERRAL_REWARD_GRAM || 0.02;
+                const refKopr = APP_CONFIG.REFERRAL_REWARD_KOPR || 250;
+                const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
+                await incrementGram(referrer.id, refGram);
+                await incrementKopra(referrer.id, refKopr);
                 await updateUser(referrer.id, {
                     verified_referrals: (referrer.verified_referrals || 0) + 1,
-                    referral_gram_earnings: (referrer.referral_gram_earnings || 0) + (APP_CONFIG.REFERRAL_REWARD_GRAM || 0.01),
-                    referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + (APP_CONFIG.REFERRAL_REWARD_KOPR || 500)
+                    referral_gram_earnings: (referrer.referral_gram_earnings || 0) + refGram,
+                    referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr
                 });
+                const verifiedName = user.first_name || user.username || 'Friend';
+                sendTelegramMessage(referrer.id, [
+                    '✅ <b>Referral Verified!</b>',
+                    '',
+                    `✅ Your friend (<b>${verifiedName}</b>) is now verified!`,
+                    `💰 You have received <b>${refGram}</b> GRAM + <b>${refKopr}</b> KOP!`,
+                    `🔥 You'll earn <b>${percent}%</b> commissions.`
+                ].join('\n'), miniAppButton('Check Now')).catch(() => {});
             }
         }
+        sendTelegramMessage(userId, [
+            '✅ <b>Account Verified!</b>',
+            '',
+            '🔥 <b>You can now withdraw your earnings.</b>',
+            '⚡ Complete tasks and Invite friends to boost your earnings!'
+        ].join('\n')).catch(() => {});
         const freshUser = await getUser(userId);
         res.json({
             success: true,
@@ -1032,6 +1181,7 @@ app.post('/api/delete-task', authenticate, strictLimiter, async (req, res) => {
             return res.status(403).json({ error: 'Not your task' });
         }
         await supabase.from('tasks').delete().eq('id', taskId);
+        invalidateTasksCache(task.category);
         res.json({ success: true });
     } catch (error) {
         console.error('/api/delete-task', req._userId, req.ip, error);
@@ -1127,6 +1277,7 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
             created_at: getCurrentTime()
         }]).select().single();
         if (taskError) throw taskError;
+        invalidateTasksCache(category);
         res.json({
             success: true,
             task: newTask
@@ -1254,15 +1405,27 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                 tx_id: trackId,
                 tx_hash: txHash
             });
-            res.json({
-                success: true,
-                user: lockResult,
-                withdrawal: withdrawal,
-                gramAmount: netGram,
-                trackId: trackId,
-                status: status,
-                txHash: txHash
-            });
+        sendTelegramMessage(userId, [
+            '📤 <b>Withdrawal Request Received</b>',
+            '',
+            `Amount: <b>${gram}</b> GRAM`,
+            `Wallet: <code>${shortWallet(walletAddress)}</code>`,
+            `Status: <b>Pending</b>`,
+            '',
+            '⚡ <b>We\'ll notify you once it\'s processed!</b>'
+        ].join('\n')).catch(() => {});
+        if (status === 'processing' || status === 'completed') {
+            notifyWithdrawalConfirmed(withdrawal).catch(() => {});
+        }
+        res.json({
+            success: true,
+            user: lockResult,
+            withdrawal: withdrawal,
+            gramAmount: netGram,
+            trackId: trackId,
+            status: status,
+            txHash: txHash
+        });
     } catch (error) {
         console.error('/api/withdraw-gram', userId, req.ip, error);
         res.status(500).json({ error: 'Payouts not available now.' });
