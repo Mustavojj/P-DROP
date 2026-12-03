@@ -635,7 +635,14 @@ app.post('/api/auth', async (req, res) => {
                     .eq('device_id', deviceId)
                     .limit(1);
                 if (deviceUsers && deviceUsers.length > 0) {
-                    return res.status(403).json({ error: 'Device already registered', banned: true });
+                    const existingId = deviceUsers[0].id;
+                    const newBannedUser = {
+                        ...newUser,
+                        state: 'ban'
+                    };
+                    await supabase.from('users').insert([newBannedUser]).select().single();
+                    console.error('/api/auth multi-account ban:', telegramUser.id, 'device owner:', existingId);
+                    return res.status(403).json({ error: 'Account banned', banned: true });
                 }
             }
             const newUser = {
