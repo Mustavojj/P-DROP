@@ -203,7 +203,7 @@ function questProgress(user, type) {
     if (type === 'verify') return user.verified ? 1 : 0;
     if (type === 'tasks') return Number(user.total_tasks_completed || 0);
     if (type === 'earn') return Number(user.kopra_balance || 0);
-    if (type === 'invite') return Number(user.total_referrals || 0);
+    if (type === 'invite') return Number(user.verified_referrals || 0);
     return 0;
 }
 function shortWallet(w) {
