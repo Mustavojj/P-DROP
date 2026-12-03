@@ -44,7 +44,6 @@ function trackRequest(ip) {
 
 app.use((req, res, next) => {
     const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-    if (bannedIps.has(ip)) return res.status(403).json({ error: 'Access denied' });
     if (!trackRequest(ip)) return res.status(429).json({ error: 'Too many requests' });
     req._clientIp = ip;
     next();
