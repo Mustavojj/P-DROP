@@ -1215,7 +1215,7 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
             return res.status(400).json({ error: 'Missing payment data' });
         }
         const user = await getUser(userId);
-        if (!user) return res.status(404).json({ error: 'User not found' });
+        if (user) return res.status(404).json({ error: 'Not found' });
         if (await isMemoUsed(memo)) {
             return res.status(400).json({ error: 'Memo already used' });
         }
