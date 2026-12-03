@@ -1062,45 +1062,53 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
         res.status(500).json({ error: error.message });
     }
 });
+
 app.post('/api/claim-referral-earnings', authenticate, strictLimiter, async (req, res) => {
     try {
         const userId = req._userId;
+        const type = String(req.body?.type || '').toUpperCase();
         const user = await getUser(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
         const gramEarnings = user.referral_gram_earnings || 0;
         const kopraEarnings = user.referral_kopra_earnings || 0;
-        if (gramEarnings < (APP_CONFIG.MIN_CLAIM_GRAM || 0.001) && kopraEarnings < 1) {
+        if (type === 'GRAM' && gramEarnings < (APP_CONFIG.MIN_CLAIM_GRAM || 0.001)) {
             return res.status(400).json({ error: 'Minimum claim not reached' });
         }
+        if (type === 'KOP' && kopraEarnings < 1) {
+            return res.status(400).json({ error: 'Minimum claim not reached' });
+        }
+        if (!type) {
+            return res.status(400).json({ error: 'Invalid type' });
+        }
+        const updates = {};
+        if (type === 'GRAM') updates.referral_gram_earnings = 0;
+        if (type === 'KOP') updates.referral_kopra_earnings = 0;
         const { data: locked } = await supabase
             .from('users')
-            .update({ referral_gram_earnings: 0, referral_kopra_earnings: 0 })
+            .update(updates)
             .eq('id', userId)
-            .eq('referral_gram_earnings', gramEarnings)
-            .eq('referral_kopra_earnings', kopraEarnings)
+            .eq(type === 'GRAM' ? 'referral_gram_earnings' : 'referral_kopra_earnings', type === 'GRAM' ? gramEarnings : kopraEarnings)
             .select()
             .single();
-        if (!locked) {
-            return res.status(429).json({ error: 'Please try again later' });
-        }
-        if (gramEarnings > 0) {
+        if (!locked) return res.status(429).json({ error: 'Please try again later' });
+        let claimedGram = 0;
+        let claimedKopra = 0;
+        if (type === 'GRAM' && gramEarnings > 0) {
             await incrementGram(userId, gramEarnings);
+            claimedGram = gramEarnings;
         }
-        if (kopraEarnings > 0) {
+        if (type === 'KOP' && kopraEarnings > 0) {
             await incrementKopra(userId, kopraEarnings);
+            claimedKopra = kopraEarnings;
         }
         const freshUser = await getUser(userId);
-        res.json({
-            success: true,
-            user: freshUser,
-            claimed: gramEarnings,
-            claimedKopra: kopraEarnings
-        });
+        res.json({ success: true, user: freshUser, claimed: claimedGram, claimedKopra: claimedKopra });
     } catch (error) {
         console.error('/api/claim-referral-earnings', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
+
 app.post('/api/claim-promo-code', authenticate, strictLimiter, async (req, res) => {
     try {
         const userId = req._userId;
