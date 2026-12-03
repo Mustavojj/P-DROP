@@ -1032,6 +1032,8 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
                     referral_gram_earnings: (referrer.referral_gram_earnings || 0) + refGram,
                     referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr
                 });
+                await incrementGram(referrer.id, refGram);
+                await incrementKopra(referrer.id, refKopr);
                 const verifiedName = user.first_name || user.username || 'Friend';
                 sendTelegramMessage(referrer.id, [
                     '✅ <b>Referral Verified!</b>',
