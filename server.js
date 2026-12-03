@@ -1207,6 +1207,8 @@ app.post('/api/delete-task', authenticate, strictLimiter, async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
+
+
 app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => {
     try {
         const userId = req._userId;
@@ -1215,16 +1217,15 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
             return res.status(400).json({ error: 'Missing payment data' });
         }
         const user = await getUser(userId);
-        if (user) return res.status(404).json({ error: 'Not found' });
-        if (await isMemoUsed(memo)) {
-            return res.status(400).json({ error: 'Memo already used' });
-        }
+        if (!user) return res.status(404).json({ error: 'User not found' });
+
         const isVerify = taskData.category === 'verify' || taskData.type === 'verify' || taskData.verifyTask === true;
         let requiredAmount = 0;
         let total = 0;
         let reward = APP_CONFIG.SOCIAL_TASK_REWARD || 0.001;
         let rewardKopra = APP_CONFIG.TASK_REWARD_KOPR || 100;
         let category = 'community';
+
         if (isVerify) {
             requiredAmount = APP_CONFIG.VERIFY_TASK_PRICE || 10;
             total = 1000000000;
@@ -1251,31 +1252,51 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
                 return res.status(400).json({ error: 'Invalid link' });
             }
         }
+
         if (Math.abs(parseFloat(amount) - requiredAmount) > 0.0001) {
             return res.status(400).json({ error: 'Amount mismatch' });
         }
-        let isMember = false;
+
+        let txHash = null;
         try {
-            if (!BOT_TOKEN) {
+            const wallet = APP_CONFIG.PAYMENT_WALLET || APP_CONFIG.TON_WALLET_ADDRESS;
+            if (!wallet) {
                 return res.status(500).json({ error: 'Payment verification not configured' });
             }
-            const wallet = APP_CONFIG.PAYMENT_WALLET || APP_CONFIG.TON_WALLET_ADDRESS;
+
             const response = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${wallet}&limit=5`);
             const data = await response.json();
-            const transactions = data?.transactions || data?.data || [];
-            for (const tx of transactions) {
-                const txMemo = tx.memo || tx.comment || tx.message || '';
-                const txAmount = parseFloat(tx.amount || tx.value || 0) / 1e9;
-                if (txMemo === memo && Math.abs(txAmount - requiredAmount) < 0.001) {
-                    isMember = true;
-                    break;
-                }
+            if (!data.ok) return res.status(500).json({ error: 'API error' });
+
+            const now = Date.now() / 1000;
+            const thirtyMinAgo = now - 1800;
+
+            const foundTx = (data.result || []).find(tx => {
+                const txTime = tx.utime;
+                const txAmount = parseFloat(tx.in_msg?.value) / 1e9 || 0;
+                const txMemo = tx.in_msg?.message || '';
+
+                if (Math.abs(txAmount - requiredAmount) > requiredAmount * 0.02) return false;
+                if (txMemo && !txMemo.includes(String(userId)) && txMemo !== memo) return false;
+                return true;
+            });
+
+            if (!foundTx) {
+                return res.status(400).json({ error: 'Payment not found (wait 1-2 min and retry)' });
             }
+
+            txHash = foundTx.transaction_id?.hash || foundTx.in_msg?.hash || `tx_${foundTx.utime}_${userId}`;
         } catch (e) {
             return res.status(500).json({ error: 'Failed to verify payment' });
         }
         
-        await recordMemo(memo, userId);
+        const { data: usedTx } = await supabase
+            .from('used_memos')
+            .select('memo')
+            .eq('memo', txHash)
+            .maybeSingle();
+        if (usedTx) return res.status(400).json({ error: 'This payment already approved!' });
+        
         const { data: newTask, error: taskError } = await supabase.from('tasks').insert([{
             id: memo,
             name: taskData.name,
@@ -1291,7 +1312,9 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
             created_at: getCurrentTime()
         }]).select().single();
         if (taskError) throw taskError;
+
         invalidateTasksCache(category);
+
         res.json({
             success: true,
             task: newTask
@@ -1301,6 +1324,7 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
         res.status(500).json({ error: error.message });
     }
 });
+
 app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res) => {
     const userId = req._userId;
     if (withdrawLocks.has(userId)) {
