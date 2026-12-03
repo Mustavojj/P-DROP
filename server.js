@@ -957,11 +957,16 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             }
         }
         if (task.owner && task.owner !== userId) {
-            sendTelegramMessage(task.owner, [
-                '✅ <b>Task Completed!</b>',
-                '',
-                `📋 Your task <b>${task.name}</b> has been completed!`
-            ].join('\n'), miniAppButton('Check')).catch(() => {});
+            const newCompleted = (task.total_completed || 0) + 1;
+            if (newCompleted >= (task.total || 0)) {
+                await supabase.from('tasks').update({ status: 'completed' }).eq('id', taskId);
+                invalidateTasksCache(task.category);
+                sendTelegramMessage(task.owner, [
+                    '✅ <b>Task Completed!</b>',
+                    '',
+                    `📋 Your task <b>${task.name}</b> has been completed!`
+                ].join('\n'), miniAppButton('Check')).catch(() => {});
+            }
         }
         const freshUser = await getUser(userId);
         res.json({
