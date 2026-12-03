@@ -1260,7 +1260,7 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
                 return res.status(500).json({ error: 'Payment verification not configured' });
             }
             const wallet = APP_CONFIG.PAYMENT_WALLET || APP_CONFIG.TON_WALLET_ADDRESS;
-            const response = await fetch(`https://api.tonconsole.com/api/transactions?address=${wallet}&limit=5`);
+            const response = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${wallet}&limit=5`);
             const data = await response.json();
             const transactions = data?.transactions || data?.data || [];
             for (const tx of transactions) {
