@@ -956,7 +956,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
                 }
             }
         }
-        if (task.owner && task.owner !== userId) {
+        if (task.owner && task.owner !== userId && task.status !== 'completed') {
             const newCompleted = (task.total_completed || 0) + 1;
             if (newCompleted >= (task.total || 0)) {
                 await supabase.from('tasks').update({ status: 'completed' }).eq('id', taskId);
