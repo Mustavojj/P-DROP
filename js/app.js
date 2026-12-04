@@ -166,7 +166,16 @@ const translations = {
         notif_claimed_promo: "Promo code applied!",
         notif_task_completed: "Task completed successfully",
         notif_verify_sent: "Verifying your account...",
-        notif_promo_claimed_title: "Promo Claimed"
+        notif_promo_claimed_title: "Promo Claimed",
+        watch_reward_ad: "Watch Reward AD",
+        watch: "Watch",
+        ad_watching: "Watching...",
+        ad_loading: "Loading ad...",
+        ad_not_available: "Ad not available",
+        ad_not_completed: "Ad not completed",
+        ad_daily_limit: "Daily limit reached",
+        ad_reward_added: "Ad reward added",
+        ad_error: "Failed to load ad"
     },
     ar: {
         start: "بدء",
@@ -325,7 +334,16 @@ const translations = {
         notif_claimed_promo: "تم تطبيق الرمز الترويجي!",
         notif_task_completed: "تم إكمال المهمة بنجاح",
         notif_verify_sent: "جارٍ توثيق حسابك...",
-        notif_promo_claimed_title: "تم الاستلام"
+        notif_promo_claimed_title: "تم الاستلام",
+        watch_reward_ad: "شاهد إعلان المكافأة",
+        watch: "شاهد",
+        ad_watching: "جارٍ المشاهدة...",
+        ad_loading: "جارٍ تحميل الإعلان...",
+        ad_not_available: "الإعلان غير متاح",
+        ad_not_completed: "لم يتم إكمال الإعلان",
+        ad_daily_limit: "تم الوصول للحد اليومي",
+        ad_reward_added: "تمت إضافة مكافأة الإعلان",
+        ad_error: "فشل تحميل الإعلان"
     },
     ru: {
         start: "Начать",
@@ -484,7 +502,16 @@ const translations = {
         notif_claimed_promo: "Промокод применён!",
         notif_task_completed: "Задание успешно выполнено",
         notif_verify_sent: "Проверяем ваш аккаунт...",
-        notif_promo_claimed_title: "Промокод активирован"
+        notif_promo_claimed_title: "Промокод активирован",
+        watch_reward_ad: "Смотреть рекламу",
+        watch: "Смотреть",
+        ad_watching: "Просмотр...",
+        ad_loading: "Загрузка рекламы...",
+        ad_not_available: "Реклама недоступна",
+        ad_not_completed: "Реклама не досмотрена",
+        ad_daily_limit: "Дневной лимит достигнут",
+        ad_reward_added: "Награда за рекламу добавлена",
+        ad_error: "Не удалось загрузить рекламу"
     },
     fa: {
         start: "شروع",
@@ -643,7 +670,16 @@ const translations = {
         notif_claimed_promo: "کد تبلیغاتی اعمال شد!",
         notif_task_completed: "وظیفه با موفقیت انجام شد",
         notif_verify_sent: "در حال تأیید حساب شما...",
-        notif_promo_claimed_title: "دریافت شد"
+        notif_promo_claimed_title: "دریافت شد",
+        watch_reward_ad: "تماشای تبلیغ پاداش",
+        watch: "تماشا",
+        ad_watching: "در حال تماشا...",
+        ad_loading: "در حال بارگذاری تبلیغ...",
+        ad_not_available: "تبلیغ در دسترس نیست",
+        ad_not_completed: "تبلیغ کامل نشد",
+        ad_daily_limit: "محدودیت روزانه رسید",
+        ad_reward_added: "پاداش تبلیغ اضافه شد",
+        ad_error: "بارگذاری تبلیغ ناموفق بود"
     }
 };
 
@@ -703,6 +739,7 @@ class App {
         this.claimedQuests = [];
         this.openedVerifyTasks = new Set();
         this._taskLoadingTimers = new Map();
+        this._adInProgress = false;
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -869,7 +906,7 @@ class App {
             const headers = { 'Content-Type': 'application/json' };
             if (this.jwtToken) headers['Authorization'] = `Bearer ${this.jwtToken}`;
             const payload = { ...data };
-            const response = await this.fetchJson(`${this.serverUrl} ${endpoint}`, {
+            const response = await this.fetchJson(`${this.serverUrl}${endpoint}`, {
                 method: method,
                 headers: headers,
                 body: JSON.stringify(payload)
@@ -910,7 +947,7 @@ class App {
     }
     async getFromServer(endpoint) {
         try {
-            const response = await this.fetchJson(`${this.serverUrl} ${endpoint}`);
+            const response = await this.fetchJson(`${this.serverUrl}${endpoint}`);
             return await response.json();
         } catch (error) {
             console.error('GET error:', error);
@@ -1113,6 +1150,23 @@ class App {
         const cards = links.map(link => `<div class="verify-task-item"><div class="task-icon"><i class="fas ${this.escapeHtml(link.icon || 'fa-link')}"></i></div><div class="task-info"><h4>${this.escapeHtml(this.linkTitle(link))}</h4></div><button class="task-btn start-btn official-visit" data-url="${this.escapeHtml(link.url || '')}">${this.t('visit')}</button></div>`).join('');
         return `<div class="glass-card" style="padding:14px;"><div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-link"></i> ${this.t('official_links')}</div><div class="official-links">${cards}</div></div>`;
     }
+    rewardAdCardHtml() {
+        const gram = this.config.REWARD_AD_GRAM || 0.0005;
+        const kopr = this.config.REWARD_AD_KOPR || 10;
+        return `<div class="reward-ad-card glass-card" id="reward-ad-card">
+            <div class="reward-ad-inner">
+                <div class="task-icon reward-ad-icon"><i class="fas fa-tv"></i></div>
+                <div class="reward-ad-body">
+                    <h4 class="reward-ad-title">${this.t('watch_reward_ad')}</h4>
+                    <div class="reward-ad-rewards">
+                        <span class="reward-badge"><img src="${this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span>
+                        <span class="reward-badge kopra-badge"><img src="${this.kopraIcon()}" alt="KOP"> ${this.formatKopra(kopr)} KOP</span>
+                    </div>
+                </div>
+                <button class="task-btn start-btn reward-ad-btn" id="watch-reward-ad-btn">${this.t('watch')}</button>
+            </div>
+        </div>`;
+    }
     miningCardHtml(pending, dailyReward, minClaim) {
         const logo = `<div class="mining-logo-plain"><img src="${this.kopraIcon()}" class="mining-logo coin-kopr" alt="KOP" draggable="false"></div>`;
         if (this.welcomeBonusClaimed === false) {
@@ -1189,6 +1243,7 @@ class App {
                     <button id="promo-submit" class="promo-submit-btn">${this.t('claim')}</button>
                 </div>
             </div>
+            ${this.rewardAdCardHtml()}
             <div class="hunter-tabs"><button class="hunter-tab active" data-tab="community">${this.t('community')}</button><button class="hunter-tab" data-tab="partner">${this.t('partner')}</button></div>
             <div class="hunter-actions" id="community-only-actions"><button class="hunter-add" id="add-community-task-btn-tasks">+ ${this.t('add_task')}</button><button class="hunter-my" id="my-tasks-btn-tasks"> ${this.t('my_tasks')}</button></div>
             <div id="community-tasks-container" class="tasks-list"><div class="task-loading"><i class="fas fa-spinner fa-pulse"></i><p>${this.t('loading')}</p></div></div>
@@ -1204,6 +1259,10 @@ class App {
         if (promoInput && promoBtn) {
             promoInput.addEventListener('input', () => { promoBtn.classList.toggle('active', promoInput.value.trim().length > 0); });
             promoBtn.addEventListener('click', () => { this.vibrate('success'); this.claimPromoCode(promoBtn); });
+        }
+        const adBtn = document.getElementById('watch-reward-ad-btn');
+        if (adBtn) {
+            adBtn.addEventListener('click', () => this.watchRewardAd(adBtn));
         }
         document.querySelectorAll('.hunter-tab').forEach(tab => tab.addEventListener('click', () => {
             this.vibrate('light');
@@ -1264,11 +1323,6 @@ class App {
             });
         });
         this.updateVerifyButtonState();
-
-        const adBtn = document.getElementById('watch-reward-ad-btn');
-        if (adBtn) {
-            adBtn.addEventListener('click', () => this.watchRewardAd());
-        }
     }
     startTaskFlow(btn, taskId, taskType, url) {
         if (!btn || btn.disabled) return;
@@ -1294,28 +1348,48 @@ class App {
         }, 5000);
         this._taskLoadingTimers.set(key, timer);
     }
-    async watchRewardAd() {
-        const btn = document.getElementById('watch-reward-ad-btn');
-        if (btn) btn.disabled = true;
+    async watchRewardAd(btnEl) {
+        if (this._adInProgress) return;
+        const btn = btnEl || document.getElementById('watch-reward-ad-btn');
+        if (!btn) return;
+        this._adInProgress = true;
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fas fa-spinner fa-pulse"></i> ${this.t('ad_loading')}`;
         try {
-            if (window.Adsgram) {
-                const rewardAd = window.Adsgram.init({ blockId: '63007' });
-                await rewardAd.show();
+            if (!window.Adsgram) {
+                throw new Error(this.t('ad_error'));
             }
+            const controller = window.Adsgram.init({ blockId: '63611' });
+            const adResult = await controller.show();
+            if (!adResult || !adResult.done) {
+                throw new Error(this.t('ad_not_completed'));
+            }
+            btn.innerHTML = `<i class="fas fa-spinner fa-pulse"></i> ${this.t('claiming')}`;
             const result = await this.fetchFromServer('/api/claim-reward-ad', {});
-            if (result.success) {
+            if (result.success && result.user) {
                 this.loadUserData(result.user);
-                this.showNotification(this.t('notif_claimed_title'), '+100 KOP + 0.0001 GRAM', 'success');
+                const gram = this.config.REWARD_AD_GRAM || 0.0005;
+                const kopr = this.config.REWARD_AD_KOPR || 10;
+                this.showNotification(this.t('notif_claimed_title'), `+${this.formatGram(gram)} GRAM +${this.formatKopra(kopr)} KOP`, 'success');
+                this.vibrate('success');
             } else {
-                this.showNotification(this.t('notif_error_title'), result.error || 'Cooldown', 'error');
+                const msg = result.error || this.t('ad_not_completed');
+                this.showNotification(this.t('notif_error_title'), msg, 'error');
+                this.vibrate('error');
             }
         } catch (e) {
-            this.showNotification(this.t('notif_error_title'), 'Ad not completed', 'error');
+            const msg = e.message || this.t('ad_error');
+            this.showNotification(this.t('notif_error_title'), msg, 'error');
+            this.vibrate('error');
+        } finally {
+            if (btn && btn.isConnected) {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+            this._adInProgress = false;
         }
-        if (btn) btn.disabled = false;
-        this.updateAdCooldown();
     }
-    async updateAdCooldown() {}
     async claimWelcome() {
         const btn = document.getElementById('claim-welcome-btn');
         if (btn) btn.disabled = true;
@@ -2054,7 +2128,7 @@ class App {
             this.restoreBtn(btn);
         }
     }
-    async claimReferralEarnings(btn) {
+    async claimReferralEarnings(btn, type) {
         if (btn) this.setBtnLoading(btn, this.t('claiming'));
         try {
             const result = await this.fetchFromServer('/api/claim-referral-earnings', { type: type || 'GRAM' });
