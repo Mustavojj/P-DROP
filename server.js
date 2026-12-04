@@ -1717,11 +1717,8 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
         if (currentCount >= dailyLimit) {
             return res.status(400).json({ error: `Daily limit reached (${dailyLimit})` });
             
-            const REWARD_AD_GRAM = Number(APP_CONFIG.REWARD_AD_GRAM || 0.0005);
-            const REWARD_AD_KOPR = Number(APP_CONFIG.REWARD_AD_KOPR || 10);
-
-        await incrementKopra(userId, REWARD_AD_KOPR);
-        await incrementGram(userId, REWARD_AD_GRAM);
+        await incrementKopra(userId, 10);
+        await incrementGram(userId, 0.0005);
         await updateUser(userId, {
             last_reward_ad: now,
             reward_ad_count: currentCount + 1,
