@@ -127,6 +127,7 @@ const APP_CONFIG = {
         { id: 'task_join_news', title: 'KOP News', description: '', url: 'https://t.me/kopr_news', icon: 'fa-users', reward: 0 },
         { id: 'task_join_payouts', title: 'KOP Payouts', description: '', url: 'https://t.me/kopr_payo', icon: 'fa-money-bill-wave', reward: 0 },
         { id: 'task_join_chat', title: 'KOP Chat', description: '', url: 'https://t.me/kopr_chat', icon: 'fa-wallet', reward: 0 },
+        { id: 'task_join_ref', title: 'Get referrals', description: '', url: 'https://t.me/REFS2', icon: 'fa-users', reward: 0 },
     ]
 };
 
