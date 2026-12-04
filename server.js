@@ -40,6 +40,8 @@ function verifyTelegramInitData(initData) {
         const params = new URLSearchParams(initData);
         const hash = params.get('hash');
         if (!hash) return false;
+        const authDate = Number(params.get('auth_date') || 0);
+        if (!authDate || (Math.floor(Date.now() / 1000) - authDate) > 3600) return false;
         params.delete('hash');
         const dataCheck = Array.from(params.entries())
             .map(([k, v]) => `${k}=${v}`)
@@ -50,6 +52,17 @@ function verifyTelegramInitData(initData) {
         return crypto.timingSafeEqual(Buffer.from(calculated, 'hex'), Buffer.from(hash, 'hex'));
     } catch (e) {
         return false;
+    }
+}
+
+function deriveDeviceId(telegramUserId, initData) {
+    try {
+        const params = new URLSearchParams(initData);
+        const authDate = params.get('auth_date') || '';
+        const raw = `${telegramUserId}|${authDate}|${BOT_TOKEN || ''}`;
+        return crypto.createHash('sha256').update(raw).digest('hex');
+    } catch (e) {
+        return null;
     }
 }
 
@@ -87,6 +100,8 @@ const APP_CONFIG = {
     MAXIMUM_WITHDRAW: 100,
     WITHDRAWAL_FEES: 0.01,
     MINI_APP_URL: 'https://t.me/KOP333BOT/app',
+    NEW_TASK_CHAT: '@Kopr_chat',
+    REWARD_AD_DAILY_LIMIT: 20,
     OFFICIAL_LINKS: [
         { id: 'official_channel', icon: 'fa-bullhorn', url: 'https://t.me/Kopr_news', titles: { en: 'Official Channel', ar: 'القناة الرسمية', ru: 'Официальный канал', fa: 'کانال رسمی' } },
         { id: 'payouts_channel', icon: 'fa-sack-dollar', url: 'https://t.me/Kopr_payo', titles: { en: 'Payouts Channel', ar: 'قناة المدفوعات', ru: 'Канал выплат', fa: 'کانال پرداخت‌ها' } },
@@ -156,7 +171,7 @@ function getCurrentTime() {
 
 function getMiningPending(user) {
     if (!user || user.welcome_bonus === false) return 0;
-    const balance = user.kopra_balance || 0;
+    const balance = Number(user.mining_balance || 0);
     const rate = APP_CONFIG.MINING_DAILY_RATE || 0.05;
     const daily = balance * rate;
     const last = user.mining_last_claim || user.created_at || Date.now();
@@ -231,6 +246,26 @@ async function sendTelegramMessage(chatId, text, replyMarkup) {
 async function sendPayoutsChannelMessage(text) {
     if (!PAYOUTS_CHANNEL_ID) return false;
     return sendTelegramMessage(PAYOUTS_CHANNEL_ID, text);
+}
+
+async function sendNewTaskChatMessage(taskName, total) {
+    try {
+        if (!BOT_TOKEN || !APP_CONFIG.NEW_TASK_CHAT) return false;
+        const text = [
+            '🚀 <b>NEW TASK AVAILABLE</b>',
+            '',
+            `📋 Task: <b>${taskName}</b>`,
+            `🎯 Target: <b>${total}</b>`,
+            '💪 Complete & earn rewards'
+        ].join('\n');
+        const replyMarkup = {
+            inline_keyboard: [[{ text: 'Complete Now 🚀', url: APP_CONFIG.MINI_APP_URL }]]
+        };
+        return sendTelegramMessage(APP_CONFIG.NEW_TASK_CHAT, text, replyMarkup);
+    } catch (e) {
+        console.error('sendNewTaskChatMessage error:', e.message);
+        return false;
+    }
 }
 
 function miniAppButton(text) {
@@ -371,6 +406,13 @@ setInterval(() => {
     }
 }, 5 * 60 * 1000);
 
+setInterval(() => {
+    const now = Date.now();
+    for (const [userId, ts] of withdrawLocks.entries()) {
+        if (now - ts > 60 * 1000) withdrawLocks.delete(userId);
+    }
+}, 60 * 1000);
+
 async function getUser(userId) {
     const { data, error } = await supabase.from('users').select('*').eq('id', userId).single();
     if (error) return null;
@@ -384,29 +426,21 @@ async function updateUser(userId, updates) {
 }
 
 async function incrementGram(userId, amount) {
-    try {
-        const { data, error } = await supabase.rpc('increment_gram', { user_id: userId, amount: amount });
-        if (error) throw error;
-        return data;
-    } catch (e) {
-        const user = await getUser(userId);
-        if (!user) return null;
-        await updateUser(userId, { gram_balance: (user.gram_balance || 0) + amount });
-        return true;
-    }
+    const { data, error } = await supabase.rpc('increment_gram', { user_id: userId, amount: amount });
+    if (error) throw error;
+    return data;
 }
 
 async function incrementKopra(userId, amount) {
-    try {
-        const { data, error } = await supabase.rpc('increment_kopra', { user_id: userId, amount: amount });
-        if (error) throw error;
-        return data;
-    } catch (e) {
-        const user = await getUser(userId);
-        if (!user) return null;
-        await updateUser(userId, { kopra_balance: (user.kopra_balance || 0) + amount });
-        return true;
-    }
+    const { data, error } = await supabase.rpc('increment_kopra', { user_id: userId, amount: amount });
+    if (error) throw error;
+    return data;
+}
+
+async function incrementMining(userId, amount) {
+    const { data, error } = await supabase.rpc('increment_mining', { user_id: userId, amount: amount });
+    if (error) throw error;
+    return data;
 }
 
 async function incrementPromoUses(code) {
@@ -664,7 +698,7 @@ setInterval(checkPendingWithdrawals, 5 * 60 * 1000);
 
 app.post('/api/auth', authLimiter, async (req, res) => {
     try {
-        const { user: _tgUser, deviceId, referredBy, initData } = req.body;
+        const { user: _tgUser, deviceId: _clientDeviceId, referredBy, initData } = req.body;
         let telegramUser = _tgUser || null;
         if (initData) {
             if (!verifyTelegramInitData(initData)) {
@@ -686,6 +720,12 @@ app.post('/api/auth', authLimiter, async (req, res) => {
             return res.status(400).json({ error: 'Invalid user data' });
         }
 
+        const deviceId = initData ? deriveDeviceId(telegramUser.id, initData) : (_clientDeviceId || null);
+
+        if (referredBy && Number(referredBy) === Number(telegramUser.id)) {
+            return res.status(400).json({ error: 'Invalid referral' });
+        }
+
         let existingUser = await getUser(telegramUser.id);
         let isNewUser = false;
 
@@ -698,6 +738,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                     .limit(1);
                 if (deviceUsers && deviceUsers.length > 0) {
                     console.error('/api/auth multi-account ban:', telegramUser.id, 'device owner:', deviceUsers[0].id);
+                    if (req._clientIp) bannedIps.add(req._clientIp);
                     return res.status(403).json({ error: 'Account banned', banned: true });
                 }
             }
@@ -710,6 +751,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 referred_by: referredBy || null,
                 gram_balance: 0,
                 kopra_balance: 0,
+                mining_balance: 0,
                 referral_gram_earnings: 0,
                 referral_kopra_earnings: 0,
                 mining_last_claim: getCurrentTime(),
@@ -721,6 +763,8 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 task_count: 0,
                 welcome_bonus: false,
                 claimed_quests: [],
+                reward_ad_count: 0,
+                reward_ad_day: null,
                 state: 'active',
                 created_at: getCurrentTime()
             };
@@ -770,6 +814,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
 
         if (user.state === 'ban') {
             console.error('/api/auth', telegramUser.id, req.ip, new Error('Account banned'));
+            if (req._clientIp) bannedIps.add(req._clientIp);
             return res.status(403).json({ error: 'Account banned', banned: true });
         }
 
@@ -875,12 +920,13 @@ app.post('/api/mining-info', authenticate, async (req, res) => {
         const user = await getUser(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
         const pending = getMiningPending(user);
-        const kopraBalance = user.kopra_balance || 0;
+        const miningBalance = Number(user.mining_balance || 0);
         res.json({
             success: true,
-            kopraBalance: kopraBalance,
+            miningBalance: miningBalance,
+            kopraBalance: user.kopra_balance || 0,
             pending: pending,
-            dailyReward: kopraBalance * (APP_CONFIG.MINING_DAILY_RATE || 0.05),
+            dailyReward: miningBalance * (APP_CONFIG.MINING_DAILY_RATE || 0.05),
             dailyRate: APP_CONFIG.MINING_DAILY_RATE || 0.05,
             canClaim: pending >= (APP_CONFIG.MIN_CLAIM_MINING_KOPR || 1),
             minClaim: APP_CONFIG.MIN_CLAIM_MINING_KOPR || 1,
@@ -914,7 +960,7 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
         if (!locked) {
             await updateUser(userId, { mining_last_claim: getCurrentTime() });
         }
-        await incrementKopra(userId, claimAmount);
+        await incrementMining(userId, claimAmount);
         const freshUser = await getUser(userId);
         res.json({
             success: true,
@@ -943,12 +989,9 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             }
             if (specialTask.url && specialTask.url.includes('t.me/')) {
                 const chatId = specialTask.url.split('t.me/')[1].split('/')[0].split('?')[0];
-                const botIsAdmin = await checkBotIsAdminInChannel(chatId);
-                if (botIsAdmin) {
-                    const isMember = await checkUserInChannel(userId, chatId);
-                    if (!isMember) {
-                        return res.status(400).json({ error: 'Not a member of the channel' });
-                    }
+                const isMember = await checkUserInChannel(userId, chatId);
+                if (!isMember) {
+                    return res.status(400).json({ error: 'Not a member of the channel' });
                 }
             }
             const updatedCompleted = [...completed, specialTask.id];
@@ -982,12 +1025,9 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             const match = task.url.match(/t\.me\/([^\/\?]+)/);
             if (match) {
                 const chatId = match[1];
-                const botIsAdmin = await checkBotIsAdminInChannel(chatId);
-                if (botIsAdmin) {
-                    const isMember = await checkUserInChannel(userId, chatId);
-                    if (!isMember) {
-                        return res.status(400).json({ error: 'You have not joined the channel yet' });
-                    }
+                const isMember = await checkUserInChannel(userId, chatId);
+                if (!isMember) {
+                    return res.status(400).json({ error: 'You have not joined the channel yet' });
                 }
             }
         }
@@ -1073,12 +1113,9 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
         for (const task of APP_CONFIG.SPECIAL_TASKS) {
             if (task.url && task.url.includes('t.me/')) {
                 const chatId = task.url.split('t.me/')[1].split('/')[0].split('?')[0];
-                const botIsAdmin = await checkBotIsAdminInChannel(chatId);
-                if (botIsAdmin) {
-                    const isMember = await checkUserInChannel(userId, chatId);
-                    if (!isMember) {
-                        return res.status(400).json({ error: 'Please join all required channels first' });
-                    }
+                const isMember = await checkUserInChannel(userId, chatId);
+                if (!isMember) {
+                    return res.status(400).json({ error: 'Please join all required channels first' });
                 }
             }
         }
@@ -1089,12 +1126,9 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
                 const match = task.url.match(/t\.me\/([^\/\?]+)/);
                 if (match) {
                     const chatId = match[1];
-                    const botIsAdmin = await checkBotIsAdminInChannel(chatId);
-                    if (botIsAdmin) {
-                        const isMember = await checkUserInChannel(userId, chatId);
-                        if (!isMember) {
-                            return res.status(400).json({ error: 'Please join all required channels first' });
-                        }
+                    const isMember = await checkUserInChannel(userId, chatId);
+                    if (!isMember) {
+                        return res.status(400).json({ error: 'Please join all required channels first' });
                     }
                 }
             }
@@ -1358,7 +1392,13 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
         }]).select().single();
         if (taskError) throw taskError;
 
+        await recordMemo(txHash, userId);
+
         invalidateTasksCache(category);
+
+        if (category !== 'verify') {
+            sendNewTaskChatMessage(taskData.name, total).catch(() => {});
+        }
 
         res.json({
             success: true,
@@ -1547,6 +1587,7 @@ app.post('/api/claim-welcome', authenticate, strictLimiter, async (req, res) => 
         }
         try {
             await incrementKopra(userId, amount);
+            await incrementMining(userId, amount);
         } catch (payError) {
             await supabase.from('users').update({ welcome_bonus: false, mining_last_claim: previousClaim }).eq('id', userId);
             throw payError;
@@ -1664,9 +1705,24 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
             const remaining = Math.ceil((5 * 60 * 1000 - (now - last)) / 1000);
             return res.status(400).json({ error: `Wait ${remaining}s` });
         }
+
+        const today = new Date().toISOString().slice(0, 10);
+        let currentCount = Number(user.reward_ad_count || 0);
+        if (user.reward_ad_day !== today) {
+            currentCount = 0;
+        }
+        const dailyLimit = Number(APP_CONFIG.REWARD_AD_DAILY_LIMIT || 20);
+        if (currentCount >= dailyLimit) {
+            return res.status(400).json({ error: `Daily limit reached (${dailyLimit})` });
+        }
+
         await incrementKopra(userId, 100);
         await incrementGram(userId, 0.0001);
-        await updateUser(userId, { last_reward_ad: now });
+        await updateUser(userId, {
+            last_reward_ad: now,
+            reward_ad_count: currentCount + 1,
+            reward_ad_day: today
+        });
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) {
