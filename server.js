@@ -101,9 +101,7 @@ const APP_CONFIG = {
     WITHDRAWAL_FEES: 0.01,
     MINI_APP_URL: 'https://t.me/KOP333BOT/app',
     NEW_TASK_CHAT: '@Kopr_chat',
-    REWARD_AD_DAILY_LIMIT: 10,
-    REWARD_AD_GRAM: 0.0005,
-    REWARD_AD_KOPR: 10,
+    REWARD_AD_DAILY_LIMIT: 20,
     OFFICIAL_LINKS: [
         { id: 'official_channel', icon: 'fa-bullhorn', url: 'https://t.me/Kopr_news', titles: { en: 'Official Channel', ar: 'القناة الرسمية', ru: 'Официальный канал', fa: 'کانال رسمی' } },
         { id: 'payouts_channel', icon: 'fa-sack-dollar', url: 'https://t.me/Kopr_payo', titles: { en: 'Payouts Channel', ar: 'قناة المدفوعات', ru: 'Канал выплат', fa: 'کانال پرداخت‌ها' } },
@@ -1716,7 +1714,8 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
         const dailyLimit = Number(APP_CONFIG.REWARD_AD_DAILY_LIMIT || 20);
         if (currentCount >= dailyLimit) {
             return res.status(400).json({ error: `Daily limit reached (${dailyLimit})` });
-            
+        }
+
         await incrementKopra(userId, 10);
         await incrementGram(userId, 0.0005);
         await updateUser(userId, {
