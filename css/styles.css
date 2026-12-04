@@ -276,3 +276,10 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
   color:#e15b5b;background:rgba(225,91,91,0.14);box-shadow:inset 0 0 0 1px rgba(225,91,91,0.4);
 }
 .history-explorer-link{display:inline-block;margin-top:4px;font-size:11px;color:var(--ice);font-weight:700}
+.reward-ad-card { padding: 14px; margin-bottom: 14px; }
+.reward-ad-inner { display: flex; align-items: center; gap: 12px; }
+.reward-ad-icon { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg,#5fbfff,#3dbe8b); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; flex-shrink: 0; }
+.reward-ad-body { flex: 1; min-width: 0; }
+.reward-ad-title { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #fff; }
+.reward-ad-rewards { display: flex; gap: 6px; flex-wrap: wrap; }
+.reward-ad-btn { flex-shrink: 0; } 
