@@ -1447,10 +1447,7 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
         await recordMemo(txHash, userId);
 
         invalidateTasksCache(category);
-
-        if (category !== 'verify') {
-            sendNewTaskChatMessage(taskData.name, total).catch(() => {});
-        }
+        sendNewTaskChatMessage(taskData.name, total).catch(() => {});
 
         res.json({
             success: true,
