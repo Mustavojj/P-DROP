@@ -1870,11 +1870,14 @@ class App {
             return;
         }
         const cost = (total / 100) * (this.config.PRICE_PER_100 || 0.20);
-        const memo = 'TASK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
         this.pendingTaskData = { name, link, total, verification: this._selectedVerification || false };
         this.paymentMode = 'community';
         this.pendingVerifyTaskData = null;
-        localStorage.setItem('pending_memo', memo);
+        let memo = localStorage.getItem('pending_memo');
+        if (!memo) {
+            memo = 'TASK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
+            localStorage.setItem('pending_memo', memo);
+        }
         const modal = document.getElementById('add-community-task-modal');
         if (modal) modal.style.display = 'none';
         this.showPaymentModal(memo, cost);
@@ -1930,10 +1933,13 @@ class App {
             return;
         }
         const cost = this.config.VERIFY_TASK_PRICE || 10;
-        const memo = 'VERIFY' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
         this.pendingVerifyTaskData = { name, link, verification: this._selectedVerifyVerification || false, category: 'verify', type: 'verify', verifyTask: true };
         this.pendingTaskData = null;
-        localStorage.setItem('pending_memo', memo);
+        let memo = localStorage.getItem('pending_memo');
+        if (!memo) {
+            memo = 'TASK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
+            localStorage.setItem('pending_memo', memo);
+        }
         this.paymentMode = 'verify';
         const modal = document.getElementById('add-verify-task-modal');
         if (modal) modal.style.display = 'none';
@@ -2530,10 +2536,6 @@ class App {
                             return;
                         }
                     } catch (e) {}
-                }
-                const savedMemo = localStorage.getItem('pending_memo');
-                if (savedMemo) {
-                    setTimeout(() => this.showPaymentModal(savedMemo, this._currentAmount || 0), 800);
                 }
             }
             this.updateNavLabels();
