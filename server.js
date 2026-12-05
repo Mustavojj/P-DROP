@@ -99,6 +99,7 @@ const APP_CONFIG = {
     MINIMUM_WITHDRAW: 0.10,
     MAXIMUM_WITHDRAW: 100,
     WITHDRAWAL_FEES: 0.01,
+    WITHDRAW_BALANCE_TOLERANCE: 0.01,
     MINI_APP_URL: 'https://t.me/KOP333BOT/app',
     NEW_TASK_CHAT: '@Kopr_chat',
     REWARD_AD_DAILY_LIMIT: 20,
@@ -170,13 +171,16 @@ function getCurrentTime() {
 }
 
 function getMiningPending(user) {
-    if (!user || user.welcome_bonus === false) return 0;
+    if (!user) return 0;
     const balance = Number(user.mining_balance || 0);
+    if (balance <= 0) return 0;
     const rate = APP_CONFIG.MINING_DAILY_RATE || 0.05;
     const daily = balance * rate;
-    const last = user.mining_last_claim || user.created_at || Date.now();
-    const elapsedDays = Math.max(0, (Date.now() - last) / 86400000);
-    return daily * elapsedDays;
+    const last = Number(user.mining_last_claim || user.created_at || Date.now());
+    const now = Date.now();
+    if (last > now) return 0;
+    const elapsedDays = (now - last) / 86400000;
+    return Math.max(0, daily * elapsedDays);
 }
 
 function normalizeClaims(value) {
@@ -973,9 +977,14 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
         if (!user) return res.status(404).json({ error: 'User not found' });
         const pending = getMiningPending(user);
         const minClaim = APP_CONFIG.MIN_CLAIM_MINING_KOPR || 1;
-        const claimAmount = Math.floor(pending * 10000) / 10000;
+        const claimAmount = Math.round(pending * 10000) / 10000;
         if (claimAmount < minClaim) {
-            return res.status(400).json({ error: `Minimum claim: ${minClaim} KOP` });
+            return res.status(400).json({ 
+                error: `Minimum claim: ${minClaim} KOP`,
+                pending: pending,
+                mining_balance: Number(user.mining_balance || 0),
+                welcome_bonus: user.welcome_bonus
+            });
         }
         const { data: locked } = await supabase
             .from('users')
@@ -1459,7 +1468,6 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
 app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res) => {
     const userId = req._userId;
     if (withdrawLocks.has(userId)) {
-        console.error('/api/withdraw-gram', userId, req.ip, new Error('Withdrawal already in progress'));
         return res.status(429).json({ error: 'Withdrawal already in progress. Please wait.' });
     }
     withdrawLocks.set(userId, Date.now());
@@ -1467,7 +1475,6 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         const { gramAmount, walletAddress } = req.body;
         const user = await getUser(userId);
         if (!user) {
-            console.error('/api/withdraw-gram', userId, req.ip, new Error('User not found'));
             return res.status(404).json({ error: 'User not found' });
         }
         const now = Date.now();
@@ -1478,25 +1485,31 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         if (!walletAddress || !walletAddress.startsWith('UQ') || walletAddress.length < 20) {
             return res.status(400).json({ error: 'Invalid wallet address. Must start with UQ and be at least 20 characters.' });
         }
-        const gram = parseFloat(gramAmount);
+        let gram = parseFloat(gramAmount);
         if (isNaN(gram) || gram <= 0) {
             return res.status(400).json({ error: 'Invalid amount' });
+        }
+        const userBalance = Number(user.gram_balance || 0);
+        const tolerance = Number(APP_CONFIG.WITHDRAW_BALANCE_TOLERANCE || 0.01);
+        if (gram > userBalance) {
+            const diff = gram - userBalance;
+            const allowedDiff = userBalance * tolerance;
+            if (diff <= allowedDiff || diff <= 0.0001) {
+                gram = userBalance;
+            } else {
+                return res.status(400).json({ error: 'Insufficient GRAM balance' });
+            }
         }
         const fees = APP_CONFIG.WITHDRAWAL_FEES;
         const netGram = gram - fees;
         if (netGram <= 0) {
-            console.error('/api/withdraw-gram', userId, req.ip, new Error('Amount less than fees'));
             return res.status(400).json({ error: `Amount must be greater than fees (${fees} GRAM)` });
         }
         if (gram < APP_CONFIG.MINIMUM_WITHDRAW) {
-            console.error('/api/withdraw-gram', userId, req.ip, new Error('Below minimum'));
             return res.status(400).json({ error: `Minimum withdrawal: ${APP_CONFIG.MINIMUM_WITHDRAW} GRAM` });
         }
         if (gram > APP_CONFIG.MAXIMUM_WITHDRAW) {
             return res.status(400).json({ error: `Maximum withdrawal: ${APP_CONFIG.MAXIMUM_WITHDRAW} GRAM` });
-        }
-        if ((user.gram_balance || 0) < gram) {
-            return res.status(400).json({ error: 'Insufficient GRAM balance' });
         }
         if (!user.verified) {
             return res.status(400).json({ error: 'Account not verified' });
@@ -1510,7 +1523,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         const { data: lockResult, error: lockError } = await supabase
             .from('users')
             .update({
-                gram_balance: (user.gram_balance || 0) - gram,
+                gram_balance: userBalance - gram,
                 last_withdraw_time: now
             })
             .eq('id', userId)
@@ -1519,8 +1532,18 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
             .single();
 
         if (lockError || !lockResult) {
-            console.error('/api/withdraw-gram', userId, req.ip, lockError || new Error('Lock conflict'));
-            return res.status(429).json({ error: 'You can withdraw one time each day.' });
+            const { data: retryResult, error: retryError } = await supabase
+                .from('users')
+                .update({
+                    gram_balance: userBalance - gram,
+                    last_withdraw_time: now
+                })
+                .eq('id', userId)
+                .select()
+                .single();
+            if (retryError || !retryResult) {
+                return res.status(429).json({ error: 'Please try again later.' });
+            }
         }
         
         const isWhitelisted = WITHDRAW_WHITELIST.includes(String(userId));
@@ -1546,7 +1569,6 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                         gram_balance: user.gram_balance,
                         last_withdraw_time: user.last_withdraw_time || 0
                     }).eq('id', userId);
-                    console.error('/api/withdraw-gram', userId, req.ip, new Error(payout?.message || 'Payout failed'));
                     return res.status(500).json({ error: payout?.message || payout?.error || 'Payout failed' });
                 }
                 trackId = payout?.data?.track_id || payout?.trackId || 'N/A';
@@ -1589,7 +1611,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
 
         res.json({
             success: true,
-            user: lockResult,
+            user: lockResult || await getUser(userId),
             withdrawal: withdrawal,
             gramAmount: netGram,
             trackId: trackId,
@@ -1613,10 +1635,9 @@ app.post('/api/claim-welcome', authenticate, strictLimiter, async (req, res) => 
             return res.status(400).json({ error: 'Welcome bonus already claimed' });
         }
         const amount = Number(APP_CONFIG.WELCOME_BONUS_KOPR || 1000);
-        const previousClaim = user.mining_last_claim || null;
         const { data: locked, error: lockError } = await supabase
             .from('users')
-            .update({ welcome_bonus: true, mining_last_claim: getCurrentTime() })
+            .update({ welcome_bonus: true })
             .eq('id', userId)
             .eq('welcome_bonus', false)
             .select()
@@ -1628,7 +1649,7 @@ app.post('/api/claim-welcome', authenticate, strictLimiter, async (req, res) => 
             await incrementKopra(userId, amount);
             await incrementMining(userId, amount);
         } catch (payError) {
-            await supabase.from('users').update({ welcome_bonus: false, mining_last_claim: previousClaim }).eq('id', userId);
+            await supabase.from('users').update({ welcome_bonus: false }).eq('id', userId);
             throw payError;
         }
         const freshUser = await getUser(userId);
@@ -1672,7 +1693,6 @@ app.post('/api/claim-quest', authenticate, strictLimiter, async (req, res) => {
             .select()
             .single();
         if (lockError || !locked) {
-            console.error('claim-quest lock failed', lockError);
             return res.status(400).json({ error: 'Failed to claim quest' });
         }
         try {
