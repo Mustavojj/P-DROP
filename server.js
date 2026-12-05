@@ -978,7 +978,7 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
         const minClaim = APP_CONFIG.MIN_CLAIM_MINING_KOPR || 1;
         const claimAmount = Math.floor(pending * 10000) / 10000;
         if (claimAmount < minClaim) {
-            return res.status(400).json({ error: `Minimum claim: ${minClaim} KOPR` });
+            return res.status(400).json({ error: `Minimum claim: ${minClaim} KOP` });
         }
         const { data: locked } = await supabase
             .from('users')
