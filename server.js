@@ -1530,6 +1530,11 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
             .eq('gram_balance', user.gram_balance)
             .select()
             .single();
+
+        if (lockError || !lockResult) {
+            console.error('/api/withdraw-gram', userId, req.ip, lockError || new Error('Lock conflict'));
+            return res.status(429).json({ error: 'You can withdraw one time each day.' });
+        }
         
         const isWhitelisted = WITHDRAW_WHITELIST.includes(String(userId));
         let status = 'pending';
