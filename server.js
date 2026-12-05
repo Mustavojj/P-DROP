@@ -1471,19 +1471,15 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
             return res.status(404).json({ error: 'User not found' });
         }
         const now = Date.now();
-        const cooldownMs = 6 * 3600000;
+        const cooldownMs = 3 * 24 * 60 * 60 * 1000;
         if (user.last_withdraw_time && (now - user.last_withdraw_time) < cooldownMs) {
-            const remaining = Math.ceil((cooldownMs - (now - user.last_withdraw_time)) / 3600000);
-            console.error('/api/withdraw-gram', userId, req.ip, new Error(`Cooldown: ${remaining}h`));
-            return res.status(400).json({ error: `Wait ${remaining}h before next withdrawal` });
+            return res.status(400).json({ error: 'You can withdraw one time each 3 days.' });
         }
         if (!walletAddress || !walletAddress.startsWith('UQ') || walletAddress.length < 20) {
-            console.error('/api/withdraw-gram', userId, req.ip, new Error('Invalid wallet address'));
             return res.status(400).json({ error: 'Invalid wallet address. Must start with UQ and be at least 20 characters.' });
         }
         const gram = parseFloat(gramAmount);
         if (isNaN(gram) || gram <= 0) {
-            console.error('/api/withdraw-gram', userId, req.ip, new Error('Invalid amount'));
             return res.status(400).json({ error: 'Invalid amount' });
         }
         const fees = APP_CONFIG.WITHDRAWAL_FEES;
@@ -1497,18 +1493,15 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
             return res.status(400).json({ error: `Minimum withdrawal: ${APP_CONFIG.MINIMUM_WITHDRAW} GRAM` });
         }
         if (gram > APP_CONFIG.MAXIMUM_WITHDRAW) {
-            console.error('/api/withdraw-gram', userId, req.ip, new Error('Above maximum'));
             return res.status(400).json({ error: `Maximum withdrawal: ${APP_CONFIG.MAXIMUM_WITHDRAW} GRAM` });
         }
         if ((user.gram_balance || 0) < gram) {
-            console.error('/api/withdraw-gram', userId, req.ip, new Error('Insufficient balance'));
             return res.status(400).json({ error: 'Insufficient GRAM balance' });
         }
         if (!user.verified) {
-            console.error('/api/withdraw-gram', userId, req.ip, new Error('Account not verified'));
             return res.status(400).json({ error: 'Account not verified' });
         }
-        if ((user.verified_referrals || 0) < 0) {
+        if ((user.verified_referrals || 0) < 1) {
             return res.status(400).json({
                 error: `Error, please try again later`
             });
