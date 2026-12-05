@@ -1360,7 +1360,7 @@ class App {
             if (!window.Adsgram) {
                 throw new Error(this.t('ad_error'));
             }
-            const controller = window.Adsgram.init({ blockId: '63611' });
+            const controller = window.Adsgram.init({ blockId: '63694' });
             const adResult = await controller.show();
             if (!adResult || !adResult.done) {
                 throw new Error(this.t('ad_not_completed'));
