@@ -1478,9 +1478,9 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
             return res.status(404).json({ error: 'User not found' });
         }
         const now = Date.now();
-        const cooldownMs = 3 * 24 * 60 * 60 * 1000;
+        const cooldownMs = 1 * 24 * 60 * 60 * 1000;
         if (user.last_withdraw_time && (now - user.last_withdraw_time) < cooldownMs) {
-            return res.status(400).json({ error: 'You can withdraw one time each 3 days.' });
+            return res.status(400).json({ error: 'You can withdraw one time each 24 hour.' });
         }
         if (!walletAddress || !walletAddress.startsWith('UQ') || walletAddress.length < 20) {
             return res.status(400).json({ error: 'Invalid wallet address. Must start with UQ and be at least 20 characters.' });
@@ -1757,7 +1757,7 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
         const user = await getUser(userId);
-        if (!user) return res.status(404).json({ error: 'User not found' });
+        if (user) return res.status(404).json({ error: 'User not found' });
         const last = user.last_reward_ad || 0;
         const now = Date.now();
         if (now - last < 5 * 60 * 1000) {
