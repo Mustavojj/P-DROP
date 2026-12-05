@@ -462,15 +462,35 @@ async function getPromoCode(code) {
 
 async function checkUserInChannel(userId, chatId) {
     try {
-        if (!BOT_TOKEN) return false;
+        if (!BOT_TOKEN) return { status: 'bot_missing', reason: 'no_bot_token' };
+        if (!chatId) return { status: 'error', reason: 'no_chat_id' };
         const cleanChatId = chatId.startsWith('@') ? chatId : `@${chatId}`;
         const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(cleanChatId)}&user_id=${userId}`);
         const data = await response.json();
-        if (!data.ok) return false;
-        const status = data.result?.status;
-        return ['creator', 'administrator', 'member', 'restricted'].includes(status);
+        if (!data.ok) {
+            const desc = String(data.description || '').toLowerCase();
+            if (
+                desc.includes('bot is not a member') ||
+                desc.includes('chat not found') ||
+                desc.includes('chat is not accessible') ||
+                desc.includes('bot was blocked') ||
+                desc.includes('upgraded to a supergroup')
+            ) {
+                return { status: 'bot_missing', reason: data.description };
+            }
+            return { status: 'error', reason: data.description };
+        }
+        const member = data.result || {};
+        const status = member.status;
+        if (['creator', 'administrator', 'member'].includes(status)) {
+            return { status: 'member' };
+        }
+        if (status === 'restricted' && member.is_member === true) {
+            return { status: 'member' };
+        }
+        return { status: 'not_member' };
     } catch (e) {
-        return false;
+        return { status: 'error', reason: e.message };
     }
 }
 
@@ -490,6 +510,15 @@ async function checkBotIsAdminInChannel(chatId) {
     } catch (e) {
         return false;
     }
+}
+
+function extractChannelUsername(url) {
+    if (!url || typeof url !== 'string') return null;
+    const match = url.match(/t\.me\/([^\/\?]+)/);
+    if (!match) return null;
+    const name = match[1];
+    if (!name || name.startsWith('+') || name === 'c' || name === 'joinchat') return null;
+    return name;
 }
 
 async function getTasks(category, userId) {
@@ -895,8 +924,9 @@ app.post('/api/check-membership', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
         const { channel } = req.body;
-        const isMember = await checkUserInChannel(userId, channel);
-        res.json({ isMember });
+        const result = await checkUserInChannel(userId, channel);
+        const isMember = result.status === 'member' || result.status === 'bot_missing';
+        res.json({ isMember, status: result.status });
     } catch (error) {
         console.error('/api/check-membership', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
@@ -987,11 +1017,15 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             if (completed.includes(specialTask.id)) {
                 return res.status(400).json({ error: 'Task already completed' });
             }
-            if (specialTask.url && specialTask.url.includes('t.me/')) {
-                const chatId = specialTask.url.split('t.me/')[1].split('/')[0].split('?')[0];
-                const isMember = await checkUserInChannel(userId, chatId);
-                if (!isMember) {
-                    return res.status(400).json({ error: 'Not a member of the channel' });
+            const channelName = extractChannelUsername(specialTask.url);
+            if (channelName) {
+                const result = await checkUserInChannel(userId, channelName);
+                if (result.status === 'bot_missing') {
+                    console.warn('[complete-task] bot not in channel, skipping membership check:', channelName, result.reason);
+                } else if (result.status === 'not_member') {
+                    return res.status(400).json({ error: 'You have not joined the channel yet' });
+                } else if (result.status === 'error') {
+                    console.warn('[complete-task] membership check error, allowing:', channelName, result.reason);
                 }
             }
             const updatedCompleted = [...completed, specialTask.id];
@@ -1009,26 +1043,35 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             });
         }
 
-        const { data: task } = await supabase.from('tasks').select('*').eq('id', taskId).single();
-        if (!task) return res.status(404).json({ error: 'Task not found' });
+        const { data: task, error: taskErr } = await supabase.from('tasks').select('*').eq('id', taskId).single();
+        if (taskErr || !task) return res.status(404).json({ error: 'Task not found' });
+
+        if (task.category !== 'community' && task.category !== 'partner') {
+            return res.status(400).json({ error: 'Invalid task category' });
+        }
+
+        if (task.status !== 'active') {
+            return res.status(400).json({ error: 'Task is not active' });
+        }
 
         const completedTasks = await getCompletedTasks(userId);
         if (completedTasks.has(taskId)) {
             return res.status(400).json({ error: 'Task already completed' });
         }
 
-        if (task.category !== 'verify' && (task.total_completed || 0) >= (task.total || 0)) {
+        if ((task.total_completed || 0) >= (task.total || 0)) {
             return res.status(400).json({ error: 'Task is full' });
         }
 
-        if (task.url && task.url.includes('t.me/')) {
-            const match = task.url.match(/t\.me\/([^\/\?]+)/);
-            if (match) {
-                const chatId = match[1];
-                const isMember = await checkUserInChannel(userId, chatId);
-                if (!isMember) {
-                    return res.status(400).json({ error: 'You have not joined the channel yet' });
-                }
+        const channelName = extractChannelUsername(task.url);
+        if (channelName) {
+            const result = await checkUserInChannel(userId, channelName);
+            if (result.status === 'bot_missing') {
+                console.warn('[complete-task] bot not in channel, skipping membership check:', channelName, result.reason);
+            } else if (result.status === 'not_member') {
+                return res.status(400).json({ error: 'You have not joined the channel yet' });
+            } else if (result.status === 'error') {
+                console.warn('[complete-task] membership check error, allowing:', channelName, result.reason);
             }
         }
 
@@ -1111,26 +1154,35 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
         }
 
         for (const task of APP_CONFIG.SPECIAL_TASKS) {
-            if (task.url && task.url.includes('t.me/')) {
-                const chatId = task.url.split('t.me/')[1].split('/')[0].split('?')[0];
-                const isMember = await checkUserInChannel(userId, chatId);
-                if (!isMember) {
-                    return res.status(400).json({ error: 'Please join all required channels first' });
-                }
+            const channelName = extractChannelUsername(task.url);
+            if (!channelName) continue;
+            const result = await checkUserInChannel(userId, channelName);
+            if (result.status === 'bot_missing') {
+                console.warn('[verify-account] bot not in channel, skipping:', channelName, result.reason);
+                continue;
+            }
+            if (result.status === 'not_member') {
+                return res.status(400).json({ error: 'Please join all required channels first' });
+            }
+            if (result.status === 'error') {
+                console.warn('[verify-account] membership check error, allowing:', channelName, result.reason);
             }
         }
 
         const verifyTasks = await getTasks('verify', null);
         for (const task of verifyTasks) {
-            if (task.url && task.url.includes('t.me/')) {
-                const match = task.url.match(/t\.me\/([^\/\?]+)/);
-                if (match) {
-                    const chatId = match[1];
-                    const isMember = await checkUserInChannel(userId, chatId);
-                    if (!isMember) {
-                        return res.status(400).json({ error: 'Please join all required channels first' });
-                    }
-                }
+            const channelName = extractChannelUsername(task.url);
+            if (!channelName) continue;
+            const result = await checkUserInChannel(userId, channelName);
+            if (result.status === 'bot_missing') {
+                console.warn('[verify-account] bot not in channel, skipping:', channelName, result.reason);
+                continue;
+            }
+            if (result.status === 'not_member') {
+                return res.status(400).json({ error: 'Please join all required channels first' });
+            }
+            if (result.status === 'error') {
+                console.warn('[verify-account] membership check error, allowing:', channelName, result.reason);
             }
         }
 
