@@ -722,9 +722,6 @@ async function checkPendingWithdrawals() {
     } catch (e) {}
 }
 
-checkPendingWithdrawals();
-setInterval(checkPendingWithdrawals, 5 * 60 * 1000);
-
 app.post('/api/auth', authLimiter, async (req, res) => {
     try {
         const { user: _tgUser, deviceId: _clientDeviceId, referredBy, initData } = req.body;
