@@ -55,11 +55,10 @@ function verifyTelegramInitData(initData) {
     }
 }
 
-function deriveDeviceId(telegramUserId, initData) {
+function deriveDeviceId(telegramUserId, initData, clientDeviceId) {
     try {
-        const params = new URLSearchParams(initData);
-        const authDate = params.get('auth_date') || '';
-        const raw = `${telegramUserId}|${authDate}|${BOT_TOKEN || ''}`;
+        const base = clientDeviceId ? String(clientDeviceId).slice(0, 100) : '';
+        const raw = `${telegramUserId}|${base}|${BOT_TOKEN || ''}`;
         return crypto.createHash('sha256').update(raw).digest('hex');
     } catch (e) {
         return null;
@@ -103,7 +102,7 @@ const APP_CONFIG = {
     MINI_APP_URL: 'https://t.me/KOP333BOT/app',
     NEW_TASK_CHAT: '@Kopr_chat',
     REWARD_AD_DAILY_LIMIT: 20,
-    MIN_TASKS_FOR_VERIFY: 5, 
+    MIN_TASKS_FOR_VERIFY: 5,
     OFFICIAL_LINKS: [
         { id: 'official_channel', icon: 'fa-bullhorn', url: 'https://t.me/Kopr_news', titles: { en: 'Official Channel', ar: 'القناة الرسمية', ru: 'Официальный канал', fa: 'کانال رسمی' } },
         { id: 'payouts_channel', icon: 'fa-sack-dollar', url: 'https://t.me/Kopr_payo', titles: { en: 'Payouts Channel', ar: 'قناة المدفوعات', ru: 'Канал выплат', fa: 'کانال پرداخت‌ها' } },
@@ -729,7 +728,7 @@ async function checkPendingWithdrawals() {
 
 app.post('/api/auth', authLimiter, async (req, res) => {
     try {
-        const { user: _tgUser, deviceId: _clientDeviceId, referredBy, initData } = req.body;
+        const { user: _tgUser, deviceId: _clientDeviceId, referredBy: _referredBy, initData } = req.body;
         let telegramUser = _tgUser || null;
         if (initData) {
             if (!verifyTelegramInitData(initData)) {
@@ -751,8 +750,9 @@ app.post('/api/auth', authLimiter, async (req, res) => {
             return res.status(400).json({ error: 'Invalid user data' });
         }
 
-        const deviceId = initData ? deriveDeviceId(telegramUser.id, initData) : (_clientDeviceId || null);
+        const deviceId = deriveDeviceId(telegramUser.id, initData, _clientDeviceId);
 
+        let referredBy = _referredBy || null;
         if (referredBy && Number(referredBy) === Number(telegramUser.id)) {
             return res.status(400).json({ error: 'Invalid referral' });
         }
@@ -773,6 +773,20 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                     return res.status(403).json({ error: 'Account banned', banned: true });
                 }
             }
+
+            if (referredBy) {
+                const referrer = await getUser(referredBy);
+                if (referrer) {
+                    if (deviceId && referrer.device_id && deviceId === referrer.device_id) {
+                        console.warn('[auth] self-referral blocked by device:', {
+                            referrer: referrer.id,
+                            referred: telegramUser.id
+                        });
+                        referredBy = null;
+                    }
+                }
+            }
+
             const newUser = {
                 id: telegramUser.id,
                 username: telegramUser.username || null,
@@ -1038,7 +1052,6 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             const updatedCompleted = [...completed, specialTask.id];
             await updateUser(userId, {
                 completed_special_tasks: updatedCompleted,
-                total_tasks_completed: (user.total_tasks_completed || 0) + 1,
                 task_count: (user.task_count || 0) + 1
             });
             const freshUser = await getUser(userId);
@@ -1082,13 +1095,8 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             }
         }
 
-        let rewardGram = 0;
-        let rewardKopra = 0;
-
-        if (task.category !== 'verify') {
-            rewardGram = task.reward || APP_CONFIG.SOCIAL_TASK_REWARD || 0.001;
-            rewardKopra = task.reward_kopra || APP_CONFIG.TASK_REWARD_KOPR || 100;
-        }
+        const rewardGram = task.reward || APP_CONFIG.SOCIAL_TASK_REWARD || 0.001;
+        const rewardKopra = task.reward_kopra || APP_CONFIG.TASK_REWARD_KOPR || 100;
 
         await supabase.from('user_completed_tasks').insert([{
             user_id: userId,
@@ -1096,9 +1104,8 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             completed_at: getCurrentTime()
         }]);
 
-        if (task.category !== 'verify') {
-            invalidateTasksCache(task.category);
-        }
+        await supabase.from('tasks').update({ total_completed: (task.total_completed || 0) + 1 }).eq('id', taskId);
+        invalidateTasksCache(task.category);
 
         if (rewardGram > 0) {
             await incrementGram(userId, rewardGram);
@@ -1199,7 +1206,7 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
             }
         }
 
-        const shouldRewardReferrer = !!(user.referred_by && !user.referral_reward_given);
+        const shouldRewardReferrer = !!(user.referred_by && !user.referral_reward_given && !user.verification_completed);
 
         await updateUser(userId, {
             verified: true,
@@ -1210,24 +1217,33 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
         if (shouldRewardReferrer) {
             const referrer = await getUser(user.referred_by);
             if (referrer) {
-                const refGram = APP_CONFIG.REFERRAL_REWARD_GRAM || 0.02;
-                const refKopr = APP_CONFIG.REFERRAL_REWARD_KOPR || 250;
-                const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
-                await updateUser(referrer.id, {
-                    verified_referrals: (referrer.verified_referrals || 0) + 1,
-                    referral_gram_earnings: (referrer.referral_gram_earnings || 0) + refGram,
-                    referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr
-                });
-                await incrementGram(referrer.id, refGram);
-                await incrementKopra(referrer.id, refKopr);
-                const verifiedName = user.first_name || user.username || 'Friend';
-                sendTelegramMessage(referrer.id, [
-                    '✅ <b>Referral Verified!</b>',
-                    '',
-                    `✅ Your friend (<b>${verifiedName}</b>) is now verified!`,
-                    `💰 You have received <b>${refGram}</b> GRAM + <b>${refKopr}</b> KOP!`,
-                    `🔥 You'll earn <b>${percent}%</b> commissions.`
-                ].join('\n'), miniAppButton('Check Now')).catch(() => {});
+                const sameDevice = !!(user.device_id && referrer.device_id && user.device_id === referrer.device_id);
+                if (sameDevice) {
+                    console.warn('[verify-account] self-referral blocked by device:', {
+                        referrer: referrer.id,
+                        referred: user.id,
+                        device_id: user.device_id
+                    });
+                } else {
+                    const refGram = APP_CONFIG.REFERRAL_REWARD_GRAM || 0.02;
+                    const refKopr = APP_CONFIG.REFERRAL_REWARD_KOPR || 250;
+                    const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
+                    await updateUser(referrer.id, {
+                        verified_referrals: (referrer.verified_referrals || 0) + 1,
+                        referral_gram_earnings: (referrer.referral_gram_earnings || 0) + refGram,
+                        referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr
+                    });
+                    await incrementGram(referrer.id, refGram);
+                    await incrementKopra(referrer.id, refKopr);
+                    const verifiedName = user.first_name || user.username || 'Friend';
+                    sendTelegramMessage(referrer.id, [
+                        '✅ <b>Referral Verified!</b>',
+                        '',
+                        `✅ Your friend (<b>${verifiedName}</b>) is now verified!`,
+                        `💰 You have received <b>${refGram}</b> GRAM + <b>${refKopr}</b> KOP!`,
+                        `🔥 You'll earn <b>${percent}%</b> commissions.`
+                    ].join('\n'), miniAppButton('Check Now')).catch(() => {});
+                }
             }
         }
 
@@ -1417,6 +1433,7 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
 
             const foundTx = (data.result || []).find(tx => {
                 const txTime = tx.utime;
+                if (txTime < thirtyMinAgo) return false;
                 const txAmount = parseFloat(tx.in_msg?.value) / 1e9 || 0;
                 const txMemo = tx.in_msg?.message || '';
 
