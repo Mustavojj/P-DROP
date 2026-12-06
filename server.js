@@ -103,6 +103,7 @@ const APP_CONFIG = {
     MINI_APP_URL: 'https://t.me/KOP333BOT/app',
     NEW_TASK_CHAT: '@Kopr_chat',
     REWARD_AD_DAILY_LIMIT: 20,
+    MIN_TASKS_FOR_VERIFY, 
     OFFICIAL_LINKS: [
         { id: 'official_channel', icon: 'fa-bullhorn', url: 'https://t.me/Kopr_news', titles: { en: 'Official Channel', ar: 'القناة الرسمية', ru: 'Официальный канал', fa: 'کانال رسمی' } },
         { id: 'payouts_channel', icon: 'fa-sack-dollar', url: 'https://t.me/Kopr_payo', titles: { en: 'Payouts Channel', ar: 'قناة المدفوعات', ru: 'Канал выплат', fa: 'کانال پرداخت‌ها' } },
@@ -1157,6 +1158,13 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
         if (!user) return res.status(404).json({ error: 'User not found' });
         if (user.verified) {
             return res.status(400).json({ error: 'Account already verified' });
+        }
+
+        const minTasks = APP_CONFIG.MIN_TASKS_FOR_VERIFY || 5;
+        if (Number(user.total_tasks_completed || 0) < minTasks) {
+            return res.status(400).json({ 
+                error: `Complete at least ${minTasks} tasks first (${user.total_tasks_completed || 0}/${minTasks})`
+            });
         }
 
         for (const task of APP_CONFIG.SPECIAL_TASKS) {
