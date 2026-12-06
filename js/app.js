@@ -168,7 +168,10 @@ const translations = {
         notif_verify_sent: "Verifying your account...",
         notif_promo_claimed_title: "Promo Claimed",
         complete_min_tasks: "Complete {count} Tasks",
-        verify_ready: "All requirements met. Click Verify Account to proceed."
+        verify_ready: "All requirements met. Click Verify Account to proceed.",
+        ban_title: "Account Banned",
+        ban_message_detail: "Your account has been banned for violating our terms of service. If you believe this is a mistake, please contact support.",
+        contact_support: "Contact Support"
     },
     ar: {
         start: "بدء",
@@ -329,7 +332,10 @@ const translations = {
         notif_verify_sent: "جارٍ توثيق حسابك...",
         notif_promo_claimed_title: "تم الاستلام",
         complete_min_tasks: "أكمل {count} مهام",
-        verify_ready: "تم استيفاء جميع الشروط. اضغط تحقق من الحساب للمتابعة."
+        verify_ready: "تم استيفاء جميع الشروط. اضغط تحقق من الحساب للمتابعة.",
+        ban_title: "تم حظر الحساب",
+        ban_message_detail: "تم حظر حسابك بسبب انتهاك شروط الخدمة. إذا كنت تعتقد أن هذا خطأ، يرجى التواصل مع الدعم.",
+        contact_support: "تواصل مع الدعم"
     },
     ru: {
         start: "Начать",
@@ -490,7 +496,10 @@ const translations = {
         notif_verify_sent: "Проверяем ваш аккаунт...",
         notif_promo_claimed_title: "Промокод активирован",
         complete_min_tasks: "Выполните {count} заданий",
-        verify_ready: "Все условия выполнены. Нажмите Подтвердить аккаунт."
+        verify_ready: "Все условия выполнены. Нажмите Подтвердить аккаунт.",
+        ban_title: "Аккаунт заблокирован",
+        ban_message_detail: "Ваш аккаунт заблокирован за нарушение условий. Если вы считаете это ошибкой, свяжитесь с поддержкой.",
+        contact_support: "Связаться с поддержкой"
     },
     fa: {
         start: "شروع",
@@ -651,7 +660,10 @@ const translations = {
         notif_verify_sent: "در حال تأیید حساب شما...",
         notif_promo_claimed_title: "دریافت شد",
         complete_min_tasks: "{count} وظیفه را کامل کنید",
-        verify_ready: "همه شرایط برآورده شد. برای ادامه روی تأیید حساب کلیک کنید."
+        verify_ready: "همه شرایط برآورده شد. برای ادامه روی تأیید حساب کلیک کنید.",
+        ban_title: "حساب مسدود شده است",
+        ban_message_detail: "حساب شما به دلیل نقض شرایط خدمات مسدود شده است. اگر فکر می‌کنید اشتباهی رخ داده، با پشتیبانی تماس بگیرید.",
+        contact_support: "تماس با پشتیبانی"
     }
 };
 
@@ -1040,17 +1052,18 @@ class App {
         } catch (e) { return false; }
     }
     showBanModal() {
-        const modal = document.getElementById('ban-modal');
-        if (modal) {
-            modal.style.display = 'flex';
-            modal.style.position = 'fixed';
-            modal.style.inset = '0';
-            modal.style.zIndex = '99999';
+        const banPage = document.getElementById('ban-page');
+        if (banPage) {
+            banPage.style.display = 'flex';
         }
         const main = document.getElementById('main-content');
         if (main) main.innerHTML = '';
         const nav = document.getElementById('bottom-nav');
         if (nav) nav.style.display = 'none';
+        const header = document.querySelector('.app-header');
+        if (header) header.style.display = 'none';
+        const app = document.getElementById('app');
+        if (app) app.style.paddingBottom = '0';
     }
     showNotRegisteredPage() {
         const main = document.getElementById('main-content');
