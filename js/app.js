@@ -1361,9 +1361,9 @@ class App {
         if (!window.LiteBitsAds) return;
         try {
             this._liteAds = new window.LiteBitsAds({
-                apiKey: 'lba_9643',
+                apiKey: 'lba_89458e198024e98e251871f95af9ebf3',
                 placementId: '0d3cc331-55ad-4a66-985b-9343d45f0cf1',
-                baseUrl: 'https://ads.litebits.io'
+                baseUrl: 'https://ads.litebits.io',
             });
             this._liteAds.on('rewarded', (r) => { console.log('LiteBits rewarded:', r); });
             this._liteAds.on('nofill', () => { console.log('LiteBits: no ad available'); });
