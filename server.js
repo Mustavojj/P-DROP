@@ -1097,7 +1097,6 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         }]);
 
         if (task.category !== 'verify') {
-            await supabase.from('tasks').update({ total_completed: (task.total_completed || 0) + 1 }).eq('id', taskId);
             invalidateTasksCache(task.category);
         }
 
