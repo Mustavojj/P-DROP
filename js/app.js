@@ -171,7 +171,10 @@ const translations = {
         verify_ready: "All requirements met. Click Verify Account to proceed.",
         ban_title: "Account Banned",
         ban_message_detail: "Your account has been banned for violating our terms of service. If you believe this is a mistake, please contact support.",
-        contact_support: "Contact Support"
+        contact_support: "Contact Support",
+        ad_loading: "Loading ad...",
+        ad_not_completed: "Ad not completed",
+        ad_error: "Failed to load ad"
     },
     ar: {
         start: "بدء",
@@ -335,7 +338,10 @@ const translations = {
         verify_ready: "تم استيفاء جميع الشروط. اضغط تحقق من الحساب للمتابعة.",
         ban_title: "تم حظر الحساب",
         ban_message_detail: "تم حظر حسابك بسبب انتهاك شروط الخدمة. إذا كنت تعتقد أن هذا خطأ، يرجى التواصل مع الدعم.",
-        contact_support: "تواصل مع الدعم"
+        contact_support: "تواصل مع الدعم",
+        ad_loading: "جارٍ تحميل الإعلان...",
+        ad_not_completed: "لم يتم إكمال الإعلان",
+        ad_error: "فشل تحميل الإعلان"
     },
     ru: {
         start: "Начать",
@@ -499,7 +505,10 @@ const translations = {
         verify_ready: "Все условия выполнены. Нажмите Подтвердить аккаунт.",
         ban_title: "Аккаунт заблокирован",
         ban_message_detail: "Ваш аккаунт заблокирован за нарушение условий. Если вы считаете это ошибкой, свяжитесь с поддержкой.",
-        contact_support: "Связаться с поддержкой"
+        contact_support: "Связаться с поддержкой",
+        ad_loading: "Загрузка рекламы...",
+        ad_not_completed: "Реклама не досмотрена",
+        ad_error: "Не удалось загрузить рекламу"
     },
     fa: {
         start: "شروع",
@@ -663,7 +672,10 @@ const translations = {
         verify_ready: "همه شرایط برآورده شد. برای ادامه روی تأیید حساب کلیک کنید.",
         ban_title: "حساب مسدود شده است",
         ban_message_detail: "حساب شما به دلیل نقض شرایط خدمات مسدود شده است. اگر فکر می‌کنید اشتباهی رخ داده، با پشتیبانی تماس بگیرید.",
-        contact_support: "تماس با پشتیبانی"
+        contact_support: "تماس با پشتیبانی",
+        ad_loading: "در حال بارگذاری تبلیغ...",
+        ad_not_completed: "تبلیغ کامل نشد",
+        ad_error: "بارگذاری تبلیغ ناموفق بود"
     }
 };
 
@@ -723,6 +735,7 @@ class App {
         this.claimedQuests = [];
         this.openedVerifyTasks = new Set();
         this._taskLoadingTimers = new Map();
+        this._liteAds = null;
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -1344,6 +1357,33 @@ class App {
         }, 5000);
         this._taskLoadingTimers.set(key, timer);
     }
+    initLiteAds() {
+        if (!window.LiteBitsAds) return;
+        try {
+            this._liteAds = new window.LiteBitsAds({
+                apiKey: 'lba_9643',
+                placementId: '0d3cc331-55ad-4a66-985b-9343d45f0cf1',
+                baseUrl: 'https://ads.litebits.io'
+            });
+            this._liteAds.on('rewarded', (r) => { console.log('LiteBits rewarded:', r); });
+            this._liteAds.on('nofill', () => { console.log('LiteBits: no ad available'); });
+        } catch (e) {
+            console.error('LiteBits init failed:', e);
+        }
+    }
+    async showLiteAd() {
+        if (!this._liteAds) return true;
+        try {
+            const result = await this._liteAds.show();
+            if (result && (result.status === 'rewarded' || result.rewarded || result.success)) return true;
+            if (result && (result.status === 'nofill' || result.status === 'error' || result.status === 'timeout')) return true;
+            return false;
+        } catch (e) {
+            const msg = String(e?.message || '').toLowerCase();
+            if (msg.includes('closed') || msg.includes('skipped')) return false;
+            return true;
+        }
+    }
     async claimWelcome() {
         const btn = document.getElementById('claim-welcome-btn');
         if (btn) btn.disabled = true;
@@ -1364,6 +1404,12 @@ class App {
     }
     async claimQuest(questId, btn) {
         if (btn) this.setBtnLoading(btn, this.t('claiming'));
+        const adOk = await this.showLiteAd();
+        if (!adOk) {
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
+            return;
+        }
         try {
             const result = await this.fetchFromServer('/api/claim-quest', { questId });
             if (result.success && result.user) {
@@ -1619,6 +1665,12 @@ class App {
         if (!input || !input.value.trim()) return;
         const btn = btnEl || document.getElementById('promo-submit');
         if (btn) this.setBtnLoading(btn, this.t('claiming'));
+        const adOk = await this.showLiteAd();
+        if (!adOk) {
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
+            return;
+        }
         try {
             const result = await this.fetchFromServer('/api/claim-promo-code', { code: input.value.trim() });
             if (result.success) {
@@ -2138,6 +2190,12 @@ class App {
         this.vibrate('success');
         const btn = btnEl || document.getElementById('claim-mining-btn');
         if (btn) this.setBtnLoading(btn, this.t('claiming_tokens'));
+        const adOk = await this.showLiteAd();
+        if (!adOk) {
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
+            return false;
+        }
         try {
             const result = await this.fetchFromServer('/api/claim-mining', {});
             if (result.error) {
@@ -2443,6 +2501,7 @@ class App {
                 this.tg = window.Telegram.WebApp;
                 this.tg.ready();
                 this.tg.expand();
+                this.initLiteAds();
                 this.tgUser = this.tg.initDataUnsafe?.user || null;
                 const startParam = this.tg.initDataUnsafe?.start_param || '';
                 if (startParam) {
