@@ -103,7 +103,7 @@ const APP_CONFIG = {
     MINI_APP_URL: 'https://t.me/KOP333BOT/app',
     NEW_TASK_CHAT: '@Kopr_chat',
     REWARD_AD_DAILY_LIMIT: 20,
-    MIN_TASKS_FOR_VERIFY, 
+    MIN_TASKS_FOR_VERIFY: 5, 
     OFFICIAL_LINKS: [
         { id: 'official_channel', icon: 'fa-bullhorn', url: 'https://t.me/Kopr_news', titles: { en: 'Official Channel', ar: 'القناة الرسمية', ru: 'Официальный канал', fa: 'کانال رسمی' } },
         { id: 'payouts_channel', icon: 'fa-sack-dollar', url: 'https://t.me/Kopr_payo', titles: { en: 'Payouts Channel', ar: 'قناة المدفوعات', ru: 'Канал выплат', fa: 'کانال پرداخت‌ها' } },
