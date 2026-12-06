@@ -952,7 +952,7 @@ class App {
             });
             const result = await response.json();
             if (result.success && result.token) {
-                localStorage.setItem('pirates_tg_id', String(this.tgUser.id));
+                localStorage.setItem('kop_tg_id', String(this.tgUser.id));
                 this.jwtToken = result.token;
                 this.isAuthenticated = true;
                 this.loadUserData(result.user);
