@@ -2450,12 +2450,7 @@ class App {
             await this.getConfig();
             await this.loadPrices();
             if (this.tgUser) {
-                const storedTgId = localStorage.getItem('pirates_tg_id');
-                if (storedTgId && this.tgUser && String(storedTgId) !== String(this.tgUser.id)) {
-                    this.showBanModal();
-                    this.revealApp();
-                    return;
-                }
+                
                 const ok = await this.authenticate();
                 if (ok) {
                     try {
