@@ -1361,7 +1361,7 @@ class App {
         if (!window.LiteBitsAds) return;
         try {
             this._liteAds = new window.LiteBitsAds({
-                apiKey: 'lba_89458e198024e98e251871f95af9ebf3',
+                apiKey: 'lba_e07459313f8a8b1fb77486e78b698ee7',
                 placementId: '0d3cc331-55ad-4a66-985b-9343d45f0cf1',
                 baseUrl: 'https://ads.litebits.io',
             });
