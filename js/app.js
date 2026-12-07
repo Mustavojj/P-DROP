@@ -1364,7 +1364,6 @@ class App {
                 apiKey: 'lba_e07459313f8a8b1fb77486e78b698ee7',
                 placementId: '0d3cc331-55ad-4a66-985b-9343d45f0cf1',
                 baseUrl: 'https://ads.litebits.io',
-                sandbox: true
             });
             this._liteAds.on('rewarded', (r) => { console.log('LiteBits rewarded:', r); });
             this._liteAds.on('nofill', () => { console.log('LiteBits: no ad available'); });
