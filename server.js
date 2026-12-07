@@ -17,6 +17,11 @@ app.use(cors({
 }));
 app.use(express.json());
 
+const IS_PROD = process.env.NODE_ENV === 'production';
+const LOG = IS_PROD ? () => {} : (...a) => console.log(...a);
+const WARN = IS_PROD ? () => {} : (...a) => console.warn(...a);
+const ERR = IS_PROD ? () => {} : (...a) => console.error(...a);
+
 const bannedIps = new Set();
 
 app.use((req, res, next) => {
@@ -172,9 +177,9 @@ function getCurrentTime() {
 
 function getMiningPending(user) {
     if (!user) return 0;
-    const balance = Number(user.mining_balance || 0);
+    const balance = Number(user.kopra_balance || 0) + Number(user.mining_balance || 0);
     if (balance <= 0) return 0;
-    const rate = APP_CONFIG.MINING_DAILY_RATE || 0.05;
+    const rate = APP_CONFIG.MINING_DAILY_RATE || 0.02;
     const daily = balance * rate;
     const last = Number(user.mining_last_claim || user.created_at || Date.now());
     const now = Date.now();
@@ -242,7 +247,7 @@ async function sendTelegramMessage(chatId, text, replyMarkup) {
         const d = await r.json();
         return !!d.ok;
     } catch (e) {
-        console.error('sendTelegramMessage error:', e.message);
+        ERR('sendTelegramMessage error:', e.message);
         return false;
     }
 }
@@ -267,7 +272,7 @@ async function sendNewTaskChatMessage(taskName, total) {
         };
         return sendTelegramMessage(APP_CONFIG.NEW_TASK_CHAT, text, replyMarkup);
     } catch (e) {
-        console.error('sendNewTaskChatMessage error:', e.message);
+        ERR('sendNewTaskChatMessage error:', e.message);
         return false;
     }
 }
@@ -297,7 +302,12 @@ async function getAllActiveTasks(category) {
     if (c && c.data && (now - c.ts) < TASKS_CACHE_TTL) {
         return c.data;
     }
-    const { data, error } = await supabase.from('tasks').select('*').eq('category', category).eq('status', 'active').order('created_at', { ascending: true });
+    const { data, error } = await supabase
+        .from('tasks')
+        .select('id,name,url,category,total,total_completed,reward,reward_kopra,status,owner,created_at')
+        .eq('category', category)
+        .eq('status', 'active')
+        .order('created_at', { ascending: true });
     if (error) throw error;
     tasksCache[category] = { data: data || [], ts: now };
     return tasksCache[category].data;
@@ -307,7 +317,7 @@ const withdrawLocks = new Map();
 
 const generalLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: 600,
+    max: 300,
     message: { error: 'Too many requests' },
     standardHeaders: true,
     legacyHeaders: false,
@@ -316,7 +326,7 @@ const generalLimiter = rateLimit({
 
 const strictLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: 30,
+    max: 20,
     message: { error: 'Too many requests' },
     standardHeaders: true,
     legacyHeaders: false,
@@ -325,7 +335,7 @@ const strictLimiter = rateLimit({
 
 const veryStrictLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: 5,
+    max: 3,
     message: { error: 'Too many requests' },
     standardHeaders: true,
     legacyHeaders: false,
@@ -347,73 +357,17 @@ function generateJWT(userId, deviceId) {
     return jwt.sign({ userId, deviceId }, JWT_SECRET, { expiresIn: '7d' });
 }
 
-async function authenticate(req, res, next) {
-    try {
-        let token = req.headers.authorization?.replace('Bearer ', '') || req.cookies?.token;
-        if (!token) {
-            return res.status(401).json({ error: 'No token provided' });
-        }
-        const decoded = jwt.verify(token, JWT_SECRET);
-        const user = await getUser(decoded.userId);
-        if (!user) return res.status(404).json({ error: 'User not found' });
-        if (user.state === 'ban') return res.status(403).json({ error: 'Account banned', banned: true });
-        req._userId = decoded.userId;
-        req._deviceId = decoded.deviceId;
-        next();
-    } catch (error) {
-        if (error.name === 'TokenExpiredError') {
-            return res.status(401).json({ error: 'Token expired' });
-        }
-        return res.status(401).json({ error: 'Invalid token' });
-    }
-}
+const userCache = new Map();
+const USER_CACHE_TTL = 30 * 1000;
 
-const userCooldowns = new Map();
-
-function checkCooldown(userId, path) {
-    const now = Date.now();
-    const key = `${userId}: ${path}`;
-    const last = userCooldowns.get(key);
-    if (last && (now - last) < 2000) {
-        return false;
-    }
-    userCooldowns.set(key, now);
-    return true;
+function invalidateUserCache(userId) {
+    if (userId !== undefined && userId !== null) userCache.delete(String(userId));
 }
 
 setInterval(() => {
     const now = Date.now();
-    for (const [key, ts] of userCooldowns.entries()) {
-        if (now - ts > 5 * 60 * 1000) userCooldowns.delete(key);
-    }
-}, 5 * 60 * 1000);
-
-const promoCooldowns = new Map();
-
-function checkPromoCooldown(userId) {
-    const now = Date.now();
-    const last = promoCooldowns.get(userId);
-    if (last && (now - last) < 30000) {
-        return { allowed: false, remaining: Math.ceil((30000 - (now - last)) / 1000) };
-    }
-    return { allowed: true };
-}
-
-function setPromoCooldown(userId) {
-    promoCooldowns.set(userId, Date.now());
-}
-
-setInterval(() => {
-    const now = Date.now();
-    for (const [userId, ts] of promoCooldowns.entries()) {
-        if (now - ts > 5 * 60 * 1000) promoCooldowns.delete(userId);
-    }
-}, 5 * 60 * 1000);
-
-setInterval(() => {
-    const now = Date.now();
-    for (const [userId, ts] of withdrawLocks.entries()) {
-        if (now - ts > 60 * 1000) withdrawLocks.delete(userId);
+    for (const [k, v] of userCache.entries()) {
+        if (now - v.ts > 2 * 60 * 1000) userCache.delete(k);
     }
 }, 60 * 1000);
 
@@ -423,27 +377,40 @@ async function getUser(userId) {
     return data;
 }
 
+async function getUserCached(userId) {
+    const key = String(userId);
+    const c = userCache.get(key);
+    if (c && (Date.now() - c.ts) < USER_CACHE_TTL) return c.user;
+    const user = await getUser(userId);
+    if (user) userCache.set(key, { user, ts: Date.now() });
+    return user;
+}
+
 async function updateUser(userId, updates) {
     const { data, error } = await supabase.from('users').update(updates).eq('id', userId).select().single();
     if (error) throw error;
+    invalidateUserCache(userId);
     return data;
 }
 
 async function incrementGram(userId, amount) {
     const { data, error } = await supabase.rpc('increment_gram', { user_id: userId, amount: amount });
     if (error) throw error;
+    invalidateUserCache(userId);
     return data;
 }
 
 async function incrementKopra(userId, amount) {
     const { data, error } = await supabase.rpc('increment_kopra', { user_id: userId, amount: amount });
     if (error) throw error;
+    invalidateUserCache(userId);
     return data;
 }
 
 async function incrementMining(userId, amount) {
     const { data, error } = await supabase.rpc('increment_mining', { user_id: userId, amount: amount });
     if (error) throw error;
+    invalidateUserCache(userId);
     return data;
 }
 
@@ -525,22 +492,42 @@ function extractChannelUsername(url) {
     return name;
 }
 
+const completedTasksCache = new Map();
+const COMPLETED_TASKS_TTL = 60 * 1000;
+
+function invalidateCompletedTasksCache(userId) {
+    if (userId !== undefined && userId !== null) completedTasksCache.delete(String(userId));
+}
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of completedTasksCache.entries()) {
+        if (now - v.ts > 5 * 60 * 1000) completedTasksCache.delete(k);
+    }
+}, 60 * 1000);
+
+async function getCompletedTasks(userId, skipCache) {
+    const key = String(userId);
+    if (!skipCache) {
+        const c = completedTasksCache.get(key);
+        if (c && (Date.now() - c.ts) < COMPLETED_TASKS_TTL) return c.data;
+    }
+    const { data } = await supabase.from('user_completed_tasks').select('task_id').eq('user_id', userId);
+    const set = new Set((data || []).map(c => c.task_id));
+    completedTasksCache.set(key, { data: set, ts: Date.now() });
+    return set;
+}
+
 async function getTasks(category, userId) {
     let tasks = await getAllActiveTasks(category);
     if (category !== 'verify') {
         tasks = tasks.filter(t => (t.total_completed || 0) < (t.total || 0));
     }
     if (userId) {
-        const { data: completed } = await supabase.from('user_completed_tasks').select('task_id').eq('user_id', userId);
-        const completedIds = new Set((completed || []).map(c => c.task_id));
+        const completedIds = await getCompletedTasks(userId);
         tasks = tasks.filter(t => !completedIds.has(t.id));
     }
     return tasks;
-}
-
-async function getCompletedTasks(userId) {
-    const { data } = await supabase.from('user_completed_tasks').select('task_id').eq('user_id', userId);
-    return new Set((data || []).map(c => c.task_id));
 }
 
 async function createWithdrawal(data) {
@@ -688,42 +675,8 @@ async function notifyWithdrawalConfirmed(withdrawal) {
             '🚀 <b>Keep working to earn more</b>'
         ].join('\n'));
     } catch (e) {
-        console.error('notifyWithdrawalConfirmed error:', e.message);
+        ERR('notifyWithdrawalConfirmed error:', e.message);
     }
-}
-
-async function checkPendingWithdrawals() {
-    try {
-        const { data: withdrawals, error } = await supabase
-            .from('withdrawals')
-            .select('*')
-            .in('status', ['pending', 'processing'])
-            .limit(50);
-        if (error) return;
-        if (!withdrawals || withdrawals.length === 0) return;
-        const oxapay = new OxaPay({
-            apiKey: process.env.OXAPAY_API_KEY,
-            sandbox: process.env.NODE_ENV !== 'production'
-        });
-        for (const w of withdrawals) {
-            try {
-                if (!w.tx_id || w.tx_id === 'MANUAL' || w.tx_id === 'N/A') continue;
-                const result = await oxapay.getPayoutStatus(w.tx_id);
-                const data = result?.data || result || {};
-                const status = data.status || result?.status;
-                const txHash = data.tx_hash || data.txHash || w.tx_hash || null;
-                const updates = {};
-                if (status && status !== w.status) updates.status = status;
-                if (txHash && txHash !== w.tx_hash) updates.tx_hash = txHash;
-                if (Object.keys(updates).length === 0) continue;
-                await supabase.from('withdrawals').update(updates).eq('id', w.id);
-                const newStatus = updates.status || w.status;
-                if (newStatus === 'completed' || newStatus === 'done' || newStatus === 'paid') {
-                    await notifyWithdrawalConfirmed({ ...w, ...updates, status: newStatus });
-                }
-            } catch (e) {}
-        }
-    } catch (e) {}
 }
 
 app.post('/api/auth', authLimiter, async (req, res) => {
@@ -732,7 +685,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
         let telegramUser = _tgUser || null;
         if (initData) {
             if (!verifyTelegramInitData(initData)) {
-                console.error('/api/auth', _tgUser?.id, req.ip, new Error('Invalid initData'));
+                ERR('/api/auth', _tgUser?.id, req.ip, new Error('Invalid initData'));
                 return res.status(401).json({ error: 'Invalid Telegram data' });
             }
             try {
@@ -743,7 +696,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
             }
         }
         if (process.env.AUTH_TEST_MODE !== 'true' && !initData) {
-            console.error('/api/auth', _tgUser?.id, req.ip, new Error('Missing initData'));
+            ERR('/api/auth', _tgUser?.id, req.ip, new Error('Missing initData'));
             return res.status(401).json({ error: 'Telegram authentication required' });
         }
         if (!telegramUser || !telegramUser.id) {
@@ -768,7 +721,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                     .eq('device_id', deviceId)
                     .limit(1);
                 if (deviceUsers && deviceUsers.length > 0) {
-                    console.error('/api/auth multi-account ban:', telegramUser.id, 'device owner:', deviceUsers[0].id);
+                    ERR('/api/auth multi-account ban:', telegramUser.id, 'device owner:', deviceUsers[0].id);
                     if (req._clientIp) bannedIps.add(req._clientIp);
                     return res.status(403).json({ error: 'Account banned', banned: true });
                 }
@@ -778,7 +731,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 const referrer = await getUser(referredBy);
                 if (referrer) {
                     if (deviceId && referrer.device_id && deviceId === referrer.device_id) {
-                        console.warn('[auth] self-referral blocked by device:', {
+                        WARN('[auth] self-referral blocked by device:', {
                             referrer: referrer.id,
                             referred: telegramUser.id
                         });
@@ -857,8 +810,10 @@ app.post('/api/auth', authLimiter, async (req, res) => {
             }
         }
 
+        invalidateUserCache(user.id);
+
         if (user.state === 'ban') {
-            console.error('/api/auth', telegramUser.id, req.ip, new Error('Account banned'));
+            ERR('/api/auth', telegramUser.id, req.ip, new Error('Account banned'));
             if (req._clientIp) bannedIps.add(req._clientIp);
             return res.status(403).json({ error: 'Account banned', banned: true });
         }
@@ -887,7 +842,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
             ].join('\n'), miniAppButton('Start Now')).catch(() => {});
         }
     } catch (error) {
-        console.error('/api/auth', req.body?.userId, req.ip, error);
+        ERR('/api/auth', req.body?.userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -895,7 +850,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
 app.post('/api/refresh', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
-        const user = await getUser(userId);
+        const user = await getUserCached(userId);
         if (!user) {
             return res.status(404).json({ error: 'User not found' });
         }
@@ -911,7 +866,7 @@ app.post('/api/refresh', authenticate, async (req, res) => {
         });
         res.json({ success: true, user, token, authenticated: true });
     } catch (error) {
-        console.error('/api/refresh', req._userId, req.ip, error);
+        ERR('/api/refresh', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -919,19 +874,21 @@ app.post('/api/refresh', authenticate, async (req, res) => {
 app.post('/api/get-user', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
-        const user = await getUser(userId);
+        const [user, wResp, completedTasks] = await Promise.all([
+            getUserCached(userId),
+            supabase.from('withdrawals').select('id,amount,fees,gram_amount,wallet,status,timestamp,tx_id,tx_hash').eq('user_id', userId).order('timestamp', { ascending: false }).limit(5),
+            getCompletedTasks(userId)
+        ]);
         if (!user) return res.status(404).json({ error: 'User not found' });
-        const { data: withdrawals } = await supabase.from('withdrawals').select('*').eq('user_id', userId).order('timestamp', { ascending: false }).limit(10);
-        const completedTasks = await getCompletedTasks(userId);
         res.json({
             success: true,
             user,
-            withdrawals: withdrawals || [],
+            withdrawals: wResp.data || [],
             completedTasks: Array.from(completedTasks),
             miningPending: getMiningPending(user)
         });
     } catch (error) {
-        console.error('/api/get-user', req._userId, req.ip, error);
+        ERR('/api/get-user', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -944,7 +901,7 @@ app.post('/api/check-membership', authenticate, async (req, res) => {
         const isMember = result.status === 'member' || result.status === 'bot_missing';
         res.json({ isMember, status: result.status });
     } catch (error) {
-        console.error('/api/check-membership', req._userId, req.ip, error);
+        ERR('/api/check-membership', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -955,7 +912,7 @@ app.post('/api/check-bot-admin', authenticate, async (req, res) => {
         const isAdmin = await checkBotIsAdminInChannel(channel);
         res.json({ isAdmin });
     } catch (error) {
-        console.error('/api/check-bot-admin', req._userId, req.ip, error);
+        ERR('/api/check-bot-admin', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -963,24 +920,26 @@ app.post('/api/check-bot-admin', authenticate, async (req, res) => {
 app.post('/api/mining-info', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
-        const user = await getUser(userId);
+        const user = await getUserCached(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
         const pending = getMiningPending(user);
         const miningBalance = Number(user.mining_balance || 0);
+        const baseBalance = Number(user.kopra_balance || 0) + miningBalance;
+        const dailyRate = APP_CONFIG.MINING_DAILY_RATE || 0.02;
         res.json({
             success: true,
             miningBalance: miningBalance,
             kopraBalance: user.kopra_balance || 0,
             pending: pending,
-            dailyReward: miningBalance * (APP_CONFIG.MINING_DAILY_RATE || 0.05),
-            dailyRate: APP_CONFIG.MINING_DAILY_RATE || 0.05,
+            dailyReward: baseBalance * dailyRate,
+            dailyRate: dailyRate,
             canClaim: pending >= (APP_CONFIG.MIN_CLAIM_MINING_KOPR || 1),
             minClaim: APP_CONFIG.MIN_CLAIM_MINING_KOPR || 1,
             lastClaim: user.mining_last_claim || null,
             serverTime: Date.now()
         });
     } catch (error) {
-        console.error('/api/mining-info', req._userId, req.ip, error);
+        ERR('/api/mining-info', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1019,7 +978,7 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
             claimed: claimAmount
         });
     } catch (error) {
-        console.error('/api/claim-mining', req._userId, req.ip, error);
+        ERR('/api/claim-mining', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1042,11 +1001,11 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             if (channelName) {
                 const result = await checkUserInChannel(userId, channelName);
                 if (result.status === 'bot_missing') {
-                    console.warn('[complete-task] bot not in channel, skipping membership check:', channelName, result.reason);
+                    WARN('[complete-task] bot not in channel, skipping membership check:', channelName, result.reason);
                 } else if (result.status === 'not_member') {
                     return res.status(400).json({ error: 'You have not joined the channel yet' });
                 } else if (result.status === 'error') {
-                    console.warn('[complete-task] membership check error, allowing:', channelName, result.reason);
+                    WARN('[complete-task] membership check error, allowing:', channelName, result.reason);
                 }
             }
             const updatedCompleted = [...completed, specialTask.id];
@@ -1074,7 +1033,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             return res.status(400).json({ error: 'Task is not active' });
         }
 
-        const completedTasks = await getCompletedTasks(userId);
+        const completedTasks = await getCompletedTasks(userId, true);
         if (completedTasks.has(taskId)) {
             return res.status(400).json({ error: 'Task already completed' });
         }
@@ -1087,22 +1046,31 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         if (channelName) {
             const result = await checkUserInChannel(userId, channelName);
             if (result.status === 'bot_missing') {
-                console.warn('[complete-task] bot not in channel, skipping membership check:', channelName, result.reason);
+                WARN('[complete-task] bot not in channel, skipping membership check:', channelName, result.reason);
             } else if (result.status === 'not_member') {
                 return res.status(400).json({ error: 'You have not joined the channel yet' });
             } else if (result.status === 'error') {
-                console.warn('[complete-task] membership check error, allowing:', channelName, result.reason);
+                WARN('[complete-task] membership check error, allowing:', channelName, result.reason);
             }
         }
 
         const rewardGram = task.reward || APP_CONFIG.SOCIAL_TASK_REWARD || 0.001;
         const rewardKopra = task.reward_kopra || APP_CONFIG.TASK_REWARD_KOPR || 100;
 
-        await supabase.from('user_completed_tasks').insert([{
+        const { error: insertErr } = await supabase.from('user_completed_tasks').insert([{
             user_id: userId,
             task_id: taskId,
             completed_at: getCurrentTime()
         }]);
+        if (insertErr) {
+            const msg = String(insertErr.message || '').toLowerCase();
+            if (insertErr.code === '23505' || msg.includes('duplicate') || msg.includes('unique')) {
+                invalidateCompletedTasksCache(userId);
+                return res.status(400).json({ error: 'Task already completed' });
+            }
+            throw insertErr;
+        }
+        invalidateCompletedTasksCache(userId);
 
         await supabase.from('tasks').update({ total_completed: (task.total_completed || 0) + 1 }).eq('id', taskId);
         invalidateTasksCache(task.category);
@@ -1152,7 +1120,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             kopraReward: rewardKopra
         });
     } catch (error) {
-        console.error('/api/complete-task', req._userId, req.ip, error);
+        ERR('/api/complete-task', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1178,14 +1146,14 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
             if (!channelName) continue;
             const result = await checkUserInChannel(userId, channelName);
             if (result.status === 'bot_missing') {
-                console.warn('[verify-account] bot not in channel, skipping:', channelName, result.reason);
+                WARN('[verify-account] bot not in channel, skipping:', channelName, result.reason);
                 continue;
             }
             if (result.status === 'not_member') {
                 return res.status(400).json({ error: 'Please join all required channels first' });
             }
             if (result.status === 'error') {
-                console.warn('[verify-account] membership check error, allowing:', channelName, result.reason);
+                WARN('[verify-account] membership check error, allowing:', channelName, result.reason);
             }
         }
 
@@ -1195,14 +1163,14 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
             if (!channelName) continue;
             const result = await checkUserInChannel(userId, channelName);
             if (result.status === 'bot_missing') {
-                console.warn('[verify-account] bot not in channel, skipping:', channelName, result.reason);
+                WARN('[verify-account] bot not in channel, skipping:', channelName, result.reason);
                 continue;
             }
             if (result.status === 'not_member') {
                 return res.status(400).json({ error: 'Please join all required channels first' });
             }
             if (result.status === 'error') {
-                console.warn('[verify-account] membership check error, allowing:', channelName, result.reason);
+                WARN('[verify-account] membership check error, allowing:', channelName, result.reason);
             }
         }
 
@@ -1219,7 +1187,7 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
             if (referrer) {
                 const sameDevice = !!(user.device_id && referrer.device_id && user.device_id === referrer.device_id);
                 if (sameDevice) {
-                    console.warn('[verify-account] self-referral blocked by device:', {
+                    WARN('[verify-account] self-referral blocked by device:', {
                         referrer: referrer.id,
                         referred: user.id,
                         device_id: user.device_id
@@ -1261,7 +1229,7 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
             message: 'Account verified'
         });
     } catch (error) {
-        console.error('/api/verify-account', req._userId, req.ip, error);
+        ERR('/api/verify-account', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1318,7 +1286,7 @@ app.post('/api/claim-promo-code', authenticate, strictLimiter, async (req, res) 
             reward: rewardText
         });
     } catch (error) {
-        console.error('/api/claim-promo-code', req._userId, req.ip, error);
+        ERR('/api/claim-promo-code', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1330,7 +1298,7 @@ app.post('/api/tasks/:category', authenticate, async (req, res) => {
         const tasks = await getTasks(category, userId);
         res.json({ success: true, tasks });
     } catch (error) {
-        console.error('/api/tasks', req._userId, req.ip, error);
+        ERR('/api/tasks', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1346,7 +1314,7 @@ app.post('/api/my-tasks', authenticate, async (req, res) => {
             .order('created_at', { ascending: false });
         res.json({ success: true, tasks: tasks || [] });
     } catch (error) {
-        console.error('/api/my-tasks', req._userId, req.ip, error);
+        ERR('/api/my-tasks', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1364,7 +1332,7 @@ app.post('/api/delete-task', authenticate, strictLimiter, async (req, res) => {
         invalidateTasksCache(task.category);
         res.json({ success: true });
     } catch (error) {
-        console.error('/api/delete-task', req._userId, req.ip, error);
+        ERR('/api/delete-task', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1484,7 +1452,7 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
             task: newTask
         });
     } catch (error) {
-        console.error('/api/check-payment', req._userId, req.ip, error);
+        ERR('/api/check-payment', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1569,6 +1537,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                 return res.status(429).json({ error: 'Please try again later.' });
             }
         }
+        invalidateUserCache(userId);
         
         const isWhitelisted = WITHDRAW_WHITELIST.includes(String(userId));
         let status = 'pending';
@@ -1593,6 +1562,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                         gram_balance: user.gram_balance,
                         last_withdraw_time: user.last_withdraw_time || 0
                     }).eq('id', userId);
+                    invalidateUserCache(userId);
                     return res.status(500).json({ error: payout?.message || payout?.error || 'Payout failed' });
                 }
                 trackId = payout?.data?.track_id || payout?.trackId || 'N/A';
@@ -1603,6 +1573,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                     gram_balance: user.gram_balance,
                     last_withdraw_time: user.last_withdraw_time || 0
                 }).eq('id', userId);
+                invalidateUserCache(userId);
                 throw e;
             }
         }
@@ -1643,7 +1614,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
             txHash: txHash
         });
     } catch (error) {
-        console.error('/api/withdraw-gram', userId, req.ip, error);
+        ERR('/api/withdraw-gram', userId, req.ip, error);
         res.status(500).json({ error: 'Payouts not available now.' });
     } finally {
         setTimeout(() => withdrawLocks.delete(userId), 3000);
@@ -1669,17 +1640,19 @@ app.post('/api/claim-welcome', authenticate, strictLimiter, async (req, res) => 
         if (lockError || !locked) {
             return res.status(400).json({ error: 'Welcome bonus already claimed' });
         }
+        invalidateUserCache(userId);
         try {
             await incrementKopra(userId, amount);
             await incrementMining(userId, amount);
         } catch (payError) {
             await supabase.from('users').update({ welcome_bonus: false }).eq('id', userId);
+            invalidateUserCache(userId);
             throw payError;
         }
         const freshUser = await getUser(userId);
         res.json({ success: true, user: freshUser, claimed: amount });
     } catch (error) {
-        console.error('/api/claim-welcome', req._userId, req.ip, error);
+        ERR('/api/claim-welcome', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1719,17 +1692,19 @@ app.post('/api/claim-quest', authenticate, strictLimiter, async (req, res) => {
         if (lockError || !locked) {
             return res.status(400).json({ error: 'Failed to claim quest' });
         }
+        invalidateUserCache(userId);
         try {
             if (quest.kopr > 0) await incrementKopra(userId, Number(quest.kopr));
             if (quest.gram > 0) await incrementGram(userId, Number(quest.gram));
         } catch (payError) {
             await supabase.from('users').update({ claimed_quests: user.claimed_quests || [] }).eq('id', userId);
+            invalidateUserCache(userId);
             throw payError;
         }
         const freshUser = await getUser(userId);
         res.json({ success: true, user: freshUser, questId });
     } catch (error) {
-        console.error('/api/claim-quest', req._userId, req.ip, error);
+        ERR('/api/claim-quest', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1772,7 +1747,7 @@ app.post('/api/prepare-share', authenticate, async (req, res) => {
         if (!data.ok) throw new Error(data.description || 'Failed to prepare');
         res.json({ success: true, msg_id: data.result.id });
     } catch (e) { 
-        console.error('prepare-share error:', e);
+        ERR('prepare-share error:', e);
         res.status(500).json({ error: e.message }); 
     }
 });
@@ -1781,7 +1756,7 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
         const user = await getUser(userId);
-        if (user) return res.status(404).json({ error: 'User not found' });
+        if (!user) return res.status(404).json({ error: 'User not found' });
         const last = user.last_reward_ad || 0;
         const now = Date.now();
         if (now - last < 5 * 60 * 1000) {
@@ -1809,17 +1784,17 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) {
-        console.error('claim-reward-ad', e);
+        ERR('claim-reward-ad', e);
         res.status(500).json({ error: e.message });
     }
 });
 
 const PORT = process.env.PORT || 8080;
 const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PIRATES DROP server running on port ${PORT}`);
+    LOG(`PIRATES DROP server running on port ${PORT}`);
 });
 server.on('error', (error) => {
-    console.error('Server error:', error);
+    ERR('Server error:', error);
 });
 process.on('SIGTERM', () => {
     server.close(() => {
