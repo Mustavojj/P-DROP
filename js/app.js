@@ -1364,6 +1364,7 @@ class App {
                 apiKey: 'lba_e07459313f8a8b1fb77486e78b698ee7',
                 placementId: '0d3cc331-55ad-4a66-985b-9343d45f0cf1',
                 baseUrl: 'https://ads.litebits.io',
+                sendbox: true
             });
             this._liteAds.on('rewarded', (r) => { console.log('LiteBits rewarded:', r); });
             this._liteAds.on('nofill', () => { console.log('LiteBits: no ad available'); });
@@ -1373,34 +1374,17 @@ class App {
     }
 
     async showLiteAd() {
-    if (!this._liteAds) return true;
-    try {
-        const result = await this._liteAds.show();
-        console.log('[LiteAds] full result:', JSON.stringify(result));
-        if (result && result.fallback === true) return true;
-        if (result && result.verified === true) return true;
-        if (result && result.verified === false && result.reason) {
-            this.showNotification(
-                this.t('notif_warning_title'),
-                'Ad: ' + result.reason,
-                'warning'
-            );
+        if (!this._liteAds) return true;
+        try {
+            const result = await this._liteAds.show();
+            if (result && (result.status === 'rewarded' || result.rewarded || result.success)) return true;
+            if (result && (result.status === 'nofill' || result.status === 'error' || result.status === 'timeout')) return true;
             return false;
+        } catch (e) {
+            const msg = String(e?.message || '').toLowerCase();
+            if (msg.includes('closed') || msg.includes('skipped')) return false;
+            return true;
         }
-        this.showNotification(
-            this.t('notif_error_title'),
-            'Result: ' + JSON.stringify(result || null).substring(0, 120),
-            'error'
-        );
-        return false;
-    } catch (e) {
-        this.showNotification(
-            this.t('notif_error_title'),
-            'Err: ' + (e?.code || '') + ' ' + (e?.message || '').substring(0, 100),
-            'error'
-        );
-        return false;
-    }
     }
     
     async claimWelcome() {
