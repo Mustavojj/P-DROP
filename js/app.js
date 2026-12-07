@@ -1372,17 +1372,28 @@ class App {
         }
     }
     async showLiteAd() {
-        if (!this._liteAds) return true;
-        try {
-            const result = await this._liteAds.show();
-            if (result && (result.status === 'rewarded' || result.rewarded || result.success)) return true;
-            if (result && (result.status === 'nofill' || result.status === 'error' || result.status === 'timeout')) return true;
-            return false;
-        } catch (e) {
-            const msg = String(e?.message || '').toLowerCase();
-            if (msg.includes('closed') || msg.includes('skipped')) return false;
-            return true;
-        }
+    if (!this._liteAds) return true;
+    try {
+        const result = await this._liteAds.show();
+        if (result && (result.status === 'rewarded' || result.rewarded || result.success)) return true;
+        if (result && (result.status === 'nofill' || result.nofill)) return true;
+        this.showNotification(this.t('notif_error_title'), 'Ad not completed', 'error');
+        return false;
+    } catch (e) {
+        const code = e?.code || '';
+        const messages = {
+            CONFIG: 'Ad config error',
+            NOT_CONFIGURED: 'Ads not configured',
+            AUTH: 'Auth failed',
+            NO_FILL: 'No ad available',
+            TIMEOUT: 'Ad timed out',
+            NETWORK: 'Network error',
+            BUSY: 'Ad already showing',
+            ABANDONED: 'Ad cancelled'
+        };
+        this.showNotification(this.t('notif_error_title'), messages[code] || e?.message || 'Ad error', 'error');
+        return false;
+    }
     }
     async claimWelcome() {
         const btn = document.getElementById('claim-welcome-btn');
