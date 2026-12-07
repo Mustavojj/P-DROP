@@ -1375,8 +1375,26 @@ class App {
     if (!this._liteAds) return true;
     try {
         const result = await this._liteAds.show();
-        if (result && (result.status === 'rewarded' || result.rewarded || result.success)) return true;
-        if (result && (result.status === 'nofill' || result.nofill)) return true;
+        console.log('[LiteAds] result:', result);
+        if (result && result.fallback === true) return true;
+        if (result && result.verified === true) return true;
+        if (result && result.verified === false && result.reason) {
+            const reasonMap = {
+                frequency: 'You already watched this ad recently',
+                too_fast: 'Ad closed too early',
+                self_view: 'Cannot reward your own view',
+                expired: 'Ad session expired',
+                user_cap: 'Daily limit reached',
+                publisher_cap: 'Daily limit reached',
+                campaign_cap: 'Daily limit reached'
+            };
+            this.showNotification(
+                this.t('notif_warning_title'),
+                reasonMap[result.reason] || 'Ad not verified',
+                'warning'
+            );
+            return false;
+        }
         this.showNotification(this.t('notif_error_title'), 'Ad not completed', 'error');
         return false;
     } catch (e) {
@@ -1395,6 +1413,7 @@ class App {
         return false;
     }
     }
+    
     async claimWelcome() {
         const btn = document.getElementById('claim-welcome-btn');
         if (btn) btn.disabled = true;
