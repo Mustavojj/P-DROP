@@ -357,6 +357,27 @@ function generateJWT(userId, deviceId) {
     return jwt.sign({ userId, deviceId }, JWT_SECRET, { expiresIn: '7d' });
 }
 
+async function authenticate(req, res, next) {
+    try {
+        let token = req.headers.authorization?.replace('Bearer ', '') || req.cookies?.token;
+        if (!token) {
+            return res.status(401).json({ error: 'No token provided' });
+        }
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const user = await getUser(decoded.userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        if (user.state === 'ban') return res.status(403).json({ error: 'Account banned', banned: true });
+        req._userId = decoded.userId;
+        req._deviceId = decoded.deviceId;
+        next();
+    } catch (error) {
+        if (error.name === 'TokenExpiredError') {
+            return res.status(401).json({ error: 'Token expired' });
+        }
+        return res.status(401).json({ error: 'Invalid token' });
+    }
+}
+
 const userCache = new Map();
 const USER_CACHE_TTL = 30 * 1000;
 
