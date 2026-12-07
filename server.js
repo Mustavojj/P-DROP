@@ -378,6 +378,55 @@ async function authenticate(req, res, next) {
     }
 }
 
+const userCooldowns = new Map();
+
+function checkCooldown(userId, path) {
+    const now = Date.now();
+    const key = `${userId}: ${path}`;
+    const last = userCooldowns.get(key);
+    if (last && (now - last) < 2000) {
+        return false;
+    }
+    userCooldowns.set(key, now);
+    return true;
+}
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [key, ts] of userCooldowns.entries()) {
+        if (now - ts > 5 * 60 * 1000) userCooldowns.delete(key);
+    }
+}, 5 * 60 * 1000);
+
+const promoCooldowns = new Map();
+
+function checkPromoCooldown(userId) {
+    const now = Date.now();
+    const last = promoCooldowns.get(userId);
+    if (last && (now - last) < 30000) {
+        return { allowed: false, remaining: Math.ceil((30000 - (now - last)) / 1000) };
+    }
+    return { allowed: true };
+}
+
+function setPromoCooldown(userId) {
+    promoCooldowns.set(userId, Date.now());
+}
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [userId, ts] of promoCooldowns.entries()) {
+        if (now - ts > 5 * 60 * 1000) promoCooldowns.delete(userId);
+    }
+}, 5 * 60 * 1000);
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [userId, ts] of withdrawLocks.entries()) {
+        if (now - ts > 60 * 1000) withdrawLocks.delete(userId);
+    }
+}, 60 * 1000);
+
 const userCache = new Map();
 const USER_CACHE_TTL = 30 * 1000;
 
