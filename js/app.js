@@ -1371,45 +1371,34 @@ class App {
             console.error('LiteBits init failed:', e);
         }
     }
+
     async showLiteAd() {
     if (!this._liteAds) return true;
     try {
         const result = await this._liteAds.show();
-        console.log('[LiteAds] result:', result);
+        console.log('[LiteAds] full result:', JSON.stringify(result));
         if (result && result.fallback === true) return true;
         if (result && result.verified === true) return true;
         if (result && result.verified === false && result.reason) {
-            const reasonMap = {
-                frequency: 'You already watched this ad recently',
-                too_fast: 'Ad closed too early',
-                self_view: 'Cannot reward your own view',
-                expired: 'Ad session expired',
-                user_cap: 'Daily limit reached',
-                publisher_cap: 'Daily limit reached',
-                campaign_cap: 'Daily limit reached'
-            };
             this.showNotification(
                 this.t('notif_warning_title'),
-                reasonMap[result.reason] || 'Ad not verified',
+                'Ad: ' + result.reason,
                 'warning'
             );
             return false;
         }
-        this.showNotification(this.t('notif_error_title'), 'Ad not completed', 'error');
+        this.showNotification(
+            this.t('notif_error_title'),
+            'Result: ' + JSON.stringify(result || null).substring(0, 120),
+            'error'
+        );
         return false;
     } catch (e) {
-        const code = e?.code || '';
-        const messages = {
-            CONFIG: 'Ad config error',
-            NOT_CONFIGURED: 'Ads not configured',
-            AUTH: 'Auth failed',
-            NO_FILL: 'No ad available',
-            TIMEOUT: 'Ad timed out',
-            NETWORK: 'Network error',
-            BUSY: 'Ad already showing',
-            ABANDONED: 'Ad cancelled'
-        };
-        this.showNotification(this.t('notif_error_title'), messages[code] || e?.message || 'Ad error', 'error');
+        this.showNotification(
+            this.t('notif_error_title'),
+            'Err: ' + (e?.code || '') + ' ' + (e?.message || '').substring(0, 100),
+            'error'
+        );
         return false;
     }
     }
