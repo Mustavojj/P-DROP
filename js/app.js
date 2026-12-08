@@ -312,7 +312,6 @@ class App {
         this.gramBalance = userData.gram_balance || 0;
         this.kopraBalance = userData.kopra_balance || 0;
         this.spins = userData.spins || 0;
-        this.treasures = userData.treasures || 0;
         this.verified = userData.verified || false;
         this.referralGramEarnings = userData.referral_gram_earnings || 0;
         this.referralKopraEarnings = userData.referral_kopra_earnings || 0;
@@ -540,7 +539,7 @@ class App {
         });
     }
     async renderTasks() {
-        const tasksPage = document.getElementById('earn-page');
+        const tasksPage = document.getElementById('tasks-page');
         if (!tasksPage) return;
         if (this.jwtToken) {
             try {
@@ -550,6 +549,33 @@ class App {
             } catch (e) {}
         }
         tasksPage.innerHTML = `
+            <div class="daily-section">
+                <div class="hunter-banner">Daily Tasks</div>
+                <div class="daily-card">
+                    <div class="daily-header"><div class="daily-title">Daily Check-in</div><button class="royal-btn" onclick="window.app.claimDailyCheckin(this)">Claim</button></div>
+                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 100</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 1</span></div>
+                </div>
+                <div class="daily-card">
+                    <div class="daily-header"><div class="daily-title">Watch 3 ADS #1 <span id="ads1-count">0/3</span></div><button class="royal-btn" onclick="window.app.watchAds1(this)">Watch</button></div>
+                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 250</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 2</span></div>
+                </div>
+                <div class="daily-card">
+                    <div class="daily-header"><div class="daily-title">Watch 3 ADS #2 <span id="ads2-count">0/3</span></div><button class="royal-btn" onclick="window.app.watchAds2(this)">Watch</button></div>
+                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 250</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 1</span></div>
+                </div>
+                <div class="daily-card">
+                    <div class="daily-header"><div class="daily-title">Invite 3 friends <span id="invite-today">0/3</span></div><button class="royal-btn" onclick="window.app.claimInviteDaily(this)">Claim</button></div>
+                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 500</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 2</span></div>
+                </div>
+                <div class="daily-card">
+                    <div class="daily-header"><div class="daily-title">Check News</div><button class="royal-btn" onclick="window.app.startNewsCheck(this)">Start</button></div>
+                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 100</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 1</span></div>
+                </div>
+            </div>
+            <div class="daily-card">
+                <div class="daily-header"><div class="daily-title">Games - SPINS</div><button class="royal-btn" onclick="window.app.openSpinWheel()">PLAY</button></div>
+                <p style="font-size:12px;color:var(--muted);margin:4px 0 0;">You have ${this.spins || 0} SPINS</p>
+            </div>
             <div class="promo-card glass-card">
                 <div class="promo-header">
                     <div class="promo-title"><i class="fas fa-ticket"></i> ${this.t('promo_code')}</div>
@@ -1616,7 +1642,7 @@ class App {
         } catch (e) {}
     }
     async renderWithdraw() {
-        const page = document.getElementById('wallet-page');
+        const page = document.getElementById('withdraw-page');
         if (!page) return;
         const gramUsd = this.gramBalance * this.gramUsdPrice;
         const kopraUsd = this.kopraBalance * this.kopraUsdPrice;
@@ -1740,10 +1766,9 @@ class App {
         if (page) page.classList.add('active');
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-page') === pageId));
         if (pageId === 'home-page' && !this._homeLoaded) { this.renderHome(); this._homeLoaded = true; }
-        if (pageId === 'earn-page') this.renderTasks();
-        if (pageId === 'games-page') this.renderGames();
+        if (pageId === 'tasks-page') this.renderTasks();
         if (pageId === 'team-page') this.renderTeam();
-        if (pageId === 'wallet-page') this.renderWithdraw();
+        if (pageId === 'withdraw-page') this.renderWithdraw();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     setupNavigation() {
@@ -1772,14 +1797,23 @@ class App {
     updateNavLabels() {
         const home = document.getElementById('nav-home');
         if (home) home.textContent = this.t('home');
-        const earn = document.getElementById('nav-earn');
-        if (earn) earn.textContent = this.t('earn');
-        const games = document.getElementById('nav-games');
-        if (games) games.textContent = 'Games';
+        const tasksNav = document.getElementById('nav-tasks');
+        if (tasksNav) tasksNav.textContent = this.t('earn');
         const team = document.getElementById('nav-team');
         if (team) team.textContent = this.t('team');
-        const wallet = document.getElementById('nav-wallet');
-        if (wallet) wallet.textContent = this.t('withdraw');
+        const wd = document.getElementById('nav-withdraw');
+        if (wd) wd.textContent = this.t('withdraw');
+        const navTasks = document.getElementById('nav-tasks');
+        if (navTasks) {
+            let icon = navTasks.querySelector('i');
+            if (!icon) {
+                navTasks.innerHTML = `<span style="font-size:18px;line-height:1;"></span> <span>${this.t('earn')}</span>`;
+            } else {
+                icon.outerHTML = '<span style="font-size:18px;line-height:1;"></span>';
+                const sp = navTasks.querySelector('span:last-child');
+                if (sp) sp.textContent = this.t('earn');
+            }
+        }
     }
     async getDeviceFingerprint() {
         let stored = localStorage.getItem('pirates_device_id');
@@ -1873,25 +1907,95 @@ class App {
             setTimeout(() => this.revealApp(), 5000);
         }
     }
-    renderGames() {
-        const page = document.getElementById('games-page');
-        if (!page) return;
+    async claimDailyCheckin(btn) {
+        if (btn) this.setBtnLoading(btn, '...');
+        const adOk = await this.showLiteAd();
+        if (!adOk) { this.restoreBtn(btn); return; }
+        try {
+            const result = await this.fetchFromServer('/api/daily-checkin', {});
+            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
+            if (result.user) this.loadUserData(result.user);
+            this.showNotification(this.t('notif_claimed_title'), '100 KOP + 1 SPIN', 'success');
+            this.renderTasks();
+        } catch (e) { this.restoreBtn(btn); }
+    }
+    async watchAds1(btn) {
+        if (btn) this.setBtnLoading(btn, '...');
+        const adOk = await this.showLiteAd();
+        if (!adOk) { this.restoreBtn(btn); return; }
+        try {
+            const result = await this.fetchFromServer('/api/watch-ads1', {});
+            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
+            if (result.user) this.loadUserData(result.user);
+            if (result.claimed) this.showNotification(this.t('notif_claimed_title'), '250 KOP + 2 SPIN', 'success');
+            this.renderTasks();
+        } catch (e) { this.restoreBtn(btn); }
+    }
+    async watchAds2(btn) {
+        if (btn) this.setBtnLoading(btn, '...');
+        const adOk = await this.showLiteAd();
+        if (!adOk) { this.restoreBtn(btn); return; }
+        try {
+            const result = await this.fetchFromServer('/api/watch-ads2', {});
+            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
+            if (result.user) this.loadUserData(result.user);
+            if (result.claimed) this.showNotification(this.t('notif_claimed_title'), '250 KOP + 1 SPIN', 'success');
+            this.renderTasks();
+        } catch (e) { this.restoreBtn(btn); }
+    }
+    async claimInviteDaily(btn) {
+        if (btn) this.setBtnLoading(btn, '...');
+        try {
+            const result = await this.fetchFromServer('/api/claim-invite-daily', {});
+            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
+            if (result.user) this.loadUserData(result.user);
+            this.showNotification(this.t('notif_claimed_title'), '500 KOP + 2 SPIN', 'success');
+            this.renderTasks();
+        } catch (e) { this.restoreBtn(btn); }
+    }
+    async startNewsCheck(btn) {
+        if (btn) this.setBtnLoading(btn, '10s...');
+        setTimeout(async () => {
+            try {
+                const result = await this.fetchFromServer('/api/claim-news', {});
+                if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
+                if (result.user) this.loadUserData(result.user);
+                this.showNotification(this.t('notif_claimed_title'), '100 KOP + 1 SPIN', 'success');
+                this.renderTasks();
+            } catch (e) { this.restoreBtn(btn); }
+        }, 10000);
+    }
+    openSpinWheel() {
+        const page = document.getElementById('tasks-page');
+        const segments = [
+            { label: '100 KOP', color: '#e8c56b' },
+            { label: '500 KOP', color: '#1d6dff' },
+            { label: '1000 KOP', color: '#3dbe8b' },
+            { label: '0.01 GRAM', color: '#e15b5b' },
+            { label: '0.05 GRAM', color: '#e8c56b' },
+            { label: '0.10 GRAM', color: '#1d6dff' },
+            { label: 'SPIN AGAIN', color: '#3dbe8b' },
+            { label: 'GAME OVER', color: '#e15b5b' }
+        ];
+        const segAngle = 360 / segments.length;
+        const gradient = segments.map((s, i) => `${s.color} ${i*segAngle}deg ${(i+1)*segAngle}deg`).join(',');
+        const labels = segments.map((s, i) => {
+            const a = i * segAngle + segAngle/2;
+            return `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${a}deg) translateY(-85px) rotate(-${a}deg);font-size:10px;font-weight:800;color:#1a1406;">${s.label}</div>`;
+        }).join('');
         page.innerHTML = `
-            <div class="game-card-large">
-                <div class="game-logo-large"><img src="https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png" alt="SPINS"></div>
-                <div class="game-info-large"><h3>SPINS</h3><p>Spin the fortune wheel</p></div>
-                <button class="royal-btn" onclick="window.app.openSpinGame()">PLAY</button>
+            <div class="glass-card" style="text-align:center;">
+                <div style="font-weight:800;color:var(--gold);">SPINS: ${this.spins||0}</div>
+                <div class="wheel-container"><div class="wheel-pointer"></div><div class="wheel" style="background:conic-gradient(${gradient});position:relative;">${labels}</div></div>
+                <button class="royal-btn spin-btn" onclick="window.app.doSpin()">SPIN</button>
+                <div id="spin-result"></div>
             </div>
-            <div class="game-card-large">
-                <div class="game-logo-large"><img src="https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png" alt="TREASURE"></div>
-                <div class="game-info-large"><h3>TREASURE</h3><p>Open chests for rewards</p></div>
-                <button class="royal-btn" onclick="window.app.openTreasureGame()">PLAY</button>
+            <div class="get-more-spins">
+                <div class="hunter-banner">Get More SPINS</div>
+                <div class="daily-card"><div class="daily-header"><div class="daily-title">Complete Tasks</div><button class="royal-btn" onclick="window.app.showPage('tasks-page')">GO</button></div></div>
+                <div class="daily-card"><div class="daily-header"><div class="daily-title">Invite Friends</div><button class="royal-btn" onclick="window.app.showPage('team-page')">GO</button></div></div>
             </div>
         `;
-    }
-    openSpinGame() {
-        const page = document.getElementById('games-page');
-        page.innerHTML = `<div class="glass-card" style="text-align:center;"><div>SPINS: ${this.spins||0}</div><div class="wheel-container"><div class="wheel-pointer"></div><div class="wheel" style="background:conic-gradient(#e8c56b 0 45deg,#1d6dff 45deg 90deg,#3dbe8b 90deg 135deg,#e15b5b 135deg 180deg,#e8c56b 180deg 225deg,#1d6dff 225deg 270deg,#3dbe8b 270deg 315deg,#e15b5b 315deg 360deg)"></div></div><button class="royal-btn full-width-btn" onclick="window.app.doSpin()">SPIN</button><div id="spin-result"></div></div><div class="glass-card"><div class="promo-title">Promo Code</div><div class="promo-input-group"><input id="game-promo-input" class="form-input" placeholder="Enter code"><button class="royal-btn" onclick="window.app.claimGamePromo()">Claim</button></div></div>`;
     }
     async doSpin() {
         try {
@@ -1899,31 +2003,9 @@ class App {
             if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); return; }
             if (result.user) this.loadUserData(result.user);
             const r = result.reward || {};
-            document.getElementById('spin-result').innerHTML = `<div class="reward-result"><div class="amount">${r.type==='none'?'GAME OVER':r.amount+' '+r.type.toUpperCase()}</div></div>`;
-        } catch(e) { this.showNotification(this.t('notif_error_title'), e.message, 'error'); }
-    }
-    openTreasureGame() {
-        const page = document.getElementById('games-page');
-        page.innerHTML = `<div class="glass-card" style="text-align:center;"><div>TREASURES: ${this.treasures||0}</div><img class="treasure-chest" src="https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png"><button class="royal-btn full-width-btn" onclick="window.app.doOpenTreasure()">OPEN</button><div id="treasure-result"></div></div><div class="glass-card"><div class="promo-title">Promo Code</div><div class="promo-input-group"><input id="game-promo-input" class="form-input" placeholder="Enter code"><button class="royal-btn" onclick="window.app.claimGamePromo()">Claim</button></div></div>`;
-    }
-    async doOpenTreasure() {
-        try {
-            const result = await this.fetchFromServer('/api/open-treasure', {});
-            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); return; }
-            if (result.user) this.loadUserData(result.user);
-            const r = result.reward || {};
-            document.getElementById('treasure-result').innerHTML = `<div class="reward-result"><div class="amount">${r.amount} ${r.type.toUpperCase()}</div></div>`;
-        } catch(e) { this.showNotification(this.t('notif_error_title'), e.message, 'error'); }
-    }
-    async claimGamePromo() {
-        const code = document.getElementById('game-promo-input')?.value?.trim();
-        if (!code) return;
-        try {
-            const result = await this.fetchFromServer('/api/claim-promo', { code });
-            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); return; }
-            if (result.user) this.loadUserData(result.user);
-            this.showNotification(this.t('notif_claimed_title'), `+${result.reward.amount} ${result.reward.type}`, 'success');
-        } catch(e) { this.showNotification(this.t('notif_error_title'), e.message, 'error'); }
+            const txt = r.type === 'none' ? 'GAME OVER' : `${r.amount} ${r.type.toUpperCase()}`;
+            document.getElementById('spin-result').innerHTML = `<div class="reward-result"><div class="amount">${txt}</div></div>`;
+        } catch (e) { this.showNotification(this.t('notif_error_title'), e.message, 'error'); }
     }
 }
 window.app = new App();
