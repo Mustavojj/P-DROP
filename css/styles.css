@@ -286,19 +286,3 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 .reward-ad-title{margin:0;font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reward-ad-rewards{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .reward-ad-btn{padding:0 14px;font-size:12px;white-space:nowrap;flex-shrink:0}
-
-/* Daily Tasks & Spins */
-.daily-section{margin-bottom:16px}
-.daily-card{background:var(--card);border-radius:20px;padding:14px;margin-bottom:10px;box-shadow:inset 0 1px 0 rgba(232,197,107,.4),0 0 0 1px rgba(232,197,107,.12)}
-.daily-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.daily-title{font-weight:800;font-size:15px}
-.daily-rewards{display:flex;gap:8px;flex-wrap:wrap}
-.reward-logo{width:18px;height:18px;object-fit:contain;vertical-align:middle}
-.spin-logo{width:18px;height:18px;object-fit:contain}
-.wheel-container{position:relative;width:260px;height:260px;margin:16px auto}
-.wheel{width:100%;height:100%;border-radius:50%;position:relative;box-shadow:0 0 0 6px #e8c56b}
-.wheel-pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);border-left:10px solid transparent;border-right:10px solid transparent;border-top:18px solid #e8c56b;z-index:5}
-.spin-btn{width:100%;margin-top:12px}
-.get-more-spins{margin-top:16px}
-.task-card-community{min-height:68px}
-.daily-separator{height:20px}
