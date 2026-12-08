@@ -97,17 +97,6 @@ const APP_CONFIG = {
     MINING_BASE_DAILY: 0,
     MIN_CLAIM_MINING_KOPR: 1,
     WELCOME_BONUS_KOPR: 1000,
-    SPINS_WELCOME: 3,
-    SPIN_REWARDS: [
-        { type: 'kop', amount: 100, weight: 30 },
-        { type: 'kop', amount: 500, weight: 20 },
-        { type: 'kop', amount: 1000, weight: 1 },
-        { type: 'gram', amount: 0.01, weight: 5 },
-        { type: 'gram', amount: 0.05, weight: 0.1 },
-        { type: 'gram', amount: 0.10, weight: 0 },
-        { type: 'spin', amount: 1, weight: 15 },
-        { type: 'none', amount: 0, weight: 29 }
-    ],
     KOPR_USD_PRICE: 0.0001,
     GRAM_USD_PRICE: 0.95,
     TASK_VERIFICATION_DELAY: 10,
@@ -833,7 +822,6 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 mining_balance: 0,
                 referral_gram_earnings: 0,
                 referral_kopra_earnings: 0,
-                referral_spins_earnings: 0,
                 mining_last_claim: getCurrentTime(),
                 verified: false,
                 verification_completed: false,
@@ -842,14 +830,6 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 total_tasks_completed: 0,
                 task_count: 0,
                 welcome_bonus: false,
-                daily_checkin_day: null,
-                ads1_count: 0,
-                ads1_day: null,
-                ads2_count: 0,
-                ads2_day: null,
-                invite_today_count: 0,
-                invite_today_day: null,
-                news_claimed_day: null,
                 claimed_quests: [],
                 reward_ad_count: 0,
                 reward_ad_day: null,
@@ -1289,9 +1269,7 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
                     await updateUser(referrer.id, {
                         verified_referrals: (referrer.verified_referrals || 0) + 1,
                         referral_gram_earnings: (referrer.referral_gram_earnings || 0) + refGram,
-                        referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr,
-                        invite_today_count: (referrer.invite_today_day === getUtcDay() ? (referrer.invite_today_count || 0) : 0) + 1,
-                        invite_today_day: getUtcDay()
+                        referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr
                     });
                     await incrementGram(referrer.id, refGram);
                     await incrementKopra(referrer.id, refKopr);
@@ -1885,17 +1863,6 @@ function getUtcDay() {
     return new Date().toISOString().slice(0, 10);
 }
 
-function weightedRandom(rewards) {
-    const total = rewards.reduce((s, r) => s + (r.weight || 0), 0);
-    if (total <= 0) return rewards[0];
-    let rand = Math.random() * total;
-    for (const r of rewards) {
-        rand -= (r.weight || 0);
-        if (rand <= 0) return r;
-    }
-    return rewards[rewards.length - 1];
-}
-
 app.post('/api/daily-checkin', authenticate, strictLimiter, async (req, res) => {
     try {
         const userId = req._userId;
@@ -1907,7 +1874,7 @@ app.post('/api/daily-checkin', authenticate, strictLimiter, async (req, res) => 
         await incrementKopra(userId, 100);
         await incrementGram(userId, 0.001);
         const fresh = await getUser(userId);
-        res.json({ success: true, user: fresh, rewards: { kop: 100, spins: 1 } });
+        res.json({ success: true, user: fresh });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -1922,12 +1889,12 @@ app.post('/api/watch-ads1', authenticate, strictLimiter, async (req, res) => {
         count += 1;
         const updates = { ads1_count: count, ads1_day: today };
         if (count >= 3) {
-            updates.spins = (user.spins || 0) + 2;
             await incrementKopra(userId, 250);
+            await incrementGram(userId, 0.001);
         }
         await updateUser(userId, updates);
         const fresh = await getUser(userId);
-        res.json({ success: true, user: fresh, count, claimed: count >= 3 });
+        res.json({ success: true, user: fresh, count });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -1947,7 +1914,7 @@ app.post('/api/watch-ads2', authenticate, strictLimiter, async (req, res) => {
         }
         await updateUser(userId, updates);
         const fresh = await getUser(userId);
-        res.json({ success: true, user: fresh, count, claimed: count >= 3 });
+        res.json({ success: true, user: fresh, count });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -1960,8 +1927,9 @@ app.post('/api/claim-invite-daily', authenticate, strictLimiter, async (req, res
         const count = user.invite_today_day === today ? (user.invite_today_count || 0) : 0;
         if (count < 3) return res.status(400).json({ error: 'Need 3 invites today' });
         if (user.invite_claimed_day === today) return res.status(400).json({ error: 'Already claimed' });
-        await updateUser(userId, { invite_claimed_day: today, spins: (user.spins || 0) + 2 });
+        await updateUser(userId, { invite_claimed_day: today });
         await incrementKopra(userId, 500);
+        await incrementGram(userId, 0.001);
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) { res.status(500).json({ error: e.message }); }
