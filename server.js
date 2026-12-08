@@ -842,7 +842,6 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 total_tasks_completed: 0,
                 task_count: 0,
                 welcome_bonus: false,
-                spins: APP_CONFIG.SPINS_WELCOME || 3,
                 daily_checkin_day: null,
                 ads1_count: 0,
                 ads1_day: null,
@@ -1175,8 +1174,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
 
         await updateUser(userId, {
             total_tasks_completed: (user.total_tasks_completed || 0) + 1,
-            task_count: (user.task_count || 0) + 1,
-            spins: (user.spins || 0) + 1
+            task_count: (user.task_count || 0) + 1
         });
 
         if (rewardGram > 0 && user.referred_by) {
@@ -1292,7 +1290,6 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
                         verified_referrals: (referrer.verified_referrals || 0) + 1,
                         referral_gram_earnings: (referrer.referral_gram_earnings || 0) + refGram,
                         referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr,
-                        spins: (referrer.spins || 0) + 2,
                         invite_today_count: (referrer.invite_today_day === getUtcDay() ? (referrer.invite_today_count || 0) : 0) + 1,
                         invite_today_day: getUtcDay()
                     });
@@ -1906,8 +1903,9 @@ app.post('/api/daily-checkin', authenticate, strictLimiter, async (req, res) => 
         if (!user) return res.status(404).json({ error: 'User not found' });
         const today = getUtcDay();
         if (user.daily_checkin_day === today) return res.status(400).json({ error: 'Already claimed today' });
-        await updateUser(userId, { daily_checkin_day: today, spins: (user.spins || 0) + 1 });
+        await updateUser(userId, { daily_checkin_day: today });
         await incrementKopra(userId, 100);
+        await incrementGram(userId, 0.001);
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh, rewards: { kop: 100, spins: 1 } });
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -1944,8 +1942,8 @@ app.post('/api/watch-ads2', authenticate, strictLimiter, async (req, res) => {
         count += 1;
         const updates = { ads2_count: count, ads2_day: today };
         if (count >= 3) {
-            updates.spins = (user.spins || 0) + 1;
             await incrementKopra(userId, 250);
+            await incrementGram(userId, 0.001);
         }
         await updateUser(userId, updates);
         const fresh = await getUser(userId);
@@ -1978,34 +1976,14 @@ app.post('/api/claim-news', authenticate, strictLimiter, async (req, res) => {
         if (user.news_claimed_day === today) return res.status(400).json({ error: 'Already claimed today' });
         const check = await checkUserInChannel(userId, 'Kopr_news');
         if (check.status !== 'member') return res.status(400).json({ error: 'Must join the channel first' });
-        await updateUser(userId, { news_claimed_day: today, spins: (user.spins || 0) + 1 });
+        await updateUser(userId, { news_claimed_day: today });
         await incrementKopra(userId, 100);
+        await incrementGram(userId, 0.001);
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.post('/api/spin', authenticate, strictLimiter, async (req, res) => {
-    try {
-        const userId = req._userId;
-        const user = await getUser(userId);
-        if (!user) return res.status(404).json({ error: 'User not found' });
-        if ((user.spins || 0) < 1) return res.status(400).json({ error: 'Not enough SPINS' });
-        await updateUser(userId, { spins: (user.spins || 0) - 1 });
-        const reward = weightedRandom(APP_CONFIG.SPIN_REWARDS || []);
-        if (reward.type === 'kop' && reward.amount > 0) await incrementKopra(userId, reward.amount);
-        else if (reward.type === 'gram' && reward.amount > 0) await incrementGram(userId, reward.amount);
-        else if (reward.type === 'spin') await updateUser(userId, { spins: (user.spins || 0) });
-        const fresh = await getUser(userId);
-        res.json({ success: true, reward, user: fresh });
-    } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-const PORT = process.env.PORT || 8080;
-const server = app.listen(PORT, '0.0.0.0', () => {
-    LOG(`PIRATES DROP server running on port ${PORT}`);
-});
-server.on('error', (error) => {
     ERR('Server error:', error);
 });
 process.on('SIGTERM', () => {
