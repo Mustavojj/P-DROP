@@ -553,34 +553,30 @@ class App {
             <div class="hunter-banner"><i class="fas fa-calendar-check"></i> Daily Tasks</div>
             <div class="task-card-community">
                 <div class="task-icon"><i class="fas fa-calendar-day"></i></div>
-                <div class="task-info"><h4>Daily Check-in</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div></div>
+                <div class="task-info"><h4>Daily Check-in</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 100</span><span class="reward-badge"><img class="reward-logo" src="${this.gramIcon()}"> 0.001</span></div></div>
                 <button class="task-btn" onclick="window.app.claimDailyCheckin(this)">Claim</button>
             </div>
             <div class="task-card-community">
                 <div class="task-icon"><i class="fas fa-ad"></i></div>
-                <div class="task-info"><h4>Watch 3 ADS #1</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div><div class="quest-progress"><div class="quest-progress-fill" id="ads1-bar" style="width:0%"></div></div><div class="quest-progress-label" id="ads1-count">0/3</div></div>
+                <div class="task-info"><h4>Watch 3 ADS #1</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 250</span><span class="reward-badge"><img class="reward-logo" src="${this.gramIcon()}"> 0.001</span></div><div class="quest-progress"><div class="quest-progress-fill" style="width:0%"></div></div></div>
                 <button class="task-btn" onclick="window.app.watchAds1(this)">Watch</button>
             </div>
             <div class="task-card-community">
                 <div class="task-icon"><i class="fas fa-ad"></i></div>
-                <div class="task-info"><h4>Watch 3 ADS #2</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div><div class="quest-progress"><div class="quest-progress-fill" id="ads2-bar" style="width:0%"></div></div><div class="quest-progress-label" id="ads2-count">0/3</div></div>
+                <div class="task-info"><h4>Watch 3 ADS #2</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 250</span><span class="reward-badge"><img class="reward-logo" src="${this.gramIcon()}"> 0.001</span></div><div class="quest-progress"><div class="quest-progress-fill" style="width:0%"></div></div></div>
                 <button class="task-btn" onclick="window.app.watchAds2(this)">Watch</button>
             </div>
             <div class="task-card-community">
                 <div class="task-icon"><i class="fas fa-user-plus"></i></div>
-                <div class="task-info"><h4>Invite 3 friends</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div><div class="quest-progress"><div class="quest-progress-fill" id="invite-bar" style="width:0%"></div></div><div class="quest-progress-label" id="invite-today">0/3</div></div>
+                <div class="task-info"><h4>Invite 3 friends</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 500</span><span class="reward-badge"><img class="reward-logo" src="${this.gramIcon()}"> 0.001</span></div><div class="quest-progress"><div class="quest-progress-fill" style="width:0%"></div></div></div>
                 <button class="task-btn" onclick="window.app.claimInviteDaily(this)">Claim</button>
             </div>
             <div class="task-card-community">
                 <div class="task-icon"><i class="fas fa-newspaper"></i></div>
-                <div class="task-info"><h4>Check News</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div></div>
+                <div class="task-info"><h4>Check News</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 100</span><span class="reward-badge"><img class="reward-logo" src="${this.gramIcon()}"> 0.001</span></div></div>
                 <button class="task-btn" onclick="window.app.startNewsCheck(this)">Start</button>
             </div>
-            <div class="task-card-community">
-                <div class="task-icon"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png" style="width:28px;height:28px;"></div>
-                <div class="task-info"><h4>SPIN & WIN</h4><p style="font-size:12px;color:var(--muted);margin:2px 0 0;">${this.spins || 0} SPINS</p></div>
-                <button class="task-btn" onclick="window.app.openSpinWheel()">PLAY</button>
-            </div>
+            <div class="daily-separator"></div>
             <div class="promo-card glass-card">
                 <div class="promo-header">
                     <div class="promo-title"><i class="fas fa-ticket"></i> ${this.t('promo_code')}</div>
@@ -1938,9 +1934,17 @@ class App {
             this.renderTasks();
         } catch (e) { this.restoreBtn(btn); }
     }
+    async showAdsgramAd() {
+        return new Promise((resolve) => {
+            if (!window.Adsgram || !window.Adsgram.show) { resolve(false); return; }
+            try {
+                window.Adsgram.show({ blockId: '64411' }).then(() => resolve(true)).catch(() => resolve(false));
+            } catch (e) { resolve(false); }
+        });
+    }
     async watchAds2(btn) {
         if (btn) this.setBtnLoading(btn, '...');
-        const adOk = await this.showLiteAd();
+        const adOk = await this.showAdsgramAd();
         if (!adOk) { this.restoreBtn(btn); return; }
         try {
             const result = await this.fetchFromServer('/api/watch-ads2', {});
