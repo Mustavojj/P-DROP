@@ -549,30 +549,30 @@ class App {
         }
         tasksPage.innerHTML = `
             <div class="hunter-banner"><i class="fas fa-calendar-check"></i> Daily Tasks</div>
-            <div class="task-card-community">
+            <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-calendar-day"></i></div>
                 <div class="task-info"><h4>Daily Check-in</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 100</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
-                <button class="task-btn" onclick="window.app.claimDailyCheckin(this)">Claim</button>
+                <button class="task-btn" id="daily-checkin-btn" onclick="window.app.claimDailyCheckin(this)">Claim</button>
             </div>
-            <div class="task-card-community">
+            <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-ad"></i></div>
-                <div class="task-info"><h4>Watch 3 ADS #1</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
-                <button class="task-btn" onclick="window.app.watchAds1(this)">Watch</button>
+                <div class="task-info"><h4>Watch 3 ADS #1</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge" id="ads1-counter">0/3</span></div></div>
+                <button class="task-btn" id="ads1-btn" onclick="window.app.watchAds1(this)">Watch</button>
             </div>
-            <div class="task-card-community">
+            <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-ad"></i></div>
-                <div class="task-info"><h4>Watch 3 ADS #2</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
-                <button class="task-btn" onclick="window.app.watchAds2(this)">Watch</button>
+                <div class="task-info"><h4>Watch 3 ADS #2</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge" id="ads2-counter">0/3</span></div></div>
+                <button class="task-btn" id="ads2-btn" onclick="window.app.watchAds2(this)">Watch</button>
             </div>
-            <div class="task-card-community">
+            <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-user-plus"></i></div>
-                <div class="task-info"><h4>Invite 3 friends</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 500</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
-                <button class="task-btn" onclick="window.app.claimInviteDaily(this)">Claim</button>
+                <div class="task-info"><h4>Invite 3 friends</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 500</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge" id="invite-counter">0/3</span></div></div>
+                <button class="task-btn" id="invite-daily-btn" onclick="window.app.claimInviteDaily(this)">Claim</button>
             </div>
-            <div class="task-card-community">
+            <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-newspaper"></i></div>
                 <div class="task-info"><h4>Check News</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 100</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
-                <button class="task-btn" onclick="window.app.startNewsCheck(this)">Start</button>
+                <button class="task-btn" id="news-btn" onclick="window.app.startNewsCheck(this)">Start</button>
             </div>
             <div style="height:20px"></div>
             <div class="promo-card glass-card">
@@ -1013,7 +1013,7 @@ class App {
         if (!input || !input.value.trim()) return;
         const btn = btnEl || document.getElementById('promo-submit');
         if (btn) this.setBtnLoading(btn, this.t('claiming'));
-        const adOk = await this.showLiteAd();
+        const adOk = await this.showAdsgramAd('64411');
         if (!adOk) {
             this.restoreBtn(btn);
             this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
@@ -1929,16 +1929,41 @@ class App {
             this.renderTasks();
         } catch (e) { this.restoreBtn(btn); }
     }
-    async showAdsgramAd() {
-        return new Promise(resolve => {
-            if (window.Adsgram && window.Adsgram.show) {
-                window.Adsgram.show({ blockId: '64411' }).then(() => resolve(true)).catch(() => resolve(false));
-            } else resolve(false);
+    async showAdsgramAd(blockId) {
+        return new Promise((resolve) => {
+            try {
+                if (!window.Adsgram || !window.Adsgram.init) { resolve(false); return; }
+                const AdController = window.Adsgram.init({ blockId: blockId || 'int-64428' });
+                AdController.show().then(() => resolve(true)).catch(() => resolve(false));
+            } catch (e) { resolve(false); }
         });
+    }
+    async claimDailyCheckin(btn) {
+        if (btn) this.setBtnLoading(btn);
+        const adOk = await this.showAdsgramAd('int-64428');
+        if (!adOk) { this.restoreBtn(btn); return; }
+        try {
+            const result = await this.fetchFromServer('/api/daily-checkin', {});
+            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
+            if (result.user) this.loadUserData(result.user);
+            this.showNotification(this.t('notif_claimed_title'), 'Claimed', 'success');
+            this.renderTasks();
+        } catch (e) { this.restoreBtn(btn); }
+    }
+    async watchAds1(btn) {
+        if (btn) this.setBtnLoading(btn);
+        const adOk = await this.showLiteAd();
+        if (!adOk) { this.restoreBtn(btn); return; }
+        try {
+            const result = await this.fetchFromServer('/api/watch-ads1', {});
+            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
+            if (result.user) this.loadUserData(result.user);
+            this.renderTasks();
+        } catch (e) { this.restoreBtn(btn); }
     }
     async watchAds2(btn) {
         if (btn) this.setBtnLoading(btn);
-        const adOk = await this.showAdsgramAd();
+        const adOk = await this.showAdsgramAd('int-64428');
         if (!adOk) { this.restoreBtn(btn); return; }
         try {
             const result = await this.fetchFromServer('/api/watch-ads2', {});
