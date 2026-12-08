@@ -317,6 +317,14 @@ class App {
         this.totalReferrals = userData.total_referrals || 0;
         this.verifiedReferrals = userData.verified_referrals || 0;
         this.totalTasksCompleted = userData.total_tasks_completed || 0;
+        this.daily_checkin_day = userData.daily_checkin_day || null;
+        this.ads2_count = userData.ads2_count || 0;
+        this.ads2_day = userData.ads2_day || null;
+        this.ads2_claimed_day = userData.ads2_claimed_day || null;
+        this.invite_today_count = userData.invite_today_count || 0;
+        this.invite_today_day = userData.invite_today_day || null;
+        this.invite_claimed_day = userData.invite_claimed_day || null;
+        this.news_claimed_day = userData.news_claimed_day || null;
         this.welcomeBonusClaimed = userData.welcome_bonus !== false;
         this.claimedQuests = this.normalizeClaims(userData.claimed_quests);
         this.userCompletedTasks = new Set(userData.completed_tasks || []);
@@ -615,6 +623,27 @@ class App {
         });
         this.loadCommunityTasksList();
         this.loadPartnerTasksList();
+        this.updateDailyButtons();
+    }
+    updateDailyButtons() {
+        const today = new Date().toISOString().slice(0, 10);
+        const user = this;
+        if (user.daily_checkin_day === today) {
+            const btn = document.querySelector('[onclick*="claimDailyCheckin"]');
+            if (btn) { btn.disabled = true; btn.textContent = this.t('claimed'); }
+        }
+        if (user.ads2_claimed_day === today || (user.ads2_day === today && (user.ads2_count || 0) >= 3)) {
+            const btn = document.getElementById('ads2-btn');
+            if (btn) { btn.disabled = true; btn.textContent = this.t('claimed'); }
+        }
+        if (user.invite_claimed_day === today) {
+            const btn = document.getElementById('invite-daily-btn');
+            if (btn) { btn.disabled = true; btn.textContent = this.t('claimed'); }
+        }
+        if (user.news_claimed_day === today) {
+            const btn = document.getElementById('news-btn');
+            if (btn) { btn.disabled = true; btn.textContent = this.t('claimed'); }
+        }
     }
     attachHomeHandlers() {
         const promoInput = document.getElementById('promo-input');
@@ -1971,16 +2000,24 @@ class App {
     }
     async startNewsCheck(btn) {
         window.open('https://t.me/Kopr_news', '_blank');
+        if (btn) {
+            btn.textContent = this.t('claim');
+            btn.onclick = () => this.claimNews(btn);
+        }
+    }
+    async claimNews(btn) {
         if (btn) this.setBtnLoading(btn);
-        setTimeout(async () => {
-            try {
-                const result = await this.fetchFromServer('/api/claim-news', {});
-                if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
-                if (result.user) this.loadUserData(result.user);
-                this.showNotification(this.t('notif_claimed_title'), this.t('rewards_added'), 'success');
-                this.renderTasks();
-            } catch (e) { this.restoreBtn(btn); }
-        }, 10000);
+        try {
+            const result = await this.fetchFromServer('/api/claim-news', {});
+            if (result.error) {
+                this.showNotification(this.t('notif_error_title'), result.error, 'error');
+                this.restoreBtn(btn);
+                return;
+            }
+            if (result.user) this.loadUserData(result.user);
+            this.showNotification(this.t('notif_claimed_title'), this.t('rewards_added'), 'success');
+            this.renderTasks();
+        } catch (e) { this.restoreBtn(btn); }
     }
 }
 window.app = new App();
