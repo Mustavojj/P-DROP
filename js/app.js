@@ -154,7 +154,7 @@ class App {
         btn.dataset.prevHtml = prev;
         btn.classList.add('is-loading');
         btn.disabled = true;
-        btn.innerHTML = `<i class="fas fa-spinner fa-pulse"></i> ${loadingText ? `<span>${loadingText}</span>` : ''}`;
+        btn.innerHTML = `<i class="fas fa-spinner fa-pulse"></i>`;
         return prev;
     }
     restoreBtn(btn) {
@@ -315,6 +315,7 @@ class App {
         this.verified = userData.verified || false;
         this.referralGramEarnings = userData.referral_gram_earnings || 0;
         this.referralKopraEarnings = userData.referral_kopra_earnings || 0;
+        this.referralSpinsEarnings = userData.referral_spins_earnings || 0;
         this.totalReferrals = userData.total_referrals || 0;
         this.verifiedReferrals = userData.verified_referrals || 0;
         this.totalTasksCompleted = userData.total_tasks_completed || 0;
@@ -549,32 +550,36 @@ class App {
             } catch (e) {}
         }
         tasksPage.innerHTML = `
-            <div class="daily-section">
-                <div class="hunter-banner">Daily Tasks</div>
-                <div class="daily-card">
-                    <div class="daily-header"><div class="daily-title">Daily Check-in</div><button class="royal-btn" onclick="window.app.claimDailyCheckin(this)">Claim</button></div>
-                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 100</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 1</span></div>
-                </div>
-                <div class="daily-card">
-                    <div class="daily-header"><div class="daily-title">Watch 3 ADS #1 <span id="ads1-count">0/3</span></div><button class="royal-btn" onclick="window.app.watchAds1(this)">Watch</button></div>
-                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 250</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 2</span></div>
-                </div>
-                <div class="daily-card">
-                    <div class="daily-header"><div class="daily-title">Watch 3 ADS #2 <span id="ads2-count">0/3</span></div><button class="royal-btn" onclick="window.app.watchAds2(this)">Watch</button></div>
-                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 250</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 1</span></div>
-                </div>
-                <div class="daily-card">
-                    <div class="daily-header"><div class="daily-title">Invite 3 friends <span id="invite-today">0/3</span></div><button class="royal-btn" onclick="window.app.claimInviteDaily(this)">Claim</button></div>
-                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 500</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 2</span></div>
-                </div>
-                <div class="daily-card">
-                    <div class="daily-header"><div class="daily-title">Check News</div><button class="royal-btn" onclick="window.app.startNewsCheck(this)">Start</button></div>
-                    <div class="daily-rewards"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"> 100</span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"> 1</span></div>
-                </div>
+            <div class="hunter-banner"><i class="fas fa-calendar-check"></i> Daily Tasks</div>
+            <div class="task-card-community">
+                <div class="task-icon"><i class="fas fa-calendar-day"></i></div>
+                <div class="task-info"><h4>Daily Check-in</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div></div>
+                <button class="task-btn" onclick="window.app.claimDailyCheckin(this)">Claim</button>
             </div>
-            <div class="daily-card">
-                <div class="daily-header"><div class="daily-title">Games - SPINS</div><button class="royal-btn" onclick="window.app.openSpinWheel()">PLAY</button></div>
-                <p style="font-size:12px;color:var(--muted);margin:4px 0 0;">You have ${this.spins || 0} SPINS</p>
+            <div class="task-card-community">
+                <div class="task-icon"><i class="fas fa-ad"></i></div>
+                <div class="task-info"><h4>Watch 3 ADS #1</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div><div class="quest-progress"><div class="quest-progress-fill" id="ads1-bar" style="width:0%"></div></div><div class="quest-progress-label" id="ads1-count">0/3</div></div>
+                <button class="task-btn" onclick="window.app.watchAds1(this)">Watch</button>
+            </div>
+            <div class="task-card-community">
+                <div class="task-icon"><i class="fas fa-ad"></i></div>
+                <div class="task-info"><h4>Watch 3 ADS #2</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div><div class="quest-progress"><div class="quest-progress-fill" id="ads2-bar" style="width:0%"></div></div><div class="quest-progress-label" id="ads2-count">0/3</div></div>
+                <button class="task-btn" onclick="window.app.watchAds2(this)">Watch</button>
+            </div>
+            <div class="task-card-community">
+                <div class="task-icon"><i class="fas fa-user-plus"></i></div>
+                <div class="task-info"><h4>Invite 3 friends</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div><div class="quest-progress"><div class="quest-progress-fill" id="invite-bar" style="width:0%"></div></div><div class="quest-progress-label" id="invite-today">0/3</div></div>
+                <button class="task-btn" onclick="window.app.claimInviteDaily(this)">Claim</button>
+            </div>
+            <div class="task-card-community">
+                <div class="task-icon"><i class="fas fa-newspaper"></i></div>
+                <div class="task-info"><h4>Check News</h4><div class="task-reward"><span class="reward-badge"><img class="reward-logo" src="${this.kopraIcon()}"></span><span class="reward-badge"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png"></span></div></div>
+                <button class="task-btn" onclick="window.app.startNewsCheck(this)">Start</button>
+            </div>
+            <div class="task-card-community">
+                <div class="task-icon"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png" style="width:28px;height:28px;"></div>
+                <div class="task-info"><h4>SPIN & WIN</h4><p style="font-size:12px;color:var(--muted);margin:2px 0 0;">${this.spins || 0} SPINS</p></div>
+                <button class="task-btn" onclick="window.app.openSpinWheel()">PLAY</button>
             </div>
             <div class="promo-card glass-card">
                 <div class="promo-header">
@@ -1435,6 +1440,7 @@ class App {
                 <div class="hunter-banner"><i class="fas fa-users"></i> ${this.t('referral_commissions')}</div>
                 <div class="referral-row"><img src="${this.gramIcon()}" alt="GRAM"><span> ${this.t('earn_gram_line', { amount: gramPer })}</span></div>
                 <div class="referral-row"><img src="${this.kopraIcon()}" alt="KOP"><span> ${this.t('earn_kopra_line', { amount: kopraPer })}</span></div>
+                <div class="referral-row"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png" alt="SPIN"><span> Earn 2 SPIN Each Verified Referral</span></div>
                 <div class="referral-row"><span class="pct">%</span><span>${this.t('earn_percent_line', { percent })}</span></div>
                 <div class="team-stats-grid">
                     <div class="team-stat-card"><div class="stat-number">${this.totalReferrals}</div><div class="stat-label"> ${this.t('total_referrals')}</div></div>
@@ -1448,6 +1454,7 @@ class App {
                 <div class="hunter-banner"><i class="fas fa-coins"></i> ${this.t('referral_earnings')}</div>
                 <div class="referral-earn-card"><img src="${this.gramIcon()}" alt="GRAM"><div class="referral-earn-info"><div class="referral-earn-name">GRAM</div><div class="referral-earn-amount"> ${this.formatGram(this.referralGramEarnings)} GRAM</div></div></div>
                 <div class="referral-earn-card"><img src="${this.kopraIcon()}" alt="KOP"><div class="referral-earn-info"><div class="referral-earn-name">KOP</div><div class="referral-earn-amount"> ${this.formatKopra(this.referralKopraEarnings)} KOP</div></div></div>
+                <div class="referral-earn-card"><img class="spin-logo" src="https://cdn-icons-png.flaticon.com/512/17917/17917938.png" alt="SPIN"><div class="referral-earn-info"><div class="referral-earn-name">SPIN</div><div class="referral-earn-amount"> ${this.referralSpinsEarnings || 0} SPIN</div></div></div>
             </div>
         `;
         const copyBtn = document.getElementById('copy-ref-btn');
@@ -1968,32 +1975,37 @@ class App {
     openSpinWheel() {
         const page = document.getElementById('tasks-page');
         const segments = [
-            { label: '100 KOP', color: '#e8c56b' },
-            { label: '500 KOP', color: '#1d6dff' },
-            { label: '1000 KOP', color: '#3dbe8b' },
-            { label: '0.01 GRAM', color: '#e15b5b' },
-            { label: '0.05 GRAM', color: '#e8c56b' },
-            { label: '0.10 GRAM', color: '#1d6dff' },
-            { label: 'SPIN AGAIN', color: '#3dbe8b' },
-            { label: 'GAME OVER', color: '#e15b5b' }
+            { icon: this.kopraIcon(), color: '#e8c56b' },
+            { icon: this.kopraIcon(), color: '#1d6dff' },
+            { icon: this.kopraIcon(), color: '#3dbe8b' },
+            { icon: this.gramIcon(), color: '#e15b5b' },
+            { icon: this.gramIcon(), color: '#e8c56b' },
+            { icon: this.gramIcon(), color: '#1d6dff' },
+            { icon: 'https://cdn-icons-png.flaticon.com/512/17917/17917938.png', color: '#3dbe8b' },
+            { icon: '', color: '#e15b5b' }
         ];
         const segAngle = 360 / segments.length;
         const gradient = segments.map((s, i) => `${s.color} ${i*segAngle}deg ${(i+1)*segAngle}deg`).join(',');
         const labels = segments.map((s, i) => {
             const a = i * segAngle + segAngle/2;
-            return `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${a}deg) translateY(-85px) rotate(-${a}deg);font-size:10px;font-weight:800;color:#1a1406;">${s.label}</div>`;
+            const img = s.icon ? `<img src="${s.icon}" style="width:22px;height:22px;object-fit:contain;">` : '<span style="font-size:18px;">✕</span>';
+            return `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${a}deg) translateY(-80px) rotate(-${a}deg);">${img}</div>`;
         }).join('');
         page.innerHTML = `
+            <div style="margin-bottom:10px;"><button class="hunter-my" onclick="window.app.renderTasks()"><i class="fas fa-arrow-left"></i> Back</button></div>
             <div class="glass-card" style="text-align:center;">
-                <div style="font-weight:800;color:var(--gold);">SPINS: ${this.spins||0}</div>
-                <div class="wheel-container"><div class="wheel-pointer"></div><div class="wheel" style="background:conic-gradient(${gradient});position:relative;">${labels}</div></div>
-                <button class="royal-btn spin-btn" onclick="window.app.doSpin()">SPIN</button>
+                <div style="font-weight:800;color:var(--gold);margin-bottom:8px;">SPINS: ${this.spins||0}</div>
+                <div class="wheel-container" style="box-shadow:0 0 0 8px #c9a227, 0 0 0 12px #8a6d1f, 0 0 30px rgba(232,197,107,.4);border-radius:50%;">
+                    <div class="wheel-pointer"></div>
+                    <div class="wheel" style="background:conic-gradient(${gradient});position:relative;border:4px solid #f0d78c;">${labels}</div>
+                </div>
+                <button class="royal-btn spin-btn" style="width:100%;margin-top:16px;" onclick="window.app.doSpin()">SPIN</button>
                 <div id="spin-result"></div>
             </div>
             <div class="get-more-spins">
                 <div class="hunter-banner">Get More SPINS</div>
-                <div class="daily-card"><div class="daily-header"><div class="daily-title">Complete Tasks</div><button class="royal-btn" onclick="window.app.showPage('tasks-page')">GO</button></div></div>
-                <div class="daily-card"><div class="daily-header"><div class="daily-title">Invite Friends</div><button class="royal-btn" onclick="window.app.showPage('team-page')">GO</button></div></div>
+                <div class="task-card-community"><div class="task-icon"><i class="fas fa-tasks"></i></div><div class="task-info"><h4>Complete Tasks</h4></div><button class="task-btn" onclick="window.app.showPage('tasks-page')">GO</button></div>
+                <div class="task-card-community"><div class="task-icon"><i class="fas fa-users"></i></div><div class="task-info"><h4>Invite Friends</h4></div><button class="task-btn" onclick="window.app.showPage('team-page')">GO</button></div>
             </div>
         `;
     }
