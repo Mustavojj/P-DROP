@@ -174,7 +174,13 @@ const translations = {
         contact_support: "Contact Support",
         ad_loading: "Loading ad...",
         ad_not_completed: "Ad not completed",
-        ad_error: "Failed to load ad"
+        daily_tasks: "Daily Tasks",
+        daily_checkin: "Daily Check-in",
+        watch_reward_ad: "Watch Reward AD",
+        invite_3_friends: "Invite 3 friends",
+        check_news: "Check News",
+        watch: "Watch",
+        rewards_added: "Rewards have been added",
     },
     ar: {
         start: "بدء",
@@ -341,7 +347,13 @@ const translations = {
         contact_support: "تواصل مع الدعم",
         ad_loading: "جارٍ تحميل الإعلان...",
         ad_not_completed: "لم يتم إكمال الإعلان",
-        ad_error: "فشل تحميل الإعلان"
+        daily_tasks: "المهام اليومية",
+        daily_checkin: "تسجيل الدخول اليومي",
+        watch_reward_ad: "شاهد إعلان مكافأة",
+        invite_3_friends: "ادعُ 3 أصدقاء",
+        check_news: "تحقق من الأخبار",
+        watch: "شاهد",
+        rewards_added: "تمت إضافة المكافآت",
     },
     ru: {
         start: "Начать",
