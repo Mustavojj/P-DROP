@@ -833,6 +833,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 mining_balance: 0,
                 referral_gram_earnings: 0,
                 referral_kopra_earnings: 0,
+                referral_spins_earnings: 0,
                 mining_last_claim: getCurrentTime(),
                 verified: false,
                 verification_completed: false,
