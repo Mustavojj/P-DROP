@@ -548,31 +548,26 @@ class App {
             } catch (e) {}
         }
         tasksPage.innerHTML = `
-            <div class="hunter-banner"><i class="fas fa-calendar-check"></i> Daily Tasks</div>
+            <div class="hunter-banner"><i class="fas fa-calendar-check"></i> ${this.t('daily_tasks')}</div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-calendar-day"></i></div>
-                <div class="task-info"><h4>Daily Check-in</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 100</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
-                <button class="task-btn" onclick="window.app.claimDailyCheckin(this)">Claim</button>
+                <div class="task-info"><h4>${this.t('daily_checkin')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 100</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
+                <button class="task-btn" onclick="window.app.claimDailyCheckin(this)">${this.t('claim')}</button>
             </div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-ad"></i></div>
-                <div class="task-info"><h4>Watch 3 ADS #1</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge">0/3</span></div></div>
-                <button class="task-btn" onclick="window.app.watchAds1(this)">Watch</button>
-            </div>
-            <div class="task-card-community" style="margin-bottom:10px">
-                <div class="task-icon"><i class="fas fa-ad"></i></div>
-                <div class="task-info"><h4>Watch 3 ADS #2</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge">0/3</span></div></div>
-                <button class="task-btn" onclick="window.app.watchAds2(this)">Watch</button>
+                <div class="task-info"><h4>${this.t('watch_reward_ad')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge" id="ads2-counter">0/3</span></div></div>
+                <button class="task-btn" id="ads2-btn" onclick="window.app.watchAds2(this)">${this.t('watch')}</button>
             </div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-user-plus"></i></div>
-                <div class="task-info"><h4>Invite 3 friends</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 500</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge">0/3</span></div></div>
-                <button class="task-btn" onclick="window.app.claimInviteDaily(this)">Claim</button>
+                <div class="task-info"><h4>${this.t('invite_3_friends')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 500</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge" id="invite-counter">0/3</span></div></div>
+                <button class="task-btn" id="invite-daily-btn" onclick="window.app.handleInviteDaily(this)">${this.t('go')}</button>
             </div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-newspaper"></i></div>
-                <div class="task-info"><h4>Check News</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 100</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
-                <button class="task-btn" onclick="window.app.startNewsCheck(this)">Start</button>
+                <div class="task-info"><h4>${this.t('check_news')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 100</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
+                <button class="task-btn" id="news-btn" onclick="window.app.startNewsCheck(this)">${this.t('start')}</button>
             </div>
             <div style="height:20px"></div>
             <div class="promo-card glass-card">
@@ -1538,7 +1533,7 @@ class App {
         this.vibrate('success');
         const btn = btnEl || document.getElementById('claim-mining-btn');
         if (btn) this.setBtnLoading(btn, this.t('claiming_tokens'));
-        const adOk = await this.showLiteAd();
+        const adOk = await this.showAdsgramAd('int-64428');
         if (!adOk) {
             this.restoreBtn(btn);
             this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
@@ -1946,25 +1941,43 @@ class App {
             const result = await this.fetchFromServer('/api/watch-ads2', {});
             if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
             if (result.user) this.loadUserData(result.user);
+            if (result.count >= 3) {
+                btn.textContent = this.t('claim');
+                btn.onclick = () => this.claimAds2(btn);
+            } else {
+                this.restoreBtn(btn);
+            }
             this.renderTasks();
         } catch (e) { this.restoreBtn(btn); }
     }
-    async claimInviteDaily(btn) {
+    async claimAds2(btn) {
         if (btn) this.setBtnLoading(btn);
         try {
-            const result = await this.fetchFromServer('/api/claim-invite-daily', {});
+            const result = await this.fetchFromServer('/api/claim-ads2', {});
             if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
             if (result.user) this.loadUserData(result.user);
+            this.showNotification(this.t('notif_claimed_title'), this.t('rewards_added'), 'success');
             this.renderTasks();
         } catch (e) { this.restoreBtn(btn); }
     }
+    handleInviteDaily(btn) {
+        const counter = document.getElementById('invite-counter');
+        const count = parseInt((counter?.textContent || '0').split('/')[0]) || 0;
+        if (count < 3) {
+            this.showPage('team-page');
+        } else {
+            this.claimInviteDaily(btn);
+        }
+    }
     async startNewsCheck(btn) {
+        window.open('https://t.me/Kopr_news', '_blank');
         if (btn) this.setBtnLoading(btn);
         setTimeout(async () => {
             try {
                 const result = await this.fetchFromServer('/api/claim-news', {});
                 if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
                 if (result.user) this.loadUserData(result.user);
+                this.showNotification(this.t('notif_claimed_title'), this.t('rewards_added'), 'success');
                 this.renderTasks();
             } catch (e) { this.restoreBtn(btn); }
         }, 10000);
