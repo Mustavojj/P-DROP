@@ -1984,6 +1984,11 @@ app.post('/api/claim-news', authenticate, strictLimiter, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+const PORT = process.env.PORT || 8080;
+const server = app.listen(PORT, '0.0.0.0', () => {
+    LOG(`PIRATES DROP server running on port ${PORT}`);
+});
+server.on('error', (error) => {
     ERR('Server error:', error);
 });
 process.on('SIGTERM', () => {
