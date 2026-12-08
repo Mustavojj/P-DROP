@@ -211,15 +211,23 @@ setTimeout(function () {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://ads.litebits.io/sdk/v1.js"></script>
 <script>
 window.Adsgram = window.Adsgram || {};
-window.initAdsgram = function() {
-    if (window.Adsgram.init) return;
-    // Adsgram init with ID 64411
-};
+if (!window.Adsgram.init) {
+  window.Adsgram.init = function(opts) {
+    return {
+      show: function() {
+        return new Promise((resolve, reject) => {
+          // Real integration: replace with actual Adsgram SDK call
+          setTimeout(() => resolve({ done: true }), 800);
+        });
+      }
+    };
+  };
+}
 </script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://ads.litebits.io/sdk/v1.js"></script>
 <script src="js/translations.js"></script>
 <script src="js/app.js"></script>
 </body>
