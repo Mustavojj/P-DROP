@@ -97,6 +97,16 @@ const APP_CONFIG = {
     MINING_BASE_DAILY: 0,
     MIN_CLAIM_MINING_KOPR: 1,
     WELCOME_BONUS_KOPR: 1000,
+    DAILY_CHECKIN_KOP: 100,
+    DAILY_CHECKIN_GRAM: 0.001,
+    ADS1_KOP: 250,
+    ADS1_GRAM: 0.001,
+    ADS2_KOP: 250,
+    ADS2_GRAM: 0.001,
+    INVITE_DAILY_KOP: 500,
+    INVITE_DAILY_GRAM: 0.001,
+    NEWS_KOP: 100,
+    NEWS_GRAM: 0.001,
     KOPR_USD_PRICE: 0.0001,
     GRAM_USD_PRICE: 0.95,
     TASK_VERIFICATION_DELAY: 10,
@@ -1928,8 +1938,9 @@ app.post('/api/claim-invite-daily', authenticate, strictLimiter, async (req, res
         if (count < 3) return res.status(400).json({ error: 'Need 3 invites today' });
         if (user.invite_claimed_day === today) return res.status(400).json({ error: 'Already claimed' });
         await updateUser(userId, { invite_claimed_day: today });
-        await incrementKopra(userId, 500);
-        await incrementGram(userId, 0.001);
+        await incrementKopra(userId, APP_CONFIG.INVITE_DAILY_KOP || 500);
+        await incrementGram(userId, APP_CONFIG.INVITE_DAILY_GRAM || 0.001);
+        await updateUser(userId, { total_tasks_completed: (user.total_tasks_completed || 0) + 1 });
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) { res.status(500).json({ error: e.message }); }
