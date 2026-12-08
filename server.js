@@ -97,6 +97,22 @@ const APP_CONFIG = {
     MINING_BASE_DAILY: 0,
     MIN_CLAIM_MINING_KOPR: 1,
     WELCOME_BONUS_KOPR: 1000,
+    SPINS_WELCOME: 5,
+    TREASURES_WELCOME: 0,
+    SPIN_REWARDS: [
+        { type: 'kop', amount: 100, weight: 30 },
+        { type: 'kop', amount: 500, weight: 20 },
+        { type: 'kop', amount: 1000, weight: 1 },
+        { type: 'gram', amount: 0.01, weight: 5 },
+        { type: 'gram', amount: 0.05, weight: 0.1 },
+        { type: 'gram', amount: 0.10, weight: 0 },
+        { type: 'spin', amount: 1, weight: 15 },
+        { type: 'none', amount: 0, weight: 29 }
+    ],
+    TREASURE_KOP_MIN: 100,
+    TREASURE_KOP_MAX: 1000,
+    TREASURE_GRAM_MIN: 0.001,
+    TREASURE_GRAM_MAX: 0.01,
     KOPR_USD_PRICE: 0.0001,
     GRAM_USD_PRICE: 0.95,
     TASK_VERIFICATION_DELAY: 10,
@@ -830,6 +846,9 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 total_tasks_completed: 0,
                 task_count: 0,
                 welcome_bonus: false,
+                spins: APP_CONFIG.SPINS_WELCOME || 5,
+                treasures: APP_CONFIG.TREASURES_WELCOME || 0,
+                used_promos: [],
                 claimed_quests: [],
                 reward_ad_count: 0,
                 reward_ad_day: null,
@@ -1855,6 +1874,89 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
         res.json({ success: true, user: fresh });
     } catch (e) {
         ERR('claim-reward-ad', e);
+        res.status(500).json({ error: e.message });
+    }
+});
+
+function weightedRandom(rewards) {
+    const total = rewards.reduce((s, r) => s + (r.weight || 0), 0);
+    if (total <= 0) return rewards[0];
+    let rand = Math.random() * total;
+    for (const r of rewards) {
+        rand -= (r.weight || 0);
+        if (rand <= 0) return r;
+    }
+    return rewards[rewards.length - 1];
+}
+
+app.post('/api/spin', authenticate, strictLimiter, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const user = await getUser(userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        if ((user.spins || 0) < 1) return res.status(400).json({ error: 'Not enough SPINS' });
+        await updateUser(userId, { spins: (user.spins || 0) - 1 });
+        const reward = weightedRandom(APP_CONFIG.SPIN_REWARDS || []);
+        if (reward.type === 'kop' && reward.amount > 0) await incrementKopra(userId, reward.amount);
+        else if (reward.type === 'gram' && reward.amount > 0) await incrementGram(userId, reward.amount);
+        else if (reward.type === 'spin') await updateUser(userId, { spins: (user.spins || 0) });
+        const fresh = await getUser(userId);
+        res.json({ success: true, reward, user: fresh });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+app.post('/api/open-treasure', authenticate, strictLimiter, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const user = await getUser(userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        if ((user.treasures || 0) < 1) return res.status(400).json({ error: 'Not enough Treasures' });
+        await updateUser(userId, { treasures: (user.treasures || 0) - 1 });
+        const isKop = Math.random() < 0.7;
+        let type = isKop ? 'kop' : 'gram';
+        let amount;
+        if (isKop) {
+            const min = APP_CONFIG.TREASURE_KOP_MIN || 100;
+            const max = APP_CONFIG.TREASURE_KOP_MAX || 1000;
+            amount = Math.floor(min + Math.pow(Math.random(), 1.8) * (max - min));
+            await incrementKopra(userId, amount);
+        } else {
+            const min = APP_CONFIG.TREASURE_GRAM_MIN || 0.001;
+            const max = APP_CONFIG.TREASURE_GRAM_MAX || 0.01;
+            amount = +(min + Math.pow(Math.random(), 1.8) * (max - min)).toFixed(4);
+            await incrementGram(userId, amount);
+        }
+        const fresh = await getUser(userId);
+        res.json({ success: true, reward: { type, amount }, user: fresh });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+app.post('/api/claim-promo', authenticate, strictLimiter, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const { code } = req.body;
+        if (!code) return res.status(400).json({ error: 'Code required' });
+        const promo = await getPromoCode(code.trim().toUpperCase());
+        if (!promo || promo.status !== 'active') return res.status(400).json({ error: 'Invalid code' });
+        const user = await getUser(userId);
+        const used = normalizeClaims(user.used_promos || []);
+        if (used.includes(code.toUpperCase())) return res.status(400).json({ error: 'Already used' });
+        const rType = (promo.reward_type || 'kop').toLowerCase();
+        const rAmount = Number(promo.reward_amount || 0);
+        if (rType === 'kop') await incrementKopra(userId, rAmount);
+        else if (rType === 'gram') await incrementGram(userId, rAmount);
+        else if (rType === 'spins') await updateUser(userId, { spins: (user.spins || 0) + rAmount });
+        else if (rType === 'treasures') await updateUser(userId, { treasures: (user.treasures || 0) + rAmount });
+        else return res.status(400).json({ error: 'Unsupported type' });
+        await incrementPromoUses(code);
+        await updateUser(userId, { used_promos: [...used, code.toUpperCase()] });
+        const fresh = await getUser(userId);
+        res.json({ success: true, reward: { type: rType, amount: rAmount }, user: fresh });
+    } catch (e) {
         res.status(500).json({ error: e.message });
     }
 });
