@@ -1963,6 +1963,23 @@ app.post('/api/claim-news', authenticate, strictLimiter, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+app.post('/api/claim-ads2', authenticate, strictLimiter, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const user = await getUser(userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        const today = getUtcDay();
+        const count = user.ads2_day === today ? (user.ads2_count || 0) : 0;
+        if (count < 3) return res.status(400).json({ error: 'Need 3 ads' });
+        if (user.ads2_claimed_day === today) return res.status(400).json({ error: 'Already claimed' });
+        await updateUser(userId, { ads2_claimed_day: today, total_tasks_completed: (user.total_tasks_completed || 0) + 1 });
+        await incrementKopra(userId, APP_CONFIG.ADS2_KOP || 250);
+        await incrementGram(userId, APP_CONFIG.ADS2_GRAM || 0.001);
+        const fresh = await getUser(userId);
+        res.json({ success: true, user: fresh });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 const PORT = process.env.PORT || 8080;
 const server = app.listen(PORT, '0.0.0.0', () => {
     LOG(`PIRATES DROP server running on port ${PORT}`);
