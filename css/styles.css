@@ -286,3 +286,17 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 .reward-ad-title{margin:0;font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reward-ad-rewards{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .reward-ad-btn{padding:0 14px;font-size:12px;white-space:nowrap;flex-shrink:0}
+
+/* ==== Games ==== */
+.game-card-large{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:24px;padding:20px;margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(232,197,107,.45),0 0 0 1px rgba(232,197,107,.16),0 16px 36px rgba(0,0,0,.4)}
+.game-logo-large{width:72px;height:72px;flex-shrink:0;border-radius:18px;background:var(--inset);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.game-logo-large img{width:100%;height:100%;object-fit:contain}
+.game-info-large{flex:1;min-width:0}
+.game-info-large h3{margin:0;font-size:18px;font-weight:800}
+.game-info-large p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.wheel-container{position:relative;width:280px;height:280px;margin:20px auto}
+.wheel{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 8px #e8c56b}
+.wheel-pointer{position:absolute;top:-12px;left:50%;transform:translateX(-50%);border-left:12px solid transparent;border-right:12px solid transparent;border-top:20px solid #e8c56b;z-index:10}
+.treasure-chest{width:200px;height:200px;margin:20px auto;object-fit:contain}
+.reward-result{text-align:center;padding:20px;background:var(--inset);border-radius:20px;margin:16px 0}
+.reward-result .amount{font-size:28px;font-weight:800;color:var(--gold)}
