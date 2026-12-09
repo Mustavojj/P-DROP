@@ -790,6 +790,14 @@ class App {
     }
     async claimQuest(questId, btn) {
         if (btn) this.setBtnLoading(btn, this.t('claiming'));
+
+        const adOk = await this.showAdsgramAd('int-64428');
+        if (!adOk) {
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
+            return;
+        }
+        
         try {
             const result = await this.fetchFromServer('/api/claim-quest', { questId });
             if (result.success && result.user) {
@@ -1045,6 +1053,14 @@ class App {
         if (!input || !input.value.trim()) return;
         const btn = btnEl || document.getElementById('promo-submit');
         if (btn) this.setBtnLoading(btn, this.t('claiming'));
+
+        const adOk = await this.showAdsgramAd('int-64428');
+        if (!adOk) {
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
+            return;
+        }
+        
         try {
             const result = await this.fetchFromServer('/api/claim-promo-code', { code: input.value.trim() });
             if (result.success) {
@@ -1564,6 +1580,14 @@ class App {
         this.vibrate('success');
         const btn = btnEl || document.getElementById('claim-mining-btn');
         if (btn) this.setBtnLoading(btn, this.t('claiming_tokens'));
+
+        const adOk = await this.showAdsgramAd('int-64428');
+        if (!adOk) {
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
+            return;
+        }
+        
         try {
             const result = await this.fetchFromServer('/api/claim-mining', {});
             if (result.error) {
