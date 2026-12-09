@@ -57,6 +57,11 @@ class App {
         this.ads2_count = 0;
         this.ads2_day = null;
         this.ads2_claimed_day = null;
+        this.daily_checkin_day = null;
+        this.invite_today_count = 0;
+        this.invite_today_day = null;
+        this.invite_claimed_day = null;
+        this.news_claimed_day = null;
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -564,26 +569,39 @@ class App {
         const ads2Ready = ads2Count >= 3 && !ads2Claimed;
         const ads2BtnLabel = ads2Claimed ? this.t('claimed') : (ads2Ready ? this.t('claim') : this.t('watch'));
         const ads2BtnDisabled = ads2Claimed ? 'disabled' : '';
+        const inviteCount = this.invite_today_day === today ? Math.min(3, this.invite_today_count || 0) : 0;
+        const inviteClaimed = this.invite_claimed_day === today;
+        const inviteReady = inviteCount >= 3 && !inviteClaimed;
+        const inviteBtnLabel = inviteClaimed ? this.t('claimed') : (inviteReady ? this.t('claim') : this.t('go'));
+        const inviteBtnDisabled = inviteClaimed ? 'disabled' : '';
+        const dailyKop = this.config.DAILY_CHECKIN_KOP ?? 100;
+        const dailyGram = this.config.DAILY_CHECKIN_GRAM ?? 0.001;
+        const ads2Kop = this.config.ADS2_KOP ?? 250;
+        const ads2Gram = this.config.ADS2_GRAM ?? 0.002;
+        const inviteKop = this.config.INVITE_DAILY_KOP ?? 500;
+        const inviteGram = this.config.INVITE_DAILY_GRAM ?? 0.002;
+        const newsKop = this.config.NEWS_KOP ?? 100;
+        const newsGram = this.config.NEWS_GRAM ?? 0.001;
         tasksPage.innerHTML = `
             <div class="hunter-banner"><i class="fas fa-calendar-check"></i> ${this.t('daily_tasks')}</div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-calendar-day"></i></div>
-                <div class="task-info"><h4>${this.t('daily_checkin')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 100</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
+                <div class="task-info"><h4>${this.t('daily_checkin')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> ${dailyKop}</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> ${dailyGram}</span></div></div>
                 <button class="task-btn" onclick="window.app.claimDailyCheckin(this)">${this.t('claim')}</button>
             </div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-ad"></i></div>
-                <div class="task-info"><h4>${this.t('watch_reward_ad')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge" id="ads2-counter">${ads2Count}/3</span></div></div>
+                <div class="task-info"><h4>${this.t('watch_reward_ad')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> ${ads2Kop}</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> ${ads2Gram}</span><span class="reward-badge" id="ads2-counter">${ads2Count}/3</span></div></div>
                 <button class="task-btn" id="ads2-btn" ${ads2BtnDisabled}>${ads2BtnLabel}</button>
             </div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-user-plus"></i></div>
-                <div class="task-info"><h4>${this.t('invite_3_friends')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 500</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge" id="invite-counter">0/3</span></div></div>
-                <button class="task-btn" id="invite-daily-btn" onclick="window.app.handleInviteDaily(this)">${this.t('go')}</button>
+                <div class="task-info"><h4>${this.t('invite_3_friends')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> ${inviteKop}</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> ${inviteGram}</span><span class="reward-badge" id="invite-counter">${inviteCount}/3</span></div></div>
+                <button class="task-btn" id="invite-daily-btn" ${inviteBtnDisabled}>${inviteBtnLabel}</button>
             </div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-newspaper"></i></div>
-                <div class="task-info"><h4>${this.t('check_news')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 100</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span></div></div>
+                <div class="task-info"><h4>${this.t('check_news')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> ${newsKop}</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> ${newsGram}</span></div></div>
                 <button class="task-btn" id="news-btn" onclick="window.app.startNewsCheck(this)">${this.t('start')}</button>
             </div>
             <div style="height:20px"></div>
@@ -610,6 +628,16 @@ class App {
                 ads2Btn.onclick = () => this.claimAds2(ads2Btn);
             } else {
                 ads2Btn.onclick = () => this.watchAds2(ads2Btn);
+            }
+        }
+        const inviteBtn = document.getElementById('invite-daily-btn');
+        if (inviteBtn) {
+            if (inviteClaimed) {
+                inviteBtn.onclick = null;
+            } else if (inviteReady) {
+                inviteBtn.onclick = () => this.claimInviteDaily(inviteBtn);
+            } else {
+                inviteBtn.onclick = () => this.showPage('team-page');
             }
         }
         const myBtn = document.getElementById('my-tasks-btn-tasks');
@@ -653,7 +681,7 @@ class App {
         }
         if (user.invite_claimed_day === today) {
             const btn = document.getElementById('invite-daily-btn');
-            if (btn) { btn.disabled = true; btn.textContent = this.t('claimed'); }
+            if (btn) { btn.disabled = true; btn.textContent = this.t('claimed'); btn.onclick = null; }
         }
         if (user.news_claimed_day === today) {
             const btn = document.getElementById('news-btn');
@@ -1940,12 +1968,14 @@ class App {
         } catch (e) { this.restoreBtn(btn); }
     }
     handleInviteDaily(btn) {
-        const counter = document.getElementById('invite-counter');
-        const count = parseInt((counter?.textContent || '0').split('/')[0]) || 0;
-        if (count < 3) {
-            this.showPage('team-page');
-        } else {
+        const today = new Date().toISOString().slice(0, 10);
+        const count = this.invite_today_day === today ? Math.min(3, this.invite_today_count || 0) : 0;
+        const claimed = this.invite_claimed_day === today;
+        if (claimed) return;
+        if (count >= 3) {
             this.claimInviteDaily(btn);
+        } else {
+            this.showPage('team-page');
         }
     }
     async claimInviteDaily(btn) {
