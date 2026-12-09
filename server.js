@@ -99,8 +99,6 @@ const APP_CONFIG = {
     WELCOME_BONUS_KOPR: 1000,
     DAILY_CHECKIN_KOP: 100,
     DAILY_CHECKIN_GRAM: 0.001,
-    ADS1_KOP: 250,
-    ADS1_GRAM: 0.001,
     ADS2_KOP: 250,
     ADS2_GRAM: 0.002,
     INVITE_DAILY_KOP: 500,
@@ -843,6 +841,8 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 claimed_quests: [],
                 reward_ad_count: 0,
                 reward_ad_day: null,
+                invite_today_count: 0,
+                invite_today_day: null,
                 state: 'active',
                 created_at: getCurrentTime()
             };
@@ -1276,10 +1276,15 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
                     const refGram = APP_CONFIG.REFERRAL_REWARD_GRAM || 0.02;
                     const refKopr = APP_CONFIG.REFERRAL_REWARD_KOPR || 250;
                     const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
+                    const today = getUtcDay();
+                    const sameDay = referrer.invite_today_day === today;
+                    const newInviteCount = sameDay ? (referrer.invite_today_count || 0) + 1 : 1;
                     await updateUser(referrer.id, {
                         verified_referrals: (referrer.verified_referrals || 0) + 1,
                         referral_gram_earnings: (referrer.referral_gram_earnings || 0) + refGram,
-                        referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr
+                        referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr,
+                        invite_today_count: newInviteCount,
+                        invite_today_day: today
                     });
                     await incrementGram(referrer.id, refGram);
                     await incrementKopra(referrer.id, refKopr);
@@ -1881,30 +1886,10 @@ app.post('/api/daily-checkin', authenticate, strictLimiter, async (req, res) => 
         const today = getUtcDay();
         if (user.daily_checkin_day === today) return res.status(400).json({ error: 'Already claimed today' });
         await updateUser(userId, { daily_checkin_day: today });
-        await incrementKopra(userId, 100);
-        await incrementGram(userId, 0.001);
+        await incrementKopra(userId, APP_CONFIG.DAILY_CHECKIN_KOP || 100);
+        await incrementGram(userId, APP_CONFIG.DAILY_CHECKIN_GRAM || 0.001);
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
-    } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-app.post('/api/watch-ads1', authenticate, strictLimiter, async (req, res) => {
-    try {
-        const userId = req._userId;
-        const user = await getUser(userId);
-        if (!user) return res.status(404).json({ error: 'User not found' });
-        const today = getUtcDay();
-        let count = user.ads1_day === today ? (user.ads1_count || 0) : 0;
-        if (count >= 3) return res.status(400).json({ error: 'Daily limit reached' });
-        count += 1;
-        const updates = { ads1_count: count, ads1_day: today };
-        if (count >= 3) {
-            await incrementKopra(userId, 250);
-            await incrementGram(userId, 0.001);
-        }
-        await updateUser(userId, updates);
-        const fresh = await getUser(userId);
-        res.json({ success: true, user: fresh, count });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -1917,12 +1902,7 @@ app.post('/api/watch-ads2', authenticate, strictLimiter, async (req, res) => {
         let count = user.ads2_day === today ? (user.ads2_count || 0) : 0;
         if (count >= 3) return res.status(400).json({ error: 'Daily limit reached' });
         count += 1;
-        const updates = { ads2_count: count, ads2_day: today };
-        if (count >= 3) {
-            await incrementKopra(userId, 250);
-            await incrementGram(userId, 0.001);
-        }
-        await updateUser(userId, updates);
+        await updateUser(userId, { ads2_count: count, ads2_day: today });
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh, count });
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -1939,8 +1919,7 @@ app.post('/api/claim-invite-daily', authenticate, strictLimiter, async (req, res
         if (user.invite_claimed_day === today) return res.status(400).json({ error: 'Already claimed' });
         await updateUser(userId, { invite_claimed_day: today });
         await incrementKopra(userId, APP_CONFIG.INVITE_DAILY_KOP || 500);
-        await incrementGram(userId, APP_CONFIG.INVITE_DAILY_GRAM || 0.001);
-        await updateUser(userId, { total_tasks_completed: (user.total_tasks_completed || 0) + 1 });
+        await incrementGram(userId, APP_CONFIG.INVITE_DAILY_GRAM || 0.002);
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -1956,8 +1935,8 @@ app.post('/api/claim-news', authenticate, strictLimiter, async (req, res) => {
         const check = await checkUserInChannel(userId, 'Kopr_news');
         if (check.status !== 'member') return res.status(400).json({ error: 'Must join the channel first' });
         await updateUser(userId, { news_claimed_day: today });
-        await incrementKopra(userId, 100);
-        await incrementGram(userId, 0.001);
+        await incrementKopra(userId, APP_CONFIG.NEWS_KOP || 100);
+        await incrementGram(userId, APP_CONFIG.NEWS_GRAM || 0.001);
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -1972,9 +1951,9 @@ app.post('/api/claim-ads2', authenticate, strictLimiter, async (req, res) => {
         const count = user.ads2_day === today ? (user.ads2_count || 0) : 0;
         if (count < 3) return res.status(400).json({ error: 'Need 3 ads' });
         if (user.ads2_claimed_day === today) return res.status(400).json({ error: 'Already claimed' });
-        await updateUser(userId, { ads2_claimed_day: today, total_tasks_completed: (user.total_tasks_completed || 0) + 1 });
+        await updateUser(userId, { ads2_claimed_day: today });
         await incrementKopra(userId, APP_CONFIG.ADS2_KOP || 250);
-        await incrementGram(userId, APP_CONFIG.ADS2_GRAM || 0.001);
+        await incrementGram(userId, APP_CONFIG.ADS2_GRAM || 0.002);
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) { res.status(500).json({ error: e.message }); }
