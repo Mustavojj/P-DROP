@@ -54,7 +54,9 @@ class App {
         this.claimedQuests = [];
         this.openedVerifyTasks = new Set();
         this._taskLoadingTimers = new Map();
-        this._liteAds = null;
+        this.ads2_count = 0;
+        this.ads2_day = null;
+        this.ads2_claimed_day = null;
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -555,6 +557,13 @@ class App {
                 if (fresh.completedTasks) fresh.completedTasks.forEach(id => this.userCompletedTasks.add(id));
             } catch (e) {}
         }
+        const today = new Date().toISOString().slice(0, 10);
+        const sameDay = this.ads2_day === today;
+        const ads2Count = sameDay ? Math.min(3, this.ads2_count || 0) : 0;
+        const ads2Claimed = this.ads2_claimed_day === today;
+        const ads2Ready = ads2Count >= 3 && !ads2Claimed;
+        const ads2BtnLabel = ads2Claimed ? this.t('claimed') : (ads2Ready ? this.t('claim') : this.t('watch'));
+        const ads2BtnDisabled = ads2Claimed ? 'disabled' : '';
         tasksPage.innerHTML = `
             <div class="hunter-banner"><i class="fas fa-calendar-check"></i> ${this.t('daily_tasks')}</div>
             <div class="task-card-community" style="margin-bottom:10px">
@@ -564,8 +573,8 @@ class App {
             </div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-ad"></i></div>
-                <div class="task-info"><h4>${this.t('watch_reward_ad')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge" id="ads2-counter">0/3</span></div></div>
-                <button class="task-btn" id="ads2-btn" onclick="window.app.watchAds2(this)">${this.t('watch')}</button>
+                <div class="task-info"><h4>${this.t('watch_reward_ad')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 250</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.001</span><span class="reward-badge" id="ads2-counter">${ads2Count}/3</span></div></div>
+                <button class="task-btn" id="ads2-btn" ${ads2BtnDisabled}>${ads2BtnLabel}</button>
             </div>
             <div class="task-card-community" style="margin-bottom:10px">
                 <div class="task-icon"><i class="fas fa-user-plus"></i></div>
@@ -593,6 +602,16 @@ class App {
             <div id="partner-tasks-container" class="tasks-list" style="display:none;"><div class="task-loading"><i class="fas fa-spinner fa-pulse"></i><p>${this.t('loading')}</p></div></div>
             ${this.questsHtml()}
         `;
+        const ads2Btn = document.getElementById('ads2-btn');
+        if (ads2Btn) {
+            if (ads2Claimed) {
+                ads2Btn.onclick = null;
+            } else if (ads2Ready) {
+                ads2Btn.onclick = () => this.claimAds2(ads2Btn);
+            } else {
+                ads2Btn.onclick = () => this.watchAds2(ads2Btn);
+            }
+        }
         const myBtn = document.getElementById('my-tasks-btn-tasks');
         if (myBtn) myBtn.addEventListener('click', () => { this.vibrate('light'); this.showMyTasksModal(); });
         const addBtn = document.getElementById('add-community-task-btn-tasks');
@@ -630,10 +649,6 @@ class App {
         const user = this;
         if (user.daily_checkin_day === today) {
             const btn = document.querySelector('[onclick*="claimDailyCheckin"]');
-            if (btn) { btn.disabled = true; btn.textContent = this.t('claimed'); }
-        }
-        if (user.ads2_claimed_day === today || (user.ads2_day === today && (user.ads2_count || 0) >= 3)) {
-            const btn = document.getElementById('ads2-btn');
             if (btn) { btn.disabled = true; btn.textContent = this.t('claimed'); }
         }
         if (user.invite_claimed_day === today) {
@@ -727,35 +742,6 @@ class App {
         }, 5000);
         this._taskLoadingTimers.set(key, timer);
     }
-    initLiteAds() {
-        if (!window.LiteBitsAds) return;
-        try {
-            this._liteAds = new window.LiteBitsAds({
-                apiKey: 'lba_e07459313f8a8b1fb77486e78b698ee7',
-                placementId: '0d3cc331-55ad-4a66-985b-9343d45f0cf1',
-                baseUrl: 'https://ads.litebits.io',
-            });
-            this._liteAds.on('rewarded', (r) => { console.log('LiteBits rewarded:', r); });
-            this._liteAds.on('nofill', () => { console.log('LiteBits: no ad available'); });
-        } catch (e) {
-            console.error('LiteBits init failed:', e);
-        }
-    }
-
-    async showLiteAd() {
-        if (!this._liteAds) return true;
-        try {
-            const result = await this._liteAds.show();
-            if (result && (result.status === 'rewarded' || result.rewarded || result.success)) return true;
-            if (result && (result.status === 'nofill' || result.status === 'error' || result.status === 'timeout')) return true;
-            return false;
-        } catch (e) {
-            const msg = String(e?.message || '').toLowerCase();
-            if (msg.includes('closed') || msg.includes('skipped')) return false;
-            return true;
-        }
-    }
-    
     async claimWelcome() {
         const btn = document.getElementById('claim-welcome-btn');
         if (btn) btn.disabled = true;
@@ -776,12 +762,6 @@ class App {
     }
     async claimQuest(questId, btn) {
         if (btn) this.setBtnLoading(btn, this.t('claiming'));
-        const adOk = await this.showLiteAd();
-        if (!adOk) {
-            this.restoreBtn(btn);
-            this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
-            return;
-        }
         try {
             const result = await this.fetchFromServer('/api/claim-quest', { questId });
             if (result.success && result.user) {
@@ -1037,12 +1017,6 @@ class App {
         if (!input || !input.value.trim()) return;
         const btn = btnEl || document.getElementById('promo-submit');
         if (btn) this.setBtnLoading(btn, this.t('claiming'));
-        const adOk = await this.showAdsgramAd('64411');
-        if (!adOk) {
-            this.restoreBtn(btn);
-            this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
-            return;
-        }
         try {
             const result = await this.fetchFromServer('/api/claim-promo-code', { code: input.value.trim() });
             if (result.success) {
@@ -1562,12 +1536,6 @@ class App {
         this.vibrate('success');
         const btn = btnEl || document.getElementById('claim-mining-btn');
         if (btn) this.setBtnLoading(btn, this.t('claiming_tokens'));
-        const adOk = await this.showAdsgramAd('int-64428');
-        if (!adOk) {
-            this.restoreBtn(btn);
-            this.showNotification(this.t('notif_error_title'), this.t('ad_not_completed'), 'error');
-            return false;
-        }
         try {
             const result = await this.fetchFromServer('/api/claim-mining', {});
             if (result.error) {
@@ -1873,7 +1841,6 @@ class App {
                 this.tg = window.Telegram.WebApp;
                 this.tg.ready();
                 this.tg.expand();
-                this.initLiteAds();
                 this.tgUser = this.tg.initDataUnsafe?.user || null;
                 const startParam = this.tg.initDataUnsafe?.start_param || '';
                 if (startParam) {
@@ -1951,17 +1918,6 @@ class App {
             this.renderTasks();
         } catch (e) { this.restoreBtn(btn); }
     }
-    async watchAds1(btn) {
-        if (btn) this.setBtnLoading(btn);
-        const adOk = await this.showLiteAd();
-        if (!adOk) { this.restoreBtn(btn); return; }
-        try {
-            const result = await this.fetchFromServer('/api/watch-ads1', {});
-            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
-            if (result.user) this.loadUserData(result.user);
-            this.renderTasks();
-        } catch (e) { this.restoreBtn(btn); }
-    }
     async watchAds2(btn) {
         if (btn) this.setBtnLoading(btn);
         const adOk = await this.showAdsgramAd('int-64428');
@@ -1970,12 +1926,6 @@ class App {
             const result = await this.fetchFromServer('/api/watch-ads2', {});
             if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
             if (result.user) this.loadUserData(result.user);
-            if (result.count >= 3) {
-                btn.textContent = this.t('claim');
-                btn.onclick = () => this.claimAds2(btn);
-            } else {
-                this.restoreBtn(btn);
-            }
             this.renderTasks();
         } catch (e) { this.restoreBtn(btn); }
     }
@@ -1997,6 +1947,16 @@ class App {
         } else {
             this.claimInviteDaily(btn);
         }
+    }
+    async claimInviteDaily(btn) {
+        if (btn) this.setBtnLoading(btn);
+        try {
+            const result = await this.fetchFromServer('/api/claim-invite-daily', {});
+            if (result.error) { this.showNotification(this.t('notif_error_title'), result.error, 'error'); this.restoreBtn(btn); return; }
+            if (result.user) this.loadUserData(result.user);
+            this.showNotification(this.t('notif_claimed_title'), this.t('rewards_added'), 'success');
+            this.renderTasks();
+        } catch (e) { this.restoreBtn(btn); }
     }
     async startNewsCheck(btn) {
         window.open('https://t.me/Kopr_news', '_blank');
