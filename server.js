@@ -372,7 +372,7 @@ async function authenticate(req, res, next) {
             return res.status(401).json({ error: 'No token provided' });
         }
         const decoded = jwt.verify(token, JWT_SECRET);
-        const user = await getUser(decoded.userId);
+        const user = await getUserCached(decoded.userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
         if (user.state === 'ban') return res.status(403).json({ error: 'Account banned', banned: true });
         req._userId = decoded.userId;
@@ -436,7 +436,7 @@ setInterval(() => {
 }, 60 * 1000);
 
 const userCache = new Map();
-const USER_CACHE_TTL = 30 * 1000;
+const USER_CACHE_TTL = 120 * 1000;
 
 function invalidateUserCache(userId) {
     if (userId !== undefined && userId !== null) userCache.delete(String(userId));
@@ -445,7 +445,7 @@ function invalidateUserCache(userId) {
 setInterval(() => {
     const now = Date.now();
     for (const [k, v] of userCache.entries()) {
-        if (now - v.ts > 2 * 60 * 1000) userCache.delete(k);
+        if (now - v.ts > 5 * 60 * 1000) userCache.delete(k);
     }
 }, 60 * 1000);
 
