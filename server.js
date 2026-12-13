@@ -4,7 +4,7 @@ const cors = require('cors');
 const jwt = require('jsonwebtoken');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
-const { createClient } = require('@supabase/supabase-js');
+const { Pool } = require('pg');
 require('dotenv').config();
 
 const app = express();
@@ -20,7 +20,7 @@ app.use(express.json());
 const IS_PROD = process.env.NODE_ENV === 'production';
 const LOG = IS_PROD ? () => {} : (...a) => console.log(...a);
 const WARN = IS_PROD ? () => {} : (...a) => console.warn(...a);
-const ERR = IS_PROD ? () => {} : (...a) => console.error(...a);
+const ERR = (...a) => console.error(...a);
 
 const bannedIps = new Set();
 
@@ -35,7 +35,40 @@ app.use((req, res, next) => {
 
 app.use(cookieParser());
 
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: IS_PROD ? { rejectUnauthorized: false } : false,
+    max: 20,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000
+});
+
+pool.on('error', (err) => {
+    ERR('❌ Unexpected PostgreSQL pool error:', err.message);
+});
+
+(async () => {
+    try {
+        const client = await pool.connect();
+        await client.query('SELECT NOW()');
+        client.release();
+        console.log('✅ Database connected successfully!');
+    } catch (err) {
+        console.error('❌ Database connection failed:', err.message);
+        console.error('Make sure DATABASE_URL is set correctly.');
+    }
+})();
+
+async function dbQuery(text, params = []) {
+    try {
+        const result = await pool.query(text, params);
+        return result;
+    } catch (error) {
+        ERR('❌ DB Query Error:', error.message, '| Query:', text, '| Params:', params);
+        throw error;
+    }
+}
+
 const JWT_SECRET = process.env.JWT_SECRET || 'pirates-secret-key-change-in-production';
 const BOT_TOKEN = process.env.BOT_TOKEN;
 
@@ -310,14 +343,12 @@ async function getAllActiveTasks(category) {
     if (c && c.data && (now - c.ts) < TASKS_CACHE_TTL) {
         return c.data;
     }
-    const { data, error } = await supabase
-        .from('tasks')
-        .select('id,name,url,category,total,total_completed,reward,reward_kopra,status,owner,created_at')
-        .eq('category', category)
-        .eq('status', 'active')
-        .order('created_at', { ascending: true });
-    if (error) throw error;
-    tasksCache[category] = { data: data || [], ts: now };
+    const result = await dbQuery(
+        `SELECT id,name,url,category,total,total_completed,reward,reward_kopra,status,owner,created_at
+         FROM tasks WHERE category = $1 AND status = 'active' ORDER BY created_at ASC`,
+        [category]
+    );
+    tasksCache[category] = { data: result.rows || [], ts: now };
     return tasksCache[category].data;
 }
 
@@ -450,9 +481,13 @@ setInterval(() => {
 }, 60 * 1000);
 
 async function getUser(userId) {
-    const { data, error } = await supabase.from('users').select('*').eq('id', userId).single();
-    if (error) return null;
-    return data;
+    try {
+        const result = await dbQuery('SELECT * FROM users WHERE id = $1 LIMIT 1', [userId]);
+        return result.rows[0] || null;
+    } catch (e) {
+        ERR('getUser error:', e.message);
+        return null;
+    }
 }
 
 async function getUserCached(userId) {
@@ -465,48 +500,82 @@ async function getUserCached(userId) {
 }
 
 async function updateUser(userId, updates) {
-    const { data, error } = await supabase.from('users').update(updates).eq('id', userId).select().single();
-    if (error) throw error;
-    invalidateUserCache(userId);
-    return data;
+    const keys = Object.keys(updates);
+    if (keys.length === 0) return await getUser(userId);
+    const setClause = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');
+    const values = keys.map(k => updates[k]);
+    values.push(userId);
+    try {
+        const result = await dbQuery(
+            `UPDATE users SET ${setClause} WHERE id = $${values.length} RETURNING *`,
+            values
+        );
+        invalidateUserCache(userId);
+        return result.rows[0] || null;
+    } catch (error) {
+        ERR('updateUser error:', error.message);
+        throw error;
+    }
 }
 
 async function incrementGram(userId, amount) {
-    const { data, error } = await supabase.rpc('increment_gram', { user_id: userId, amount: amount });
-    if (error) throw error;
-    invalidateUserCache(userId);
-    return data;
+    try {
+        const result = await dbQuery(
+            'UPDATE users SET gram_balance = COALESCE(gram_balance, 0) + $1 WHERE id = $2 RETURNING *',
+            [amount, userId]
+        );
+        invalidateUserCache(userId);
+        return result.rows[0] || null;
+    } catch (error) {
+        ERR('incrementGram error:', error.message);
+        throw error;
+    }
 }
 
 async function incrementKopra(userId, amount) {
-    const { data, error } = await supabase.rpc('increment_kopra', { user_id: userId, amount: amount });
-    if (error) throw error;
-    invalidateUserCache(userId);
-    return data;
+    try {
+        const result = await dbQuery(
+            'UPDATE users SET kopra_balance = COALESCE(kopra_balance, 0) + $1 WHERE id = $2 RETURNING *',
+            [amount, userId]
+        );
+        invalidateUserCache(userId);
+        return result.rows[0] || null;
+    } catch (error) {
+        ERR('incrementKopra error:', error.message);
+        throw error;
+    }
 }
 
 async function incrementMining(userId, amount) {
-    const { data, error } = await supabase.rpc('increment_mining', { user_id: userId, amount: amount });
-    if (error) throw error;
-    invalidateUserCache(userId);
-    return data;
+    try {
+        const result = await dbQuery(
+            'UPDATE users SET mining_balance = COALESCE(mining_balance, 0) + $1 WHERE id = $2 RETURNING *',
+            [amount, userId]
+        );
+        invalidateUserCache(userId);
+        return result.rows[0] || null;
+    } catch (error) {
+        ERR('incrementMining error:', error.message);
+        throw error;
+    }
 }
 
 async function incrementPromoUses(code) {
-    const { data: promo } = await supabase.from('promo_codes').select('*').eq('code', code).single();
-    if (promo) {
-        await supabase.from('promo_codes').update({ total_uses: (promo.total_uses || 0) + 1 }).eq('code', code);
+    try {
+        await dbQuery('UPDATE promo_codes SET total_uses = COALESCE(total_uses, 0) + 1 WHERE code = $1', [code]);
+    } catch (e) {
+        WARN('incrementPromoUses error:', e.message);
     }
 }
 
 async function getActivePromoCodes(userId) {
-    const { data } = await supabase.from('promo_codes').select('*').eq('status', 'active').order('created_at', { ascending: false });
-    return data || [];
+    const result = await dbQuery('SELECT * FROM promo_codes WHERE status = $1 ORDER BY created_at DESC', ['active']);
+    return result.rows || [];
 }
 
 async function getPromoCode(code) {
-    const { data } = await supabase.from('promo_codes').select('*').eq('code', code).single();
-    return data;
+    const result = await dbQuery('SELECT * FROM promo_codes WHERE code = $1 LIMIT 1', [code]);
+    return result.rows[0] || null;
 }
 
 async function checkUserInChannel(userId, chatId) {
@@ -590,8 +659,8 @@ async function getCompletedTasks(userId, skipCache) {
         const c = completedTasksCache.get(key);
         if (c && (Date.now() - c.ts) < COMPLETED_TASKS_TTL) return c.data;
     }
-    const { data } = await supabase.from('user_completed_tasks').select('task_id').eq('user_id', userId);
-    const set = new Set((data || []).map(c => c.task_id));
+    const result = await dbQuery('SELECT task_id FROM user_completed_tasks WHERE user_id = $1', [userId]);
+    const set = new Set((result.rows || []).map(c => c.task_id));
     completedTasksCache.set(key, { data: set, ts: Date.now() });
     return set;
 }
@@ -609,18 +678,23 @@ async function getTasks(category, userId) {
 }
 
 async function createWithdrawal(data) {
-    const { data: result, error } = await supabase.from('withdrawals').insert([data]).select().single();
-    if (error) throw error;
-    return result;
+    const keys = Object.keys(data);
+    const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
+    const values = keys.map(k => data[k]);
+    const result = await dbQuery(
+        `INSERT INTO withdrawals (${keys.join(', ')}) VALUES (${placeholders}) RETURNING *`,
+        values
+    );
+    return result.rows[0];
 }
 
 async function isMemoUsed(memo) {
-    const { data } = await supabase.from('used_memos').select('memo').eq('memo', memo).maybeSingle();
-    return !!data;
+    const result = await dbQuery('SELECT memo FROM used_memos WHERE memo = $1 LIMIT 1', [memo]);
+    return result.rows.length > 0;
 }
 
 async function recordMemo(memo, userId) {
-    await supabase.from('used_memos').insert([{ memo, user_id: userId, created_at: getCurrentTime() }]);
+    await dbQuery('INSERT INTO used_memos (memo, user_id, created_at) VALUES ($1, $2, $3)', [memo, userId, getCurrentTime()]);
 }
 
 app.get('/health', (req, res) => {
@@ -793,13 +867,9 @@ app.post('/api/auth', authLimiter, async (req, res) => {
 
         if (!existingUser) {
             if (deviceId) {
-                const { data: deviceUsers } = await supabase
-                    .from('users')
-                    .select('id')
-                    .eq('device_id', deviceId)
-                    .limit(1);
-                if (deviceUsers && deviceUsers.length > 0) {
-                    ERR('/api/auth multi-account ban:', telegramUser.id, 'device owner:', deviceUsers[0].id);
+                const deviceResult = await dbQuery('SELECT id FROM users WHERE device_id = $1 LIMIT 1', [deviceId]);
+                if (deviceResult.rows && deviceResult.rows.length > 0) {
+                    ERR('/api/auth multi-account ban:', telegramUser.id, 'device owner:', deviceResult.rows[0].id);
                     if (req._clientIp) bannedIps.add(req._clientIp);
                     return res.status(403).json({ error: 'Account banned', banned: true });
                 }
@@ -846,10 +916,23 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 state: 'active',
                 created_at: getCurrentTime()
             };
-            const { data, error } = await supabase.from('users').insert([newUser]).select().single();
-            if (error) throw error;
-            existingUser = data;
+
+            const keys = Object.keys(newUser);
+            const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
+            const values = keys.map(k => {
+                if (k === 'claimed_quests' && Array.isArray(newUser[k])) {
+                    return JSON.stringify(newUser[k]);
+                }
+                return newUser[k];
+            });
+
+            const insertResult = await dbQuery(
+                `INSERT INTO users (${keys.join(', ')}) VALUES (${placeholders}) RETURNING *`,
+                values
+            );
+            existingUser = insertResult.rows[0];
             isNewUser = true;
+
             if (referredBy) {
                 const referrer = await getUser(referredBy);
                 if (referrer) {
@@ -954,16 +1037,16 @@ app.post('/api/refresh', authenticate, async (req, res) => {
 app.post('/api/get-user', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
-        const [user, wResp, completedTasks] = await Promise.all([
+        const [user, wResult, completedTasks] = await Promise.all([
             getUserCached(userId),
-            supabase.from('withdrawals').select('id,amount,fees,gram_amount,wallet,status,timestamp,tx_id,tx_hash').eq('user_id', userId).order('timestamp', { ascending: false }).limit(5),
+            dbQuery('SELECT id,amount,fees,gram_amount,wallet,status,timestamp,tx_id,tx_hash FROM withdrawals WHERE user_id = $1 ORDER BY timestamp DESC LIMIT 5', [userId]),
             getCompletedTasks(userId)
         ]);
         if (!user) return res.status(404).json({ error: 'User not found' });
         res.json({
             success: true,
             user,
-            withdrawals: wResp.data || [],
+            withdrawals: wResult.rows || [],
             completedTasks: Array.from(completedTasks),
             miningPending: getMiningPending(user)
         });
@@ -1033,23 +1116,21 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
         const minClaim = APP_CONFIG.MIN_CLAIM_MINING_KOPR || 1;
         const claimAmount = Math.round(pending * 10000) / 10000;
         if (claimAmount < minClaim) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 error: `Minimum claim: ${minClaim} KOP`,
                 pending: pending,
                 mining_balance: Number(user.mining_balance || 0),
                 welcome_bonus: user.welcome_bonus
             });
         }
-        const { data: locked } = await supabase
-            .from('users')
-            .update({ mining_last_claim: getCurrentTime() })
-            .eq('id', userId)
-            .eq('mining_last_claim', user.mining_last_claim)
-            .select()
-            .single();
-        if (!locked) {
+        const lockResult = await dbQuery(
+            'UPDATE users SET mining_last_claim = $1 WHERE id = $2 AND mining_last_claim = $3 RETURNING *',
+            [getCurrentTime(), userId, user.mining_last_claim]
+        );
+        if (!lockResult.rows[0]) {
             await updateUser(userId, { mining_last_claim: getCurrentTime() });
         }
+        invalidateUserCache(userId);
         await incrementMining(userId, claimAmount);
         const freshUser = await getUser(userId);
         res.json({
@@ -1073,7 +1154,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
 
         const specialTask = APP_CONFIG.SPECIAL_TASKS.find(t => t.id === taskId);
         if (specialTask) {
-            const completed = user.completed_special_tasks || [];
+            const completed = Array.isArray(user.completed_special_tasks) ? user.completed_special_tasks : [];
             if (completed.includes(specialTask.id)) {
                 return res.status(400).json({ error: 'Task already completed' });
             }
@@ -1102,8 +1183,9 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             });
         }
 
-        const { data: task, error: taskErr } = await supabase.from('tasks').select('*').eq('id', taskId).single();
-        if (taskErr || !task) return res.status(404).json({ error: 'Task not found' });
+        const taskResult = await dbQuery('SELECT * FROM tasks WHERE id = $1 LIMIT 1', [taskId]);
+        const task = taskResult.rows[0];
+        if (!task) return res.status(404).json({ error: 'Task not found' });
 
         if (task.category !== 'community' && task.category !== 'partner') {
             return res.status(400).json({ error: 'Invalid task category' });
@@ -1137,12 +1219,9 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         const rewardGram = task.reward || APP_CONFIG.SOCIAL_TASK_REWARD || 0.001;
         const rewardKopra = task.reward_kopra || APP_CONFIG.TASK_REWARD_KOPR || 100;
 
-        const { error: insertErr } = await supabase.from('user_completed_tasks').insert([{
-            user_id: userId,
-            task_id: taskId,
-            completed_at: getCurrentTime()
-        }]);
-        if (insertErr) {
+        try {
+            await dbQuery('INSERT INTO user_completed_tasks (user_id, task_id, completed_at) VALUES ($1, $2, $3)', [userId, taskId, getCurrentTime()]);
+        } catch (insertErr) {
             const msg = String(insertErr.message || '').toLowerCase();
             if (insertErr.code === '23505' || msg.includes('duplicate') || msg.includes('unique')) {
                 invalidateCompletedTasksCache(userId);
@@ -1152,7 +1231,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         }
         invalidateCompletedTasksCache(userId);
 
-        await supabase.from('tasks').update({ total_completed: (task.total_completed || 0) + 1 }).eq('id', taskId);
+        await dbQuery('UPDATE tasks SET total_completed = COALESCE(total_completed, 0) + 1 WHERE id = $1', [taskId]);
         invalidateTasksCache(task.category);
 
         if (rewardGram > 0) {
@@ -1182,7 +1261,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         if (task.owner && task.owner !== userId && task.status !== 'completed') {
             const newCompleted = (task.total_completed || 0) + 1;
             if (newCompleted >= (task.total || 0)) {
-                await supabase.from('tasks').update({ status: 'completed' }).eq('id', taskId);
+                await dbQuery('UPDATE tasks SET status = $1 WHERE id = $2', ['completed', taskId]);
                 invalidateTasksCache(task.category);
                 sendTelegramMessage(task.owner, [
                     '✅ <b>Task Completed!</b>',
@@ -1216,7 +1295,7 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
 
         const minTasks = APP_CONFIG.MIN_TASKS_FOR_VERIFY || 5;
         if (Number(user.total_tasks_completed || 0) < minTasks) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 error: `Complete at least ${minTasks} tasks first (${user.total_tasks_completed || 0}/${minTasks})`
             });
         }
@@ -1339,21 +1418,12 @@ app.post('/api/claim-promo-code', authenticate, strictLimiter, async (req, res) 
         if (promo.owner === userId) {
             return res.status(400).json({ error: 'Cannot use your own code' });
         }
-        const { data: usedData } = await supabase
-            .from('used_promo_codes')
-            .select('*')
-            .eq('user_id', userId)
-            .eq('code', code)
-            .maybeSingle();
-        if (usedData) {
+        const usedResult = await dbQuery('SELECT * FROM used_promo_codes WHERE user_id = $1 AND code = $2 LIMIT 1', [userId, code]);
+        if (usedResult.rows.length > 0) {
             return res.status(400).json({ error: 'Promo code already used' });
         }
         setPromoCooldown(userId);
-        await supabase.from('used_promo_codes').insert([{
-            user_id: userId,
-            code: code,
-            used_at: getCurrentTime()
-        }]);
+        await dbQuery('INSERT INTO used_promo_codes (user_id, code, used_at) VALUES ($1, $2, $3)', [userId, code, getCurrentTime()]);
         await incrementPromoUses(code);
         const rewardText = promo.reward || 'Reward';
         const gramMatch = rewardText.match(/([0-9.]+)\s*GRAM/i);
@@ -1391,13 +1461,8 @@ app.post('/api/tasks/:category', authenticate, async (req, res) => {
 app.post('/api/my-tasks', authenticate, async (req, res) => {
     try {
         const userId = req._userId;
-        const { data: tasks } = await supabase
-            .from('tasks')
-            .select('*')
-            .eq('owner', userId)
-            .eq('category', 'community')
-            .order('created_at', { ascending: false });
-        res.json({ success: true, tasks: tasks || [] });
+        const result = await dbQuery('SELECT * FROM tasks WHERE owner = $1 AND category = $2 ORDER BY created_at DESC', [userId, 'community']);
+        res.json({ success: true, tasks: result.rows || [] });
     } catch (error) {
         ERR('/api/my-tasks', req._userId, req.ip, error);
         res.status(500).json({ error: error.message });
@@ -1408,12 +1473,13 @@ app.post('/api/delete-task', authenticate, strictLimiter, async (req, res) => {
     try {
         const userId = req._userId;
         const { taskId } = req.body;
-        const { data: task } = await supabase.from('tasks').select('*').eq('id', taskId).single();
+        const taskResult = await dbQuery('SELECT * FROM tasks WHERE id = $1 LIMIT 1', [taskId]);
+        const task = taskResult.rows[0];
         if (!task) return res.status(404).json({ error: 'Task not found' });
         if (task.owner !== userId) {
             return res.status(403).json({ error: 'Not your task' });
         }
-        await supabase.from('tasks').delete().eq('id', taskId);
+        await dbQuery('DELETE FROM tasks WHERE id = $1', [taskId]);
         invalidateTasksCache(task.category);
         res.json({ success: true });
     } catch (error) {
@@ -1504,28 +1570,15 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
             return res.status(500).json({ error: 'Failed to verify payment' });
         }
 
-        const { data: usedTx } = await supabase
-            .from('used_memos')
-            .select('memo')
-            .eq('memo', txHash)
-            .maybeSingle();
-        if (usedTx) return res.status(400).json({ error: 'This payment already approved!' });
+        const usedTxResult = await dbQuery('SELECT memo FROM used_memos WHERE memo = $1 LIMIT 1', [txHash]);
+        if (usedTxResult.rows.length > 0) return res.status(400).json({ error: 'This payment already approved!' });
 
-        const { data: newTask, error: taskError } = await supabase.from('tasks').insert([{
-            id: memo,
-            name: taskData.name,
-            url: taskData.link,
-            category: category,
-            owner: userId,
-            total: total,
-            total_completed: 0,
-            reward: reward,
-            reward_kopra: rewardKopra,
-            verification: taskData.verification || false,
-            status: 'active',
-            created_at: getCurrentTime()
-        }]).select().single();
-        if (taskError) throw taskError;
+        const taskInsertResult = await dbQuery(
+            `INSERT INTO tasks (id, name, url, category, owner, total, total_completed, reward, reward_kopra, verification, status, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+            [memo, taskData.name, taskData.link, category, userId, total, 0, reward, rewardKopra, taskData.verification || false, 'active', getCurrentTime()]
+        );
+        const newTask = taskInsertResult.rows[0];
 
         await recordMemo(txHash, userId);
 
@@ -1591,39 +1644,25 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         if (!user.verified) {
             return res.status(400).json({ error: 'Account not verified' });
         }
-        if ((user.verified_referrals || 0) < 0) {
-            return res.status(400).json({
-                error: `Error, please try again later`
-            });
-        }
 
-        const { data: lockResult, error: lockError } = await supabase
-            .from('users')
-            .update({
-                gram_balance: userBalance - gram,
-                last_withdraw_time: now
-            })
-            .eq('id', userId)
-            .eq('gram_balance', user.gram_balance)
-            .select()
-            .single();
+        const lockUpdate = await dbQuery(
+            'UPDATE users SET gram_balance = $1, last_withdraw_time = $2 WHERE id = $3 AND gram_balance = $4 RETURNING *',
+            [userBalance - gram, now, userId, user.gram_balance]
+        );
 
-        if (lockError || !lockResult) {
-            const { data: retryResult, error: retryError } = await supabase
-                .from('users')
-                .update({
-                    gram_balance: userBalance - gram,
-                    last_withdraw_time: now
-                })
-                .eq('id', userId)
-                .select()
-                .single();
-            if (retryError || !retryResult) {
+        let lockResult = lockUpdate.rows[0];
+        if (!lockResult) {
+            const retryUpdate = await dbQuery(
+                'UPDATE users SET gram_balance = $1, last_withdraw_time = $2 WHERE id = $3 RETURNING *',
+                [userBalance - gram, now, userId]
+            );
+            lockResult = retryUpdate.rows[0];
+            if (!lockResult) {
                 return res.status(429).json({ error: 'Please try again later.' });
             }
         }
         invalidateUserCache(userId);
-        
+
         const isWhitelisted = WITHDRAW_WHITELIST.includes(String(userId));
         let status = 'pending';
         let trackId = 'MANUAL';
@@ -1643,10 +1682,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                     description: `Withdraw ${netGram} GRAM for user ${userId}`
                 });
                 if (!payout || !payout.success) {
-                    await supabase.from('users').update({
-                        gram_balance: user.gram_balance,
-                        last_withdraw_time: user.last_withdraw_time || 0
-                    }).eq('id', userId);
+                    await dbQuery('UPDATE users SET gram_balance = $1, last_withdraw_time = $2 WHERE id = $3', [user.gram_balance, user.last_withdraw_time || 0, userId]);
                     invalidateUserCache(userId);
                     return res.status(500).json({ error: payout?.message || payout?.error || 'Payout failed' });
                 }
@@ -1654,26 +1690,23 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                 status = 'processing';
                 txHash = payout?.data?.tx_hash || payout?.txHash || null;
             } catch (e) {
-                await supabase.from('users').update({
-                    gram_balance: user.gram_balance,
-                    last_withdraw_time: user.last_withdraw_time || 0
-                }).eq('id', userId);
+                await dbQuery('UPDATE users SET gram_balance = $1, last_withdraw_time = $2 WHERE id = $3', [user.gram_balance, user.last_withdraw_time || 0, userId]);
                 invalidateUserCache(userId);
                 throw e;
             }
         }
 
         const withdrawal = await createWithdrawal({
-                user_id: userId,
-                amount: gram,
-                fees: fees,
-                gram_amount: netGram,
-                wallet: walletAddress,
-                status: status,
-                timestamp: now,
-                tx_id: trackId,
-                tx_hash: txHash
-            });
+            user_id: userId,
+            amount: gram,
+            fees: fees,
+            gram_amount: netGram,
+            wallet: walletAddress,
+            status: status,
+            timestamp: now,
+            tx_id: trackId,
+            tx_hash: txHash
+        });
 
         sendTelegramMessage(userId, [
             '📤 <b>Withdrawal Request Received</b>',
@@ -1715,14 +1748,12 @@ app.post('/api/claim-welcome', authenticate, strictLimiter, async (req, res) => 
             return res.status(400).json({ error: 'Welcome bonus already claimed' });
         }
         const amount = Number(APP_CONFIG.WELCOME_BONUS_KOPR || 1000);
-        const { data: locked, error: lockError } = await supabase
-            .from('users')
-            .update({ welcome_bonus: true })
-            .eq('id', userId)
-            .eq('welcome_bonus', false)
-            .select()
-            .single();
-        if (lockError || !locked) {
+        const lockUpdate = await dbQuery(
+            'UPDATE users SET welcome_bonus = true WHERE id = $1 AND welcome_bonus = false RETURNING *',
+            [userId]
+        );
+        const locked = lockUpdate.rows[0];
+        if (!locked) {
             return res.status(400).json({ error: 'Welcome bonus already claimed' });
         }
         invalidateUserCache(userId);
@@ -1730,7 +1761,7 @@ app.post('/api/claim-welcome', authenticate, strictLimiter, async (req, res) => 
             await incrementKopra(userId, amount);
             await incrementMining(userId, amount);
         } catch (payError) {
-            await supabase.from('users').update({ welcome_bonus: false }).eq('id', userId);
+            await dbQuery('UPDATE users SET welcome_bonus = false WHERE id = $1', [userId]);
             invalidateUserCache(userId);
             throw payError;
         }
@@ -1768,13 +1799,12 @@ app.post('/api/claim-quest', authenticate, strictLimiter, async (req, res) => {
             return res.status(400).json({ error: 'Quest is not complete' });
         }
         const nextClaims = [...claims, questId];
-        const { data: locked, error: lockError } = await supabase
-            .from('users')
-            .update({ claimed_quests: nextClaims })
-            .eq('id', userId)
-            .select()
-            .single();
-        if (lockError || !locked) {
+        const lockUpdate = await dbQuery(
+            'UPDATE users SET claimed_quests = $1 WHERE id = $2 RETURNING *',
+            [JSON.stringify(nextClaims), userId]
+        );
+        const locked = lockUpdate.rows[0];
+        if (!locked) {
             return res.status(400).json({ error: 'Failed to claim quest' });
         }
         invalidateUserCache(userId);
@@ -1782,7 +1812,8 @@ app.post('/api/claim-quest', authenticate, strictLimiter, async (req, res) => {
             if (quest.kopr > 0) await incrementKopra(userId, Number(quest.kopr));
             if (quest.gram > 0) await incrementGram(userId, Number(quest.gram));
         } catch (payError) {
-            await supabase.from('users').update({ claimed_quests: user.claimed_quests || [] }).eq('id', userId);
+            const rollbackClaims = user.claimed_quests ? (typeof user.claimed_quests === 'string' ? user.claimed_quests : JSON.stringify(user.claimed_quests)) : '[]';
+            await dbQuery('UPDATE users SET claimed_quests = $1 WHERE id = $2', [rollbackClaims, userId]);
             invalidateUserCache(userId);
             throw payError;
         }
@@ -1831,9 +1862,9 @@ app.post('/api/prepare-share', authenticate, async (req, res) => {
         const data = await response.json();
         if (!data.ok) throw new Error(data.description || 'Failed to prepare');
         res.json({ success: true, msg_id: data.result.id });
-    } catch (e) { 
+    } catch (e) {
         ERR('prepare-share error:', e);
-        res.status(500).json({ error: e.message }); 
+        res.status(500).json({ error: e.message });
     }
 });
 
