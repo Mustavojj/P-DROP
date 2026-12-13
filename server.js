@@ -1591,7 +1591,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         if (!user.verified) {
             return res.status(400).json({ error: 'Account not verified' });
         }
-        if ((user.verified_referrals || 0) < 1) {
+        if ((user.verified_referrals || 0) < 0) {
             return res.status(400).json({
                 error: `Error, please try again later`
             });
