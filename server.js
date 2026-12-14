@@ -69,6 +69,18 @@ async function dbQuery(text, params = []) {
     }
 }
 
+function toNum(v, fallback = 0) {
+    if (v === null || v === undefined) return fallback;
+    const n = parseFloat(v);
+    return isNaN(n) ? fallback : n;
+}
+
+function toInt(v, fallback = 0) {
+    if (v === null || v === undefined) return fallback;
+    const n = parseInt(v, 10);
+    return isNaN(n) ? fallback : n;
+}
+
 const JWT_SECRET = process.env.JWT_SECRET || 'pirates-secret-key-change-in-production';
 const BOT_TOKEN = process.env.BOT_TOKEN;
 
@@ -217,11 +229,11 @@ function getCurrentTime() {
 
 function getMiningPending(user) {
     if (!user) return 0;
-    const balance = Number(user.kopra_balance || 0) + Number(user.mining_balance || 0);
+    const balance = toNum(user.kopra_balance) + toNum(user.mining_balance);
     if (balance <= 0) return 0;
     const rate = APP_CONFIG.MINING_DAILY_RATE || 0.02;
     const daily = balance * rate;
-    const last = Number(user.mining_last_claim || user.created_at || Date.now());
+    const last = toNum(user.mining_last_claim, toNum(user.created_at, Date.now()));
     const now = Date.now();
     if (last > now) return 0;
     const elapsedDays = (now - last) / 86400000;
@@ -254,9 +266,9 @@ function findQuest(questId) {
 
 function questProgress(user, type) {
     if (type === 'verify') return user.verified ? 1 : 0;
-    if (type === 'tasks') return Number(user.total_tasks_completed || 0);
-    if (type === 'earn') return Number(user.kopra_balance || 0);
-    if (type === 'invite') return Number(user.verified_referrals || 0);
+    if (type === 'tasks') return toInt(user.total_tasks_completed);
+    if (type === 'earn') return toNum(user.kopra_balance);
+    if (type === 'invite') return toInt(user.verified_referrals);
     return 0;
 }
 
@@ -519,9 +531,10 @@ async function updateUser(userId, updates) {
 
 async function incrementGram(userId, amount) {
     try {
+        const safeAmount = toNum(amount);
         const result = await dbQuery(
             'UPDATE users SET gram_balance = COALESCE(gram_balance, 0) + $1 WHERE id = $2 RETURNING *',
-            [amount, userId]
+            [safeAmount, userId]
         );
         invalidateUserCache(userId);
         return result.rows[0] || null;
@@ -533,9 +546,10 @@ async function incrementGram(userId, amount) {
 
 async function incrementKopra(userId, amount) {
     try {
+        const safeAmount = toNum(amount);
         const result = await dbQuery(
             'UPDATE users SET kopra_balance = COALESCE(kopra_balance, 0) + $1 WHERE id = $2 RETURNING *',
-            [amount, userId]
+            [safeAmount, userId]
         );
         invalidateUserCache(userId);
         return result.rows[0] || null;
@@ -547,9 +561,10 @@ async function incrementKopra(userId, amount) {
 
 async function incrementMining(userId, amount) {
     try {
+        const safeAmount = toNum(amount);
         const result = await dbQuery(
             'UPDATE users SET mining_balance = COALESCE(mining_balance, 0) + $1 WHERE id = $2 RETURNING *',
-            [amount, userId]
+            [safeAmount, userId]
         );
         invalidateUserCache(userId);
         return result.rows[0] || null;
@@ -667,7 +682,7 @@ async function getCompletedTasks(userId, skipCache) {
 async function getTasks(category, userId) {
     let tasks = await getAllActiveTasks(category);
     if (category !== 'verify') {
-        tasks = tasks.filter(t => (t.total_completed || 0) < (t.total || 0));
+        tasks = tasks.filter(t => toInt(t.total_completed) < toInt(t.total));
     }
     if (userId) {
         const completedIds = await getCompletedTasks(userId);
@@ -798,9 +813,9 @@ class OxaPay {
 async function notifyWithdrawalConfirmed(withdrawal) {
     try {
         if (!withdrawal || !withdrawal.user_id) return;
-        const amountTotal = Number(withdrawal.amount || 0);
-        const fee = Number(withdrawal.fees || 0);
-        const net = Number(withdrawal.gram_amount || Math.max(0, amountTotal - fee));
+        const amountTotal = toNum(withdrawal.amount);
+        const fee = toNum(withdrawal.fees);
+        const net = toNum(withdrawal.gram_amount, Math.max(0, amountTotal - fee));
         const lines = [
             '✅ <b>Your Withdrawal Approved!</b>',
             '',
@@ -935,7 +950,7 @@ app.post('/api/auth', authLimiter, async (req, res) => {
             if (referredBy) {
                 const referrer = await getUser(referredBy);
                 if (referrer) {
-                    await updateUser(referredBy, { total_referrals: (referrer.total_referrals || 0) + 1 });
+                    await updateUser(referredBy, { total_referrals: toInt(referrer.total_referrals) + 1 });
                     const referredName = telegramUser.first_name || telegramUser.username || 'Friend';
                     const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
                     const refGram = APP_CONFIG.REFERRAL_REWARD_GRAM || 0.02;
@@ -1085,13 +1100,13 @@ app.post('/api/mining-info', authenticate, async (req, res) => {
         const user = await getUserCached(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
         const pending = getMiningPending(user);
-        const miningBalance = Number(user.mining_balance || 0);
-        const baseBalance = Number(user.kopra_balance || 0) + miningBalance;
+        const miningBalance = toNum(user.mining_balance);
+        const baseBalance = toNum(user.kopra_balance) + miningBalance;
         const dailyRate = APP_CONFIG.MINING_DAILY_RATE || 0.02;
         res.json({
             success: true,
             miningBalance: miningBalance,
-            kopraBalance: user.kopra_balance || 0,
+            kopraBalance: toNum(user.kopra_balance),
             pending: pending,
             dailyReward: baseBalance * dailyRate,
             dailyRate: dailyRate,
@@ -1118,7 +1133,7 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
             return res.status(400).json({
                 error: `Minimum claim: ${minClaim} KOP`,
                 pending: pending,
-                mining_balance: Number(user.mining_balance || 0),
+                mining_balance: toNum(user.mining_balance),
                 welcome_bonus: user.welcome_bonus
             });
         }
@@ -1171,7 +1186,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             const updatedCompleted = [...completed, specialTask.id];
             await updateUser(userId, {
                 completed_special_tasks: updatedCompleted,
-                task_count: (user.task_count || 0) + 1
+                task_count: toInt(user.task_count) + 1
             });
             const freshUser = await getUser(userId);
             return res.json({
@@ -1199,7 +1214,7 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             return res.status(400).json({ error: 'Task already completed' });
         }
 
-        if ((task.total_completed || 0) >= (task.total || 0)) {
+        if (toInt(task.total_completed) >= toInt(task.total)) {
             return res.status(400).json({ error: 'Task is full' });
         }
 
@@ -1215,8 +1230,8 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
             }
         }
 
-        const rewardGram = task.reward || APP_CONFIG.SOCIAL_TASK_REWARD || 0.001;
-        const rewardKopra = task.reward_kopra || APP_CONFIG.TASK_REWARD_KOPR || 100;
+        const rewardGram = toNum(task.reward, APP_CONFIG.SOCIAL_TASK_REWARD || 0.001);
+        const rewardKopra = toNum(task.reward_kopra, APP_CONFIG.TASK_REWARD_KOPR || 100);
 
         try {
             await dbQuery('INSERT INTO user_completed_tasks (user_id, task_id, completed_at) VALUES ($1, $2, $3)', [userId, taskId, getCurrentTime()]);
@@ -1230,8 +1245,24 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         }
         invalidateCompletedTasksCache(userId);
 
-        await dbQuery('UPDATE tasks SET total_completed = COALESCE(total_completed, 0) + 1 WHERE id = $1', [taskId]);
+        const updateTaskResult = await dbQuery(
+            'UPDATE tasks SET total_completed = COALESCE(total_completed, 0) + 1 WHERE id = $1 RETURNING total_completed, total, status, name, owner, category',
+            [taskId]
+        );
         invalidateTasksCache(task.category);
+
+        const updatedTask = updateTaskResult.rows[0];
+        if (updatedTask && toInt(updatedTask.total_completed) >= toInt(updatedTask.total) && updatedTask.status !== 'completed') {
+            await dbQuery('UPDATE tasks SET status = $1 WHERE id = $2', ['completed', taskId]);
+            invalidateTasksCache(task.category);
+            if (updatedTask.owner) {
+                sendTelegramMessage(updatedTask.owner, [
+                    '✅ <b>Task Completed!</b>',
+                    '',
+                    `📋 Your task <b>${updatedTask.name}</b> has been completed!`
+                ].join('\n'), miniAppButton('Check')).catch(() => {});
+            }
+        }
 
         if (rewardGram > 0) {
             await incrementGram(userId, rewardGram);
@@ -1241,32 +1272,22 @@ app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => 
         }
 
         await updateUser(userId, {
-            total_tasks_completed: (user.total_tasks_completed || 0) + 1,
-            task_count: (user.task_count || 0) + 1
+            total_tasks_completed: toInt(user.total_tasks_completed) + 1,
+            task_count: toInt(user.task_count) + 1
         });
 
         if (rewardGram > 0 && user.referred_by) {
             const referrer = await getUser(user.referred_by);
             if (referrer) {
                 const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
-                const commission = rewardGram * (percent / 100);
+                const commission = toNum(rewardGram) * (percent / 100);
                 if (commission > 0) {
                     await incrementGram(referrer.id, commission);
-                    await updateUser(referrer.id, { referral_gram_earnings: (referrer.referral_gram_earnings || 0) + commission });
+                    const curEarn = toNum(referrer.referral_gram_earnings);
+                    await updateUser(referrer.id, {
+                        referral_gram_earnings: toNum(curEarn + commission, 0)
+                    });
                 }
-            }
-        }
-
-        if (task.owner && task.owner !== userId && task.status !== 'completed') {
-            const newCompleted = (task.total_completed || 0) + 1;
-            if (newCompleted >= (task.total || 0)) {
-                await dbQuery('UPDATE tasks SET status = $1 WHERE id = $2', ['completed', taskId]);
-                invalidateTasksCache(task.category);
-                sendTelegramMessage(task.owner, [
-                    '✅ <b>Task Completed!</b>',
-                    '',
-                    `📋 Your task <b>${task.name}</b> has been completed!`
-                ].join('\n'), miniAppButton('Check')).catch(() => {});
             }
         }
 
@@ -1293,9 +1314,9 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
         }
 
         const minTasks = APP_CONFIG.MIN_TASKS_FOR_VERIFY || 5;
-        if (Number(user.total_tasks_completed || 0) < minTasks) {
+        if (toInt(user.total_tasks_completed) < minTasks) {
             return res.status(400).json({
-                error: `Complete at least ${minTasks} tasks first (${user.total_tasks_completed || 0}/${minTasks})`
+                error: `Complete at least ${minTasks} tasks first (${toInt(user.total_tasks_completed)}/${minTasks})`
             });
         }
 
@@ -1351,16 +1372,19 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
                         device_id: user.device_id
                     });
                 } else {
-                    const refGram = APP_CONFIG.REFERRAL_REWARD_GRAM || 0.02;
-                    const refKopr = APP_CONFIG.REFERRAL_REWARD_KOPR || 250;
+                    const refGram = toNum(APP_CONFIG.REFERRAL_REWARD_GRAM || 0.02);
+                    const refKopr = toNum(APP_CONFIG.REFERRAL_REWARD_KOPR || 250);
                     const percent = APP_CONFIG.REFERRAL_TASKS_PERCENTAGE || 10;
                     const today = getUtcDay();
                     const sameDay = referrer.invite_today_day === today;
-                    const newInviteCount = sameDay ? (referrer.invite_today_count || 0) + 1 : 1;
+                    const newInviteCount = sameDay ? toInt(referrer.invite_today_count) + 1 : 1;
+                    const curVerified = toInt(referrer.verified_referrals);
+                    const curGram = toNum(referrer.referral_gram_earnings);
+                    const curKopr = toNum(referrer.referral_kopra_earnings);
                     await updateUser(referrer.id, {
-                        verified_referrals: (referrer.verified_referrals || 0) + 1,
-                        referral_gram_earnings: (referrer.referral_gram_earnings || 0) + refGram,
-                        referral_kopra_earnings: (referrer.referral_kopra_earnings || 0) + refKopr,
+                        verified_referrals: curVerified + 1,
+                        referral_gram_earnings: toNum(curGram + refGram),
+                        referral_kopra_earnings: toNum(curKopr + refKopr),
                         invite_today_count: newInviteCount,
                         invite_today_day: today
                     });
@@ -1411,7 +1435,7 @@ app.post('/api/claim-promo-code', authenticate, strictLimiter, async (req, res) 
         if (!promo || promo.status !== 'active') {
             return res.status(400).json({ error: 'Invalid promo code' });
         }
-        if ((promo.total_uses || 0) >= promo.max_uses) {
+        if (toInt(promo.total_uses) >= toInt(promo.max_uses)) {
             return res.status(400).json({ error: 'Promo code expired' });
         }
         if (promo.owner === userId) {
@@ -1608,7 +1632,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         }
         const now = Date.now();
         const cooldownMs = 1 * 24 * 60 * 60 * 1000;
-        if (user.last_withdraw_time && (now - user.last_withdraw_time) < cooldownMs) {
+        if (user.last_withdraw_time && (now - toNum(user.last_withdraw_time)) < cooldownMs) {
             return res.status(400).json({ error: 'You can withdraw one time each 24 hour.' });
         }
         if (!walletAddress || !walletAddress.startsWith('UQ') || walletAddress.length < 20) {
@@ -1618,8 +1642,8 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         if (isNaN(gram) || gram <= 0) {
             return res.status(400).json({ error: 'Invalid amount' });
         }
-        const userBalance = Number(user.gram_balance || 0);
-        const tolerance = Number(APP_CONFIG.WITHDRAW_BALANCE_TOLERANCE || 0.01);
+        const userBalance = toNum(user.gram_balance);
+        const tolerance = toNum(APP_CONFIG.WITHDRAW_BALANCE_TOLERANCE, 0.01);
         if (gram > userBalance) {
             const diff = gram - userBalance;
             const allowedDiff = userBalance * tolerance;
@@ -1629,7 +1653,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
                 return res.status(400).json({ error: 'Insufficient GRAM balance' });
             }
         }
-        const fees = APP_CONFIG.WITHDRAWAL_FEES;
+        const fees = toNum(APP_CONFIG.WITHDRAWAL_FEES);
         const netGram = gram - fees;
         if (netGram <= 0) {
             return res.status(400).json({ error: `Amount must be greater than fees (${fees} GRAM)` });
@@ -1746,7 +1770,7 @@ app.post('/api/claim-welcome', authenticate, strictLimiter, async (req, res) => 
         if (user.welcome_bonus !== false) {
             return res.status(400).json({ error: 'Welcome bonus already claimed' });
         }
-        const amount = Number(APP_CONFIG.WELCOME_BONUS_KOPR || 1000);
+        const amount = toNum(APP_CONFIG.WELCOME_BONUS_KOPR || 1000);
         const lockUpdate = await dbQuery(
             'UPDATE users SET welcome_bonus = true WHERE id = $1 AND welcome_bonus = false RETURNING *',
             [userId]
@@ -1872,7 +1896,7 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
         const userId = req._userId;
         const user = await getUser(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
-        const last = user.last_reward_ad || 0;
+        const last = toNum(user.last_reward_ad);
         const now = Date.now();
         if (now - last < 5 * 60 * 1000) {
             const remaining = Math.ceil((5 * 60 * 1000 - (now - last)) / 1000);
@@ -1880,7 +1904,7 @@ app.post('/api/claim-reward-ad', authenticate, async (req, res) => {
         }
 
         const today = new Date().toISOString().slice(0, 10);
-        let currentCount = Number(user.reward_ad_count || 0);
+        let currentCount = toInt(user.reward_ad_count);
         if (user.reward_ad_day !== today) {
             currentCount = 0;
         }
@@ -1929,7 +1953,7 @@ app.post('/api/watch-ads2', authenticate, strictLimiter, async (req, res) => {
         const user = await getUser(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
         const today = getUtcDay();
-        let count = user.ads2_day === today ? (user.ads2_count || 0) : 0;
+        let count = user.ads2_day === today ? toInt(user.ads2_count) : 0;
         if (count >= 3) return res.status(400).json({ error: 'Daily limit reached' });
         count += 1;
         await updateUser(userId, { ads2_count: count, ads2_day: today });
@@ -1944,7 +1968,7 @@ app.post('/api/claim-invite-daily', authenticate, strictLimiter, async (req, res
         const user = await getUser(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
         const today = getUtcDay();
-        const count = user.invite_today_day === today ? (user.invite_today_count || 0) : 0;
+        const count = user.invite_today_day === today ? toInt(user.invite_today_count) : 0;
         if (count < 3) return res.status(400).json({ error: 'Need 3 invites today' });
         if (user.invite_claimed_day === today) return res.status(400).json({ error: 'Already claimed' });
         await updateUser(userId, { invite_claimed_day: today });
@@ -1978,7 +2002,7 @@ app.post('/api/claim-ads2', authenticate, strictLimiter, async (req, res) => {
         const user = await getUser(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
         const today = getUtcDay();
-        const count = user.ads2_day === today ? (user.ads2_count || 0) : 0;
+        const count = user.ads2_day === today ? toInt(user.ads2_count) : 0;
         if (count < 3) return res.status(400).json({ error: 'Need 3 ads' });
         if (user.ads2_claimed_day === today) return res.status(400).json({ error: 'Already claimed' });
         await updateUser(userId, { ads2_claimed_day: today });
