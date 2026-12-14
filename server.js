@@ -1146,6 +1146,7 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
         }
         invalidateUserCache(userId);
         await incrementMining(userId, claimAmount);
+        await incrementKopra(userId, claimAmount);
         const freshUser = await getUser(userId);
         res.json({
             success: true,
