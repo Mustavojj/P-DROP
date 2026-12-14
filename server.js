@@ -148,7 +148,7 @@ const APP_CONFIG = {
     MINI_APP_URL: 'https://t.me/KOP333BOT/app',
     NEW_TASK_CHAT: '@Kopr_chat',
     REWARD_AD_DAILY_LIMIT: 20,
-    MIN_TASKS_FOR_VERIFY: 5,
+    MIN_TASKS_FOR_VERIFY: 3,
     OFFICIAL_LINKS: [
         { id: 'official_channel', icon: 'fa-bullhorn', url: 'https://t.me/Kopr_news', titles: { en: 'Official Channel', ar: 'القناة الرسمية', ru: 'Официальный канал', fa: 'کانال رسمی' } },
         { id: 'payouts_channel', icon: 'fa-sack-dollar', url: 'https://t.me/Kopr_payo', titles: { en: 'Payouts Channel', ar: 'قناة المدفوعات', ru: 'Канал выплат', fa: 'کانال پرداخت‌ها' } },
@@ -188,8 +188,7 @@ const APP_CONFIG = {
     SPECIAL_TASKS: [
         { id: 'task_join_news', title: 'KOP News', description: '', url: 'https://t.me/kopr_news', icon: 'fa-users', reward: 0 },
         { id: 'task_join_payouts', title: 'KOP Payouts', description: '', url: 'https://t.me/kopr_payo', icon: 'fa-money-bill-wave', reward: 0 },
-        { id: 'task_join_chat', title: 'KOP Chat', description: '', url: 'https://t.me/kopr_chat', icon: 'fa-wallet', reward: 0 },
-        { id: 'task_join_ref', title: 'Get referrals', description: '', url: 'https://t.me/REFS2', icon: 'fa-users', reward: 0 },
+        { id: 'task_join_chat', title: 'KOP Chat', description: '', url: 'https://t.me/kopr_chat', icon: 'fa-wallet', reward: 0 }
     ]
 };
 
