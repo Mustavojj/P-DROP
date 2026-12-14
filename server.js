@@ -2014,6 +2014,37 @@ app.post('/api/claim-ads2', authenticate, strictLimiter, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+app.get('/api/fix-completed-tasks', async (req, res) => {
+    const secret = process.env.MANUAL_CHECK_KEY || 'change-me';
+    if (req.query.key !== secret) {
+        return res.status(403).json({ success: false, error: 'Forbidden' });
+    }
+    try {
+        const result = await dbQuery(
+            `SELECT id, name, owner, total, total_completed FROM tasks
+             WHERE status = 'active' AND COALESCE(total_completed, 0) >= COALESCE(total, 0)`
+        );
+        const tasks = result.rows || [];
+        const fixed = [];
+        for (const t of tasks) {
+            await dbQuery('UPDATE tasks SET status = $1 WHERE id = $2', ['completed', t.id]);
+            if (t.owner) {
+                sendTelegramMessage(t.owner, [
+                    '✅ <b>Task Completed!</b>',
+                    '',
+                    `📋 Your task <b>${t.name}</b> has been completed!`
+                ].join('\n'), miniAppButton('Check')).catch(() => {});
+            }
+            fixed.push({ id: t.id, name: t.name, owner: t.owner, total: t.total, total_completed: t.total_completed });
+        }
+        invalidateTasksCache();
+        res.json({ success: true, fixed_count: fixed.length, fixed });
+    } catch (e) {
+        ERR('/api/fix-completed-tasks', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 const PORT = process.env.PORT || 8080;
 const server = app.listen(PORT, '0.0.0.0', () => {
     LOG(`PIRATES DROP server running on port ${PORT}`);
