@@ -1718,7 +1718,7 @@ class App {
 
         page.innerHTML = `
             <div class="withdraw-card glass-card">
-                <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM ${this.t('balance')}</div><div class="wb-amount"> ${this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">$${this.formatUsd(gramUsd)}</div></div>
+                <div class="wallet-balance-compact"><img src="https://i.postimg.cc/9X84wfjj/file-00000000a28c82108b5683cd04b269ee.png" alt="KOP" style="width:38px;height:38px;border-radius:50% !important;object-fit:cover;flex-shrink:0;"><div class="wb-info"><div class="wb-label">KOP \( {this.t('balance')}</div><div class="wb-amount"> \){this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_gram')}</label>
                     <div class="input-wrapper">
