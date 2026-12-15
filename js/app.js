@@ -885,8 +885,7 @@ class App {
         const verifyBtn = document.getElementById('verify-account-btn');
         if (!verifyBtn || this.verified) return;
         if (!verifyBtn.classList.contains('is-loading')) {
-            const minTasks = this.config.MIN_TASKS_FOR_VERIFY || 5;
-            verifyBtn.disabled = Number(this.totalTasksCompleted || 0) < minTasks;
+            verifyBtn.disabled = false;
         }
     }
     async loadVerifyDbTasksList() {
@@ -913,11 +912,20 @@ class App {
                     e.stopPropagation();
                     const taskId = btn.getAttribute('data-task-id');
                     const url = btn.getAttribute('data-url');
-                    if (btn.classList.contains('claim-btn')) {
-                        this.completeTask(taskId, 'verify', btn);
-                    } else {
-                        this.startTaskFlow(btn, taskId, 'verify', url);
+                    if (btn.dataset.stage === 'visit' || btn.textContent.trim() === this.t('visit')) {
+                        if (url) window.open(url, '_blank');
+                        return;
                     }
+                    if (btn.classList.contains('claim-btn') || btn.dataset.stage === 'check') {
+                        if (url) window.open(url, '_blank');
+                        btn.classList.remove('claim-btn');
+                        btn.classList.add('start-btn');
+                        btn.dataset.stage = 'visit';
+                        btn.textContent = this.t('visit');
+                        btn.disabled = false;
+                        return;
+                    }
+                    this.startTaskFlow(btn, taskId, 'verify', url);
                 });
             });
             this.updateVerifyButtonState();
@@ -1430,33 +1438,23 @@ class App {
                 container.innerHTML = `<div class="no-data"><p>${this.t('no_tasks')}</p></div>`;
                 return;
             }
-            container.innerHTML = tasks.map(task => `
-                <div class="my-task-item">
-                    <p class="my-task-name">${task.name}</p>
-                    <div class="my-task-info">
-                        <span class="my-task-stat">${task.total_completed || 0} /${task.total || 0}</span>
-                        <span class="my-task-stat">${this.formatGram(task.reward || 0)} GRAM</span>
+            container.innerHTML = tasks.map(task => {
+                const completed = task.total_completed || 0;
+                const total = task.total || 0;
+                const isDone = completed >= total || (task.status || '').toLowerCase() === 'completed';
+                const statusText = isDone ? this.t('completed') : this.t('pending');
+                const statusClass = isDone ? 'completed' : 'pending';
+                return `
+                <div class="my-task-item" style="padding:10px 12px;">
+                    <div style="flex:1;min-width:0;">
+                        <p class="my-task-name" style="font-size:13px;margin:0 0 4px;">${this.escapeHtml(task.name || '')}</p>
+                        <div style="display:flex;gap:12px;font-size:11px;color:var(--muted);font-weight:700;">
+                            <span>${completed}/${total}</span>
+                            <span class="history-status ${statusClass}" style="font-size:9px;padding:2px 8px;">${statusText}</span>
+                        </div>
                     </div>
-                    <button class="my-task-delete" data-task-id="${task.id}"><i class="fas fa-trash"></i> Delete</button>
-                </div>
-            `).join('');
-            container.querySelectorAll('.my-task-delete').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    const taskId = btn.getAttribute('data-task-id');
-                    try {
-                        const res = await this.fetchFromServer('/api/delete-task', { taskId });
-                        if (res.success) {
-                            this.showNotification(this.t('notif_completed_title'), this.t('task_deleted'), 'success');
-                            this.showMyTasksModal();
-                            this.loadCommunityTasksList(true);
-                        } else {
-                            this.showNotification(this.t('notif_error_title'), res.error || 'Failed', 'error');
-                        }
-                    } catch (e) {
-                        this.showNotification(this.t('notif_error_title'), e.message, 'error');
-                    }
-                });
-            });
+                </div>`;
+            }).join('');
         } catch (e) {
             container.innerHTML = `<div class="no-data"><p>${this.t('no_tasks')}</p></div>`;
         }
@@ -1690,51 +1688,96 @@ class App {
         const gramUsd = this.gramBalance * this.gramUsdPrice;
         const kopraUsd = this.kopraBalance * this.kopraUsdPrice;
         const minW = this.config.MINIMUM_WITHDRAW || 0.1;
+        const gramEnabled = this.config.GRAM_WITHDRAW_ENABLED !== false;
+        const kopEnabled = !!this.config.KOP_WITHDRAW_ENABLED;
+        const conditions = this.config.WITHDRAWAL_CONDITIONS || { verify_account: true, min_tasks: 20, min_kop: 50000 };
+        const minTasks = Number(conditions.min_tasks || 20);
+        const minKop = Number(conditions.min_kop || 50000);
+        const tasksDone = Number(this.totalTasksCompleted || 0);
+        const kopBal = Number(this.kopraBalance || 0);
+        const verifyDone = !!this.verified;
+        const tasksDoneOk = tasksDone >= minTasks;
+        const kopDoneOk = kopBal >= minKop;
+
+        const conditionsHtml = `
+            <div class="withdraw-card glass-card" style="padding:14px;">
+                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-list-check"></i> ${this.t('withdrawal_conditions')}</div>
+                <div class="condition-row">
+                    <span class="condition-label">${this.t('cond_verify')}</span>
+                    <span class="history-status ${verifyDone ? 'completed' : 'pending'}">${verifyDone ? this.t('completed') : this.t('pending')}</span>
+                </div>
+                <div class="condition-row">
+                    <span class="condition-label">${this.t('cond_tasks', { count: minTasks })}</span>
+                    <span class="history-status ${tasksDoneOk ? 'completed' : 'pending'}">${tasksDoneOk ? this.t('completed') : (tasksDone + '/' + minTasks)}</span>
+                </div>
+                <div class="condition-row">
+                    <span class="condition-label">${this.t('cond_kop', { amount: this.formatCompact(minKop) })}</span>
+                    <span class="history-status ${kopDoneOk ? 'completed' : 'pending'}">${kopDoneOk ? this.t('completed') : (this.formatCompact(kopBal) + '/' + this.formatCompact(minKop))}</span>
+                </div>
+            </div>`;
+
         page.innerHTML = `
             <div class="withdraw-card glass-card">
                 <div class="wallet-balance-compact"><img src="${this.gramIcon()}" alt="GRAM"><div class="wb-info"><div class="wb-label">GRAM ${this.t('balance')}</div><div class="wb-amount"> ${this.formatGram(this.gramBalance)} GRAM</div></div><div class="wb-usd">$${this.formatUsd(gramUsd)}</div></div>
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_gram')}</label>
                     <div class="input-wrapper">
-                        <input type="number" id="withdraw-amount" class="form-input royal-input" placeholder="0.000" step="0.001" min="0">
-                        <button class="action-btn" id="withdraw-max-btn">${this.t('max')}</button>
+                        <input type="number" id="withdraw-amount" class="form-input royal-input" placeholder="0.000" step="0.001" min="0" ${gramEnabled ? '' : 'disabled'}>
+                        <button class="action-btn" id="withdraw-max-btn" ${gramEnabled ? '' : 'disabled'}>${this.t('max')}</button>
                     </div>
                 </div>
                 <div class="form-group">
                     <label class="form-label">${this.t('wallet_address')}</label>
-                    <input type="text" id="withdraw-wallet" class="form-input royal-input" placeholder="UQ...">
+                    <input type="text" id="withdraw-wallet" class="form-input royal-input" placeholder="UQ..." ${gramEnabled ? '' : 'disabled'}>
                 </div>
                 <div class="withdraw-preview" id="withdraw-preview">${this.t('min_withdrawal_label', { amount: this.formatGram(minW) })}</div>
-                <button class="withdraw-confirm-btn" id="withdraw-confirm-btn">${this.t('confirm_withdrawal')}</button>
+                <button class="withdraw-confirm-btn" id="withdraw-confirm-btn" ${gramEnabled ? '' : 'disabled'}>${gramEnabled ? this.t('confirm_withdrawal') : this.t('coming_soon')}</button>
             </div>
-            <div class="withdraw-card glass-card" style="position:relative;overflow:hidden;">
-                <div class="withdraw-locked">
-                    <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
-                    <div class="form-group"><label class="form-label">${this.t('withdraw_kopra')}</label><input type="text" class="form-input royal-input" placeholder="KOP" disabled></div>
-                    <button class="withdraw-confirm-btn" disabled>${this.t('confirm_withdrawal')}</button>
+            ${conditionsHtml}
+            <div class="withdraw-card glass-card">
+                <div class="wallet-balance-compact"><img src="${this.kopraIcon()}" class="coin-kopr" style="width:38px;height:38px;border-radius:50%;object-fit:cover;" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
+                <div class="form-group">
+                    <label class="form-label">${this.t('withdraw_kopra')}</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="withdraw-kop-amount" class="form-input royal-input" placeholder="0" step="1" min="0" ${kopEnabled ? '' : 'disabled'}>
+                        <button class="action-btn" id="withdraw-kop-max-btn" ${kopEnabled ? '' : 'disabled'}>${this.t('max')}</button>
+                    </div>
                 </div>
-                <div class="withdraw-locked-overlay"><div class="lock-icon"><i class="fas fa-lock"></i></div><span>${this.t('coming_soon')}</span></div>
+                <div class="form-group">
+                    <label class="form-label">${this.t('wallet_address')}</label>
+                    <input type="text" id="withdraw-kop-wallet" class="form-input royal-input" placeholder="UQ..." ${kopEnabled ? '' : 'disabled'}>
+                </div>
+                <div class="withdraw-preview" id="withdraw-kop-preview">${this.t('you_will_receive')}: 0 KOP</div>
+                <button class="withdraw-confirm-btn" id="withdraw-kop-confirm-btn" ${kopEnabled ? '' : 'disabled'}>${kopEnabled ? this.t('confirm_withdrawal') : this.t('coming_soon')}</button>
             </div>
             <div class="hunter-banner"><i class="fas fa-clock-rotate-left"></i> ${this.t('withdrawal_history')}</div>
             <div id="withdraw-history-container" class="history-list"></div>
         `;
         const maxBtn = document.getElementById('withdraw-max-btn');
         const amountInput = document.getElementById('withdraw-amount');
-        if (maxBtn && amountInput) maxBtn.addEventListener('click', () => { this.vibrate('light'); amountInput.value = this.formatGram(this.gramBalance); this.updateWithdrawPreview(); });
-        if (amountInput) amountInput.addEventListener('input', () => this.updateWithdrawPreview());
+        if (maxBtn && amountInput && gramEnabled) maxBtn.addEventListener('click', () => { this.vibrate('light'); amountInput.value = this.formatGram(this.gramBalance); this.updateWithdrawPreview(); });
+        if (amountInput && gramEnabled) amountInput.addEventListener('input', () => this.updateWithdrawPreview());
         const confirmBtn = document.getElementById('withdraw-confirm-btn');
-        if (confirmBtn) confirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawGram(confirmBtn); });
+        if (confirmBtn && gramEnabled) confirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawGram(confirmBtn); });
+
+        const kopMaxBtn = document.getElementById('withdraw-kop-max-btn');
+        const kopAmountInput = document.getElementById('withdraw-kop-amount');
+        if (kopMaxBtn && kopAmountInput && kopEnabled) kopMaxBtn.addEventListener('click', () => { this.vibrate('light'); kopAmountInput.value = this.formatKopra(this.kopraBalance); this.updateKopWithdrawPreview(); });
+        if (kopAmountInput && kopEnabled) kopAmountInput.addEventListener('input', () => this.updateKopWithdrawPreview());
+        const kopConfirmBtn = document.getElementById('withdraw-kop-confirm-btn');
+        if (kopConfirmBtn && kopEnabled) kopConfirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawKop(kopConfirmBtn); });
+
         this.loadWithdrawHistory();
         this._withdrawLoaded = true;
     }
-    updateWithdrawPreview() {
+        updateWithdrawPreview() {
         const input = document.getElementById('withdraw-amount');
         const preview = document.getElementById('withdraw-preview');
         if (!input || !preview) return;
         const val = parseFloat(input.value) || 0;
         const fees = this.config.WITHDRAWAL_FEES || 0;
         const net = Math.max(0, val - fees);
-        preview.textContent = val > 0 ? `You will receive: ${this.formatGram(net)} GRAM` : this.t('min_withdrawal_label', { amount: this.formatGram(this.config.MINIMUM_WITHDRAW || 0.1) });
+        preview.textContent = val > 0 ? `${this.t('you_will_receive')}: ${this.formatGram(net)} GRAM` : this.t('min_withdrawal_label', { amount: this.formatGram(this.config.MINIMUM_WITHDRAW || 0.1) });
     }
     async handleWithdrawGram(btnEl) {
         if (this._withdrawLock) return;
@@ -1764,7 +1807,42 @@ class App {
             this._withdrawLock = false;
         }
     }
-    async loadWithdrawHistory() {
+    updateKopWithdrawPreview() {
+        const input = document.getElementById('withdraw-kop-amount');
+        const preview = document.getElementById('withdraw-kop-preview');
+        if (!input || !preview) return;
+        const val = parseFloat(input.value) || 0;
+        preview.textContent = val > 0 ? `${this.t('you_will_receive')}: ${this.formatKopra(val)} KOP` : `${this.t('you_will_receive')}: 0 KOP`;
+    }
+    async handleWithdrawKop(btnEl) {
+        if (this._withdrawLock) return;
+        const amount = parseFloat(document.getElementById('withdraw-kop-amount')?.value || 0);
+        const wallet = document.getElementById('withdraw-kop-wallet')?.value.trim();
+        if (!amount || amount <= 0) { this.showNotification(this.t('notif_error_title'), this.t('invalid_amount'), 'error'); return; }
+        if (!wallet || !wallet.startsWith('UQ') || wallet.length < 20) { this.showNotification(this.t('notif_error_title'), this.t('invalid_wallet'), 'error'); return; }
+        if (amount > this.kopraBalance) { this.showNotification(this.t('notif_error_title'), this.t('insufficient_balance'), 'error'); return; }
+        this._withdrawLock = true;
+        const btn = btnEl || document.getElementById('withdraw-kop-confirm-btn');
+        if (btn) this.setBtnLoading(btn, this.t('confirming'));
+        try {
+            const result = await this.fetchFromServer('/api/withdraw-kop', { kopAmount: amount, walletAddress: wallet });
+            if (result.success) {
+                if (result.user) this.loadUserData(result.user);
+                this.showNotification(this.t('notif_requested_title'), this.t('notif_withdrawal_success'), 'success');
+                this.vibrate('success');
+                this.renderWithdraw();
+            } else {
+                this.restoreBtn(btn);
+                this.showNotification(this.t('notif_error_title'), result.error || this.t('withdrawal_failed'), 'error');
+            }
+        } catch (e) {
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), e.message || this.t('withdrawal_failed'), 'error');
+        } finally {
+            this._withdrawLock = false;
+        }
+    }
+        async loadWithdrawHistory() {
         const container = document.getElementById('withdraw-history-container');
         if (!container) return;
         try {
@@ -1826,6 +1904,16 @@ class App {
         document.addEventListener('dragstart', (e) => { if (e.target.tagName === 'IMG') e.preventDefault(); });
         document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.vibrate('light'); });
         document.querySelectorAll('img').forEach(img => { img.setAttribute('draggable', 'false'); });
+        document.addEventListener('click', (e) => {
+            const bot = e.target.closest('.copy-bot');
+            if (bot) {
+                e.preventDefault();
+                e.stopPropagation();
+                const text = bot.textContent.trim();
+                this.copyToClipboard(text);
+                this.showNotification(this.t('notif_copied_title'), text, 'success');
+            }
+        });
         const langBtn = document.getElementById('lang-btn');
         if (langBtn) {
             langBtn.addEventListener('click', (e) => { e.stopPropagation(); this.openLangModal(); });
