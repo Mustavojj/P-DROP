@@ -1735,7 +1735,7 @@ class App {
             </div>
             ${conditionsHtml}
             <div class="withdraw-card glass-card">
-                <div class="wallet-balance-compact"><img src="https://i.postimg.cc/9X84wfjj/file-00000000a28c82108b5683cd04b269ee.png" class="coin-kopr" style="width:38px;height:38px;border-radius:50%;object-fit:cover;" alt="KOP"><div class="wb-info"><div class="wb-label">KOP ${this.t('balance')}</div><div class="wb-amount"> ${this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
+                <div class="wallet-balance-compact"><img src="https://i.postimg.cc/9X84wfjj/file-00000000a28c82108b5683cd04b269ee.png" style="width:38px;height:38px;border-radius:50%;object-fit:cover;" alt="KOP"><div class="wb-info"><div class="wb-label">KOP \( {this.t('balance')}</div><div class="wb-amount"> \){this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_kopra')}</label>
                     <div class="input-wrapper">
