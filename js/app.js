@@ -1746,7 +1746,7 @@ class App {
                     <img src="https://i.postimg.cc/9X84wfjj/file-00000000a28c82108b5683cd04b269ee.png" alt="KOP" style="width:38px;height:38px;border-radius:50% !important;object-fit:cover;flex-shrink:0;">
                     <div class="wb-info">
                         <div class="wb-label">KOP ${this.t('balance')}</div>
-                        <div class="wb-amount">${this.formatKopra(this.kopraBalance)} KOP</div>
+                        <div class="wb-amount">${Math.floor(this.kopraBalance || 0)} KOP</div>
                     </div>
                     <div class="wb-usd">$${this.formatUsd(kopraUsd)}</div>
                 </div>
