@@ -1701,7 +1701,7 @@ class App {
 
         const conditionsHtml = `
             <div class="withdraw-card glass-card" style="padding:14px;">
-                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-list-check"></i> ${this.t('withdrawal_conditions')}</div>
+                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-circle-check "></i> ${this.t('withdrawal_conditions')}</div>
                 <div class="condition-row">
                     <span class="condition-label">${this.t('cond_verify')}</span>
                     <span class="history-status ${verifyDone ? 'completed' : 'pending'}">${verifyDone ? this.t('cond_completed') : this.t('pending')}</span>
