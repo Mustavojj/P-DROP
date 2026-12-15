@@ -286,3 +286,25 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 .reward-ad-title{margin:0;font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reward-ad-rewards{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .reward-ad-btn{padding:0 14px;font-size:12px;white-space:nowrap;flex-shrink:0}
+
+/* Withdrawal conditions */
+.condition-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--inset);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+}
+.condition-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.membership-note {
+  font-size: 11px;
+  color: var(--muted);
+}
