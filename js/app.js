@@ -1442,7 +1442,7 @@ class App {
                 const completed = task.total_completed || 0;
                 const total = task.total || 0;
                 const isDone = completed >= total || (task.status || '').toLowerCase() === 'completed';
-                const statusText = isDone ? this.t('completed') : this.t('pending');
+                const statusText = isDone ? this.t('cond_completed') : this.t('pending');
                 const statusClass = isDone ? 'completed' : 'pending';
                 return `
                 <div class="my-task-item" style="padding:10px 12px;">
@@ -1704,15 +1704,15 @@ class App {
                 <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-list-check"></i> ${this.t('withdrawal_conditions')}</div>
                 <div class="condition-row">
                     <span class="condition-label">${this.t('cond_verify')}</span>
-                    <span class="history-status ${verifyDone ? 'completed' : 'pending'}">${verifyDone ? this.t('completed') : this.t('pending')}</span>
+                    <span class="history-status ${verifyDone ? 'completed' : 'pending'}">${verifyDone ? this.t('cond_completed') : this.t('pending')}</span>
                 </div>
                 <div class="condition-row">
                     <span class="condition-label">${this.t('cond_tasks', { count: minTasks })}</span>
-                    <span class="history-status ${tasksDoneOk ? 'completed' : 'pending'}">${tasksDoneOk ? this.t('completed') : (tasksDone + '/' + minTasks)}</span>
+                    <span class="history-status ${tasksDoneOk ? 'completed' : 'pending'}">${tasksDoneOk ? this.t('cond_completed') : (tasksDone + '/' + minTasks)}</span>
                 </div>
                 <div class="condition-row">
                     <span class="condition-label">${this.t('cond_kop', { amount: this.formatCompact(minKop) })}</span>
-                    <span class="history-status ${kopDoneOk ? 'completed' : 'pending'}">${kopDoneOk ? this.t('completed') : (this.formatCompact(kopBal) + '/' + this.formatCompact(minKop))}</span>
+                    <span class="history-status ${kopDoneOk ? 'completed' : 'pending'}">${kopDoneOk ? this.t('cond_completed') : (this.formatCompact(kopBal) + '/' + this.formatCompact(minKop))}</span>
                 </div>
             </div>`;
 
