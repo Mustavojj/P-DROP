@@ -143,8 +143,8 @@ const APP_CONFIG = {
     MIN_CLAIM_MINING_KOPR: 1,
     WELCOME_BONUS_KOPR: 1000,
     DAILY_CHECKIN_KOP: 100,
-    DAILY_CHECKIN_GRAM: 0.001,
-    ADS2_KOP: 250,
+    DAILY_CHECKIN_GRAM: 0.002,
+    ADS2_KOP: 300,
     ADS2_GRAM: 0.002,
     INVITE_DAILY_KOP: 500,
     INVITE_DAILY_GRAM: 0.002,
@@ -157,6 +157,13 @@ const APP_CONFIG = {
     MAXIMUM_WITHDRAW: 100,
     WITHDRAWAL_FEES: 0.03,
     WITHDRAW_BALANCE_TOLERANCE: 0.01,
+    GRAM_WITHDRAW_ENABLED: true,
+    KOP_WITHDRAW_ENABLED: false,
+    WITHDRAWAL_CONDITIONS: {
+        verify_account: true,
+        min_tasks: 20,
+        min_kop: 50000
+    },
     MINI_APP_URL: 'https://t.me/KOP333BOT/app',
     NEW_TASK_CHAT: '@Kopr_chat',
     REWARD_AD_DAILY_LIMIT: 20,
@@ -1493,25 +1500,6 @@ app.post('/api/my-tasks', authenticate, async (req, res) => {
     }
 });
 
-app.post('/api/delete-task', authenticate, strictLimiter, async (req, res) => {
-    try {
-        const userId = req._userId;
-        const { taskId } = req.body;
-        const taskResult = await dbQuery('SELECT * FROM tasks WHERE id = $1 LIMIT 1', [taskId]);
-        const task = taskResult.rows[0];
-        if (!task) return res.status(404).json({ error: 'Task not found' });
-        if (task.owner !== userId) {
-            return res.status(403).json({ error: 'Not your task' });
-        }
-        await dbQuery('DELETE FROM tasks WHERE id = $1', [taskId]);
-        invalidateTasksCache(task.category);
-        res.json({ success: true });
-    } catch (error) {
-        ERR('/api/delete-task', req._userId, req.ip, error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
 app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => {
     try {
         const userId = req._userId;
@@ -1620,6 +1608,9 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
 });
 
 app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res) => {
+    if (!APP_CONFIG.GRAM_WITHDRAW_ENABLED) {
+        return res.status(400).json({ error: 'GRAM withdrawals are currently disabled' });
+    }
     const userId = req._userId;
     if (withdrawLocks.has(userId)) {
         return res.status(429).json({ error: 'Withdrawal already in progress. Please wait.' });
@@ -1757,6 +1748,82 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         });
     } catch (error) {
         ERR('/api/withdraw-gram', userId, req.ip, error);
+        res.status(500).json({ error: 'Payouts not available now.' });
+    } finally {
+        setTimeout(() => withdrawLocks.delete(userId), 3000);
+    }
+});
+
+app.post('/api/withdraw-kop', authenticate, veryStrictLimiter, async (req, res) => {
+    if (!APP_CONFIG.KOP_WITHDRAW_ENABLED) {
+        return res.status(400).json({ error: 'KOP withdrawals are currently disabled' });
+    }
+    const userId = req._userId;
+    if (withdrawLocks.has(userId)) {
+        return res.status(429).json({ error: 'Withdrawal already in progress. Please wait.' });
+    }
+    withdrawLocks.set(userId, Date.now());
+    try {
+        const { kopAmount, walletAddress } = req.body;
+        const user = await getUser(userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        if (!user.verified) return res.status(400).json({ error: 'Account not verified' });
+        const now = Date.now();
+        const cooldownMs = 1 * 24 * 60 * 60 * 1000;
+        if (user.last_withdraw_time && (now - toNum(user.last_withdraw_time)) < cooldownMs) {
+            return res.status(400).json({ error: 'You can withdraw one time each 24 hour.' });
+        }
+        if (!walletAddress || !walletAddress.startsWith('UQ') || walletAddress.length < 20) {
+            return res.status(400).json({ error: 'Invalid wallet address. Must start with UQ and be at least 20 characters.' });
+        }
+        let kop = parseFloat(kopAmount);
+        if (isNaN(kop) || kop <= 0) return res.status(400).json({ error: 'Invalid amount' });
+        const userBalance = toNum(user.kopra_balance);
+        if (kop > userBalance) return res.status(400).json({ error: 'Insufficient KOP balance' });
+        const minKop = (APP_CONFIG.WITHDRAWAL_CONDITIONS && APP_CONFIG.WITHDRAWAL_CONDITIONS.min_kop) || 50000;
+        if (kop < 1) return res.status(400).json({ error: 'Minimum withdrawal amount is 1 KOP' });
+
+        const lockUpdate = await dbQuery(
+            'UPDATE users SET kopra_balance = $1, last_withdraw_time = $2 WHERE id = $3 AND kopra_balance = $4 RETURNING *',
+            [userBalance - kop, now, userId, user.kopra_balance]
+        );
+        let lockResult = lockUpdate.rows[0];
+        if (!lockResult) {
+            return res.status(429).json({ error: 'Please try again later.' });
+        }
+        invalidateUserCache(userId);
+
+        const withdrawal = await createWithdrawal({
+            user_id: userId,
+            amount: kop,
+            fees: 0,
+            gram_amount: kop,
+            wallet: walletAddress,
+            status: 'pending',
+            timestamp: now,
+            tx_id: 'MANUAL',
+            tx_hash: null,
+            currency: 'KOP'
+        });
+
+        sendTelegramMessage(userId, [
+            '📤 <b>KOP Withdrawal Request Received</b>',
+            '',
+            `Amount: <b>${kop}</b> KOP`,
+            `Wallet: <code>${shortWallet(walletAddress)}</code>`,
+            `Status: <b>Pending</b>`,
+            '',
+            '⚡ <b>We\'ll notify you once it\'s processed!</b>'
+        ].join('\n')).catch(() => {});
+
+        res.json({
+            success: true,
+            user: lockResult,
+            withdrawal: withdrawal,
+            status: 'pending'
+        });
+    } catch (error) {
+        ERR('/api/withdraw-kop', userId, req.ip, error);
         res.status(500).json({ error: 'Payouts not available now.' });
     } finally {
         setTimeout(() => withdrawLocks.delete(userId), 3000);
