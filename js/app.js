@@ -1701,7 +1701,7 @@ class App {
 
         const conditionsHtml = `
             <div class="withdraw-card glass-card" style="padding:14px;">
-                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-circle-check "></i> ${this.t('withdrawal_conditions')}</div>
+                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-circle-check"></i> ${this.t('withdrawal_conditions')}</div>
                 <div class="condition-row">
                     <span class="condition-label">${this.t('cond_verify')}</span>
                     <span class="history-status ${verifyDone ? 'completed' : 'pending'}">${verifyDone ? this.t('cond_completed') : this.t('pending')}</span>
@@ -1718,7 +1718,14 @@ class App {
 
         page.innerHTML = `
             <div class="withdraw-card glass-card">
-                <div class="wallet-balance-compact"><img src="https://i.postimg.cc/9X84wfjj/file-00000000a28c82108b5683cd04b269ee.png" alt="KOP" style="width:38px;height:38px;border-radius:50% !important;object-fit:cover;flex-shrink:0;"><div class="wb-info"><div class="wb-label">KOP \( {this.t('balance')}</div><div class="wb-amount"> \){this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
+                <div class="wallet-balance-compact">
+                    <img src="${this.gramIcon()}" alt="GRAM" style="width:28px;height:28px;object-fit:contain;">
+                    <div class="wb-info">
+                        <div class="wb-label">GRAM ${this.t('balance')}</div>
+                        <div class="wb-amount">${this.formatGram(this.gramBalance)} GRAM</div>
+                    </div>
+                    <div class="wb-usd">$${this.formatUsd(gramUsd)}</div>
+                </div>
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_gram')}</label>
                     <div class="input-wrapper">
@@ -1735,7 +1742,14 @@ class App {
             </div>
             ${conditionsHtml}
             <div class="withdraw-card glass-card">
-                <div class="wallet-balance-compact"><img src="https://i.postimg.cc/9X84wfjj/file-00000000a28c82108b5683cd04b269ee.png" style="width:38px;height:38px;border-radius:50%;object-fit:cover;" alt="KOP"><div class="wb-info"><div class="wb-label">KOP \( {this.t('balance')}</div><div class="wb-amount"> \){this.formatKopra(this.kopraBalance)} KOP</div></div><div class="wb-usd">$${this.formatUsd(kopraUsd)}</div></div>
+                <div class="wallet-balance-compact">
+                    <img src="https://i.postimg.cc/9X84wfjj/file-00000000a28c82108b5683cd04b269ee.png" alt="KOP" style="width:38px;height:38px;border-radius:50% !important;object-fit:cover;flex-shrink:0;">
+                    <div class="wb-info">
+                        <div class="wb-label">KOP ${this.t('balance')}</div>
+                        <div class="wb-amount">${this.formatKopra(this.kopraBalance)} KOP</div>
+                    </div>
+                    <div class="wb-usd">$${this.formatUsd(kopraUsd)}</div>
+                </div>
                 <div class="form-group">
                     <label class="form-label">${this.t('withdraw_kopra')}</label>
                     <div class="input-wrapper">
