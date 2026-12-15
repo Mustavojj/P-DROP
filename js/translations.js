@@ -186,6 +186,7 @@ const translations = {
         cond_verify: "Verify your account",
         cond_tasks: "Complete {count} Tasks",
         cond_kop: "Reach {amount} KOP",
+        cond_completed: "Completed",
         hourly: "Hourly",
         monthly: "Monthly",
 
@@ -233,6 +234,7 @@ const translations = {
         cond_verify: "تحقق من حسابك",
         cond_tasks: "أكمل {count} مهام",
         cond_kop: "وصل إلى {amount} KOP",
+        cond_completed: "مكتمل",
         hourly: "كل ساعة",
         monthly: "شهرياً",
 
@@ -418,6 +420,7 @@ const translations = {
         cond_verify: "Подтвердите аккаунт",
         cond_tasks: "Выполните {count} заданий",
         cond_kop: "Достигните {amount} KOP",
+        cond_completed: "Выполнено",
         hourly: "Ежечасно",
         monthly: "Ежемесячно",
 
@@ -597,6 +600,7 @@ const translations = {
         cond_verify: "حساب خود را تأیید کنید",
         cond_tasks: "{count} وظیفه را کامل کنید",
         cond_kop: "به {amount} KOP برسید",
+        cond_completed: "تکمیل شد",
         hourly: "ساعتی",
         monthly: "ماهانه",
 
