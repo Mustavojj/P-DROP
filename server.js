@@ -320,11 +320,11 @@ async function sendNewTaskChatMessage(taskName, total) {
     try {
         if (!BOT_TOKEN || !APP_CONFIG.NEW_TASK_CHAT) return false;
         const text = [
-            '🚀 <b>NEW TASK AVAILABLE</b>',
+            '<tg-emoji emoji-id="5865994057167146921">⭐</tg-emoji> <b>NEW TASK AVAILABLE!</b>',
             '',
-            `📋 Task: <b>${taskName}</b>`,
-            `🎯 Target: <b>${total}</b>`,
-            '💪 Complete & earn rewards'
+            `<tg-emoji emoji-id="5197269100878907942">📋</tg-emoji> <b>Task: ${taskName}</b>`,
+            `<tg-emoji emoji-id="5420315771991497307">🔥</tg-emoji> <b>Target: ${total} Activation</b>`,
+            '<tg-emoji emoji-id="5445284980978621387">🚀</tg-emoji> <b>Complete & Earn Rewards</b>'
         ].join('\n');
         const replyMarkup = {
             inline_keyboard: [[{ text: 'Complete Now 🚀', url: APP_CONFIG.MINI_APP_URL }]]
