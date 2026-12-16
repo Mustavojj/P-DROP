@@ -1149,11 +1149,17 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
             [getCurrentTime(), userId, user.mining_last_claim]
         );
         if (!lockResult.rows[0]) {
-            await updateUser(userId, { mining_last_claim: getCurrentTime() });
+            return res.status(429).json({ error: 'Mining claim already in progress. Please try again.' });
         }
         invalidateUserCache(userId);
-        await incrementMining(userId, claimAmount);
-        await incrementKopra(userId, claimAmount);
+        try {
+            await incrementMining(userId, claimAmount);
+            await incrementKopra(userId, claimAmount);
+        } catch (payErr) {
+            await dbQuery('UPDATE users SET mining_last_claim = $1 WHERE id = $2', [user.mining_last_claim, userId]);
+            invalidateUserCache(userId);
+            throw payErr;
+        }
         const freshUser = await getUser(userId);
         res.json({
             success: true,
@@ -1667,14 +1673,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
 
         let lockResult = lockUpdate.rows[0];
         if (!lockResult) {
-            const retryUpdate = await dbQuery(
-                'UPDATE users SET gram_balance = $1, last_withdraw_time = $2 WHERE id = $3 RETURNING *',
-                [userBalance - gram, now, userId]
-            );
-            lockResult = retryUpdate.rows[0];
-            if (!lockResult) {
-                return res.status(429).json({ error: 'Please try again later.' });
-            }
+            return res.status(429).json({ error: 'Please try again later.' });
         }
         invalidateUserCache(userId);
 
@@ -1890,9 +1889,10 @@ app.post('/api/claim-quest', authenticate, strictLimiter, async (req, res) => {
             return res.status(400).json({ error: 'Quest is not complete' });
         }
         const nextClaims = [...claims, questId];
+        const oldClaimsStr = user.claimed_quests ? (typeof user.claimed_quests === 'string' ? user.claimed_quests : JSON.stringify(user.claimed_quests)) : '[]';
         const lockUpdate = await dbQuery(
-            'UPDATE users SET claimed_quests = $1 WHERE id = $2 RETURNING *',
-            [JSON.stringify(nextClaims), userId]
+            'UPDATE users SET claimed_quests = $1 WHERE id = $2 AND claimed_quests = $3 RETURNING *',
+            [JSON.stringify(nextClaims), userId, oldClaimsStr]
         );
         const locked = lockUpdate.rows[0];
         if (!locked) {
@@ -2007,9 +2007,20 @@ app.post('/api/daily-checkin', authenticate, strictLimiter, async (req, res) => 
         if (!user) return res.status(404).json({ error: 'User not found' });
         const today = getUtcDay();
         if (user.daily_checkin_day === today) return res.status(400).json({ error: 'Already claimed today' });
-        await updateUser(userId, { daily_checkin_day: today });
-        await incrementKopra(userId, APP_CONFIG.DAILY_CHECKIN_KOP || 100);
-        await incrementGram(userId, APP_CONFIG.DAILY_CHECKIN_GRAM || 0.001);
+        const lockUpdate = await dbQuery(
+            'UPDATE users SET daily_checkin_day = $1 WHERE id = $2 AND (daily_checkin_day IS DISTINCT FROM $1) RETURNING *',
+            [today, userId]
+        );
+        if (!lockUpdate.rows[0]) return res.status(400).json({ error: 'Already claimed today' });
+        invalidateUserCache(userId);
+        try {
+            await incrementKopra(userId, APP_CONFIG.DAILY_CHECKIN_KOP || 100);
+            await incrementGram(userId, APP_CONFIG.DAILY_CHECKIN_GRAM || 0.002);
+        } catch (e) {
+            await dbQuery('UPDATE users SET daily_checkin_day = $1 WHERE id = $2', [user.daily_checkin_day, userId]);
+            invalidateUserCache(userId);
+            throw e;
+        }
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) { res.status(500).json({ error: e.message }); }
