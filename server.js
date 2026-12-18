@@ -2092,56 +2092,64 @@ app.post('/api/claim-ads2', authenticate, strictLimiter, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.get('/api/fix-completed-tasks', async (req, res) => {
-    const secret = process.env.MANUAL_CHECK_KEY || 'change-me';
-    if (req.query.key !== secret) {
-        return res.status(403).json({ success: false, error: 'Forbidden' });
-    }
-    try {
-        const result = await dbQuery(
-            `SELECT id, name, owner, total, total_completed FROM tasks
-             WHERE status = 'active' AND COALESCE(total_completed, 0) >= COALESCE(total, 0)`
-        );
-        const tasks = result.rows || [];
-        const fixed = [];
-        for (const t of tasks) {
-            await dbQuery('UPDATE tasks SET status = $1 WHERE id = $2', ['completed', t.id]);
-            if (t.owner) {
-                sendTelegramMessage(t.owner, [
-                    '✅ <b>Task Completed!</b>',
-                    '',
-                    `📋 Your task <b>${t.name}</b> has been completed!`
-                ].join('\n'), miniAppButton('Check')).catch(() => {});
-            }
-            fixed.push({ id: t.id, name: t.name, owner: t.owner, total: t.total, total_completed: t.total_completed });
-        }
-        invalidateTasksCache();
-        res.json({ success: true, fixed_count: fixed.length, fixed });
-    } catch (e) {
-        ERR('/api/fix-completed-tasks', e);
-        res.status(500).json({ success: false, error: e.message });
-    }
-});
+let lastBroadcastDay = null;
 
-app.get('/api/fix-pending-withdrawals', async (req, res) => {
-    const secret = process.env.MANUAL_CHECK_KEY || 'change-me';
-    if (req.query.key !== secret) {
-        return res.status(403).json({ success: false, error: 'Forbidden' });
+async function sendDailyResetBroadcast() {
+    LOG('📢 Sending daily reset broadcast...');
+    const text = [
+        '<tg-emoji emoji-id="5865994057167146921">🗓</tg-emoji> <b>Daily tasks have been reset</b>',
+        '',
+        '<tg-emoji emoji-id="5922446600499632269">⛏️</tg-emoji> <b>Complete it to earn rewards!</b>'
+    ].join('\n');
+    let offset = 0;
+    const pageSize = 1000;
+    let sent = 0, failed = 0;
+    while (true) {
+        const result = await dbQuery(
+            "SELECT id FROM users WHERE state = 'active' ORDER BY id LIMIT $1 OFFSET $2",
+            [pageSize, offset]
+        );
+        const users = result.rows || [];
+        if (users.length === 0) break;
+        for (const u of users) {
+            const ok = await sendTelegramMessage(u.id, text, miniAppButton('Complete Now')).catch(() => false);
+            if (ok) sent++; else failed++;
+            await new Promise(r => setTimeout(r, 40));
+        }
+        if (users.length < pageSize) break;
+        offset += pageSize;
     }
+    LOG(`✅ Daily broadcast done: sent=${sent}, failed=${failed}`);
+}
+
+async function checkAndSendDailyBroadcast() {
+    const now = new Date();
+    const utcDay = now.toISOString().slice(0, 10);
+    const utcHour = now.getUTCHours();
+    const utcMinute = now.getUTCMinutes();
+    if (utcHour !== 0 || utcMinute > 30) return;
+    if (lastBroadcastDay === utcDay) return;
     try {
-        const countResult = await dbQuery("SELECT COUNT(*)::int AS count FROM withdrawals WHERE status = 'pending'");
-        const count = countResult.rows[0]?.count || 0;
-        await dbQuery("UPDATE withdrawals SET status = 'completed' WHERE status = 'pending'");
-        res.json({
-            success: true,
-            updated: count,
-            message: `${count} pending withdrawals marked as completed`
-        });
+        const res = await dbQuery(
+            "SELECT value FROM app_state WHERE key = 'last_daily_broadcast' LIMIT 1"
+        );
+        if (res.rows[0]?.value === utcDay) {
+            lastBroadcastDay = utcDay;
+            return;
+        }
+        await dbQuery(
+            "INSERT INTO app_state (key, value) VALUES ('last_daily_broadcast', $1) ON CONFLICT (key) DO UPDATE SET value = $1",
+            [utcDay]
+        );
+        lastBroadcastDay = utcDay;
+        await sendDailyResetBroadcast();
     } catch (e) {
-        ERR('/api/fix-pending-withdrawals', e);
-        res.status(500).json({ success: false, error: e.message });
+        ERR('daily broadcast check error:', e.message);
     }
-});
+}
+
+setInterval(checkAndSendDailyBroadcast, 60 * 1000);
+checkAndSendDailyBroadcast();
 
 const PORT = process.env.PORT || 8080;
 const server = app.listen(PORT, '0.0.0.0', () => {
