@@ -2123,6 +2123,26 @@ app.get('/api/fix-completed-tasks', async (req, res) => {
     }
 });
 
+app.get('/api/fix-pending-withdrawals', async (req, res) => {
+    const secret = process.env.MANUAL_CHECK_KEY || 'change-me';
+    if (req.query.key !== secret) {
+        return res.status(403).json({ success: false, error: 'Forbidden' });
+    }
+    try {
+        const countResult = await dbQuery("SELECT COUNT(*)::int AS count FROM withdrawals WHERE status = 'pending'");
+        const count = countResult.rows[0]?.count || 0;
+        await dbQuery("UPDATE withdrawals SET status = 'completed' WHERE status = 'pending'");
+        res.json({
+            success: true,
+            updated: count,
+            message: `${count} pending withdrawals marked as completed`
+        });
+    } catch (e) {
+        ERR('/api/fix-pending-withdrawals', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 const PORT = process.env.PORT || 8080;
 const server = app.listen(PORT, '0.0.0.0', () => {
     LOG(`PIRATES DROP server running on port ${PORT}`);
