@@ -521,7 +521,14 @@ async function updateUser(userId, updates) {
     const keys = Object.keys(updates);
     if (keys.length === 0) return await getUser(userId);
     const setClause = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');
-    const values = keys.map(k => updates[k]);
+    const jsonColumns = ['completed_special_tasks', 'claimed_quests', 'completed_tasks'];
+    const values = keys.map(k => {
+        const v = updates[k];
+        if (jsonColumns.includes(k) && v !== null && typeof v === 'object') {
+            return JSON.stringify(v);
+        }
+        return v;
+    });
     values.push(userId);
     try {
         const result = await dbQuery(
