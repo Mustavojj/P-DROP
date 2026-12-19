@@ -2108,10 +2108,12 @@ app.post('/api/claim-name-kop', authenticate, strictLimiter, async (req, res) =>
         if (user.name_kop_claimed_day === today) {
             return res.status(400).json({ error: 'Already claimed today' });
         }
-        const first = String(req.body?.first_name || '').toUpperCase();
-        const last = String(req.body?.last_name || '').toUpperCase();
-        const hasKop = first.includes('$KOP') || last.includes('$KOP');
+        const first = String(req.body?.first_name || '').trim().toUpperCase();
+        const last = String(req.body?.last_name || '').trim().toUpperCase();
+        const full = (first + ' ' + last).replace(/\s+/g, ' ');
+        const hasKop = full.includes('$KOP');
         if (!hasKop) {
+            ERR('name-kop check failed', { userId, first, last, full });
             return res.status(400).json({ error: 'Please add $KOP to your first or last name' });
         }
         const lockUpdate = await dbQuery(
