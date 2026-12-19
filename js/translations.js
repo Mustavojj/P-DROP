@@ -179,6 +179,7 @@ const translations = {
         watch_reward_ad: "Watch Reward AD",
         invite_3_friends: "Invite 3 friends",
         check_news: "Check News",
+        keep_kop_name: "Keep $KOP in your name",
         watch: "Watch",
         rewards_added: "Rewards have been added",
         you_will_receive: "You will receive",
@@ -374,6 +375,7 @@ const translations = {
         watch_reward_ad: "شاهد إعلان مكافأة",
         invite_3_friends: "ادعُ 3 أصدقاء",
         check_news: "تحقق من الأخبار",
+        keep_kop_name: "أضف $KOP إلى اسمك",
         watch: "شاهد",
         rewards_added: "تمت إضافة المكافآت",
     },
@@ -738,4 +740,3 @@ const translations = {
         ad_error: "بارگذاری تبلیغ ناموفق بود"
     }
 };
-
