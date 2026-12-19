@@ -2181,6 +2181,7 @@ class App {
                 return;
             }
             if (result.user) this.loadUserData(result.user);
+            this.name_kop_claimed_day = new Date().toISOString().slice(0, 10);
             this.showNotification(this.t('notif_claimed_title'), this.t('rewards_added'), 'success');
             this.renderTasks();
         } catch (e) {
