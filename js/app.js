@@ -604,6 +604,20 @@ class App {
                 <div class="task-info"><h4>${this.t('check_news')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> ${newsKop}</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> ${newsGram}</span></div></div>
                 <button class="task-btn" id="news-btn" onclick="window.app.startNewsCheck(this)">${this.t('start')}</button>
             </div>
+            <div class="task-card-community" style="margin-bottom:10px">
+                <div class="task-icon"><i class="fas fa-id-card"></i></div>
+                <div class="task-info">
+                    <h4 style="font-size:13px;line-height:1.3;">${this.t('keep_kop_name')}</h4>
+                    <div class="task-reward">
+                        <span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 500</span>
+                        <span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.002</span>
+                    </div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                    <button class="task-btn" id="name-kop-copy" style="min-width:52px;padding:0 10px;">${this.t('copy')}</button>
+                    <button class="task-btn" id="name-kop-check">${this.t('check')}</button>
+                </div>
+            </div>
             <div style="height:20px"></div>
             <div class="promo-card glass-card">
                 <div class="promo-header">
@@ -671,6 +685,19 @@ class App {
         this.loadCommunityTasksList();
         this.loadPartnerTasksList();
         this.updateDailyButtons();
+        const nameCopy = document.getElementById('name-kop-copy');
+        const nameCheck = document.getElementById('name-kop-check');
+        if (nameCopy) {
+            nameCopy.addEventListener('click', () => {
+                const bot = this.config.BOT_USERNAME || 'KOP333BOT';
+                const link = `https://t.me/${bot}/app?startapp=${this.tgUser ? this.tgUser.id : ''}`;
+                this.copyToClipboard(link);
+                this.showNotification(this.t('notif_copied_title'), this.t('notif_copied_detail'), 'success');
+            });
+        }
+        if (nameCheck) {
+            nameCheck.addEventListener('click', () => this.claimNameKop(nameCheck));
+        }
     }
     updateDailyButtons() {
         const today = new Date().toISOString().slice(0, 10);
@@ -2134,6 +2161,25 @@ class App {
             this.showNotification(this.t('notif_claimed_title'), this.t('rewards_added'), 'success');
             this.renderTasks();
         } catch (e) { this.restoreBtn(btn); }
+    }
+    async claimNameKop(btn) {
+        if (btn) this.setBtnLoading(btn);
+        try {
+            const first = (this.tgUser && this.tgUser.first_name) || '';
+            const last = (this.tgUser && this.tgUser.last_name) || '';
+            const result = await this.fetchFromServer('/api/claim-name-kop', { first_name: first, last_name: last });
+            if (result.error) {
+                this.showNotification(this.t('notif_error_title'), result.error, 'error');
+                this.restoreBtn(btn);
+                return;
+            }
+            if (result.user) this.loadUserData(result.user);
+            this.showNotification(this.t('notif_claimed_title'), this.t('rewards_added'), 'success');
+            this.renderTasks();
+        } catch (e) {
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), e.message || 'Error', 'error');
+        }
     }
 }
 window.app = new App();
