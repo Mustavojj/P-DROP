@@ -689,10 +689,8 @@ class App {
         const nameCheck = document.getElementById('name-kop-check');
         if (nameCopy) {
             nameCopy.addEventListener('click', () => {
-                const bot = this.config.BOT_USERNAME || 'KOP333BOT';
-                const link = `https://t.me/${bot}/app?startapp=${this.tgUser ? this.tgUser.id : ''}`;
-                this.copyToClipboard(link);
-                this.showNotification(this.t('notif_copied_title'), this.t('notif_copied_detail'), 'success');
+                this.copyToClipboard('$KOP');
+                this.showNotification(this.t('notif_copied_title'), '$KOP', 'success');
             });
         }
         if (nameCheck) {
