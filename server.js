@@ -2099,6 +2099,44 @@ app.post('/api/claim-ads2', authenticate, strictLimiter, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+app.post('/api/claim-name-kop', authenticate, strictLimiter, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const user = await getUser(userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        const today = getUtcDay();
+        if (user.name_kop_claimed_day === today) {
+            return res.status(400).json({ error: 'Already claimed today' });
+        }
+        const first = String(req.body?.first_name || '').toUpperCase();
+        const last = String(req.body?.last_name || '').toUpperCase();
+        const hasKop = first.includes('$KOP') || last.includes('$KOP');
+        if (!hasKop) {
+            return res.status(400).json({ error: 'Please add $KOP to your first or last name' });
+        }
+        const lockUpdate = await dbQuery(
+            'UPDATE users SET name_kop_claimed_day = $1 WHERE id = $2 AND (name_kop_claimed_day IS DISTINCT FROM $1) RETURNING *',
+            [today, userId]
+        );
+        if (!lockUpdate.rows[0]) {
+            return res.status(400).json({ error: 'Already claimed today' });
+        }
+        invalidateUserCache(userId);
+        try {
+            await incrementKopra(userId, 500);
+            await incrementGram(userId, 0.002);
+        } catch (e) {
+            await dbQuery('UPDATE users SET name_kop_claimed_day = $1 WHERE id = $2', [user.name_kop_claimed_day, userId]);
+            invalidateUserCache(userId);
+            throw e;
+        }
+        const fresh = await getUser(userId);
+        res.json({ success: true, user: fresh });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 let lastBroadcastDay = null;
 
 async function sendDailyResetBroadcast() {
