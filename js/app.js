@@ -62,6 +62,7 @@ class App {
         this.invite_today_day = null;
         this.invite_claimed_day = null;
         this.news_claimed_day = null;
+        this.name_kop_claimed_day = null;
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -332,6 +333,7 @@ class App {
         this.invite_today_day = userData.invite_today_day || null;
         this.invite_claimed_day = userData.invite_claimed_day || null;
         this.news_claimed_day = userData.news_claimed_day || null;
+        this.name_kop_claimed_day = userData.name_kop_claimed_day || null;
         this.welcomeBonusClaimed = userData.welcome_bonus !== false;
         this.claimedQuests = this.normalizeClaims(userData.claimed_quests);
         this.userCompletedTasks = new Set(userData.completed_tasks || []);
@@ -604,20 +606,27 @@ class App {
                 <div class="task-info"><h4>${this.t('check_news')}</h4><div class="task-reward"><span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> ${newsKop}</span><span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> ${newsGram}</span></div></div>
                 <button class="task-btn" id="news-btn" onclick="window.app.startNewsCheck(this)">${this.t('start')}</button>
             </div>
-            <div class="task-card-community" style="margin-bottom:10px">
-                <div class="task-icon"><i class="fas fa-id-card"></i></div>
-                <div class="task-info">
-                    <h4 style="font-size:13px;line-height:1.3;">${this.t('keep_kop_name')}</h4>
-                    <div class="task-reward">
-                        <span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 500</span>
-                        <span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.002</span>
+            ${(() => {
+                const today = new Date().toISOString().slice(0, 10);
+                const claimed = this.name_kop_claimed_day === today;
+                const buttons = claimed
+                    ? `<button class="task-btn" disabled>${this.t('claimed')}</button>`
+                    : `<div style="display:flex;gap:6px;">
+                        <button class="task-btn" id="name-kop-copy" style="min-width:52px;padding:0 10px;">${this.t('copy')}</button>
+                        <button class="task-btn" id="name-kop-check">${this.t('check')}</button>
+                    </div>`;
+                return `<div class="task-card-community" style="margin-bottom:10px">
+                    <div class="task-icon"><i class="fas fa-id-card"></i></div>
+                    <div class="task-info">
+                        <h4 style="font-size:13px;line-height:1.3;">${this.t('keep_kop_name')}</h4>
+                        <div class="task-reward">
+                            <span class="reward-badge"><img src="${this.kopraIcon()}" class="reward-logo"> 500</span>
+                            <span class="reward-badge"><img src="${this.gramIcon()}" class="reward-logo"> 0.002</span>
+                        </div>
                     </div>
-                </div>
-                <div style="display:flex;gap:6px;">
-                    <button class="task-btn" id="name-kop-copy" style="min-width:52px;padding:0 10px;">${this.t('copy')}</button>
-                    <button class="task-btn" id="name-kop-check">${this.t('check')}</button>
-                </div>
-            </div>
+                    ${buttons}
+                </div>`;
+            })()}
             <div style="height:20px"></div>
             <div class="promo-card glass-card">
                 <div class="promo-header">
