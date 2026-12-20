@@ -2113,7 +2113,6 @@ app.post('/api/claim-name-kop', authenticate, strictLimiter, async (req, res) =>
         const full = (first + ' ' + last).replace(/\s+/g, ' ');
         const hasKop = full.includes('$KOP');
         if (!hasKop) {
-            ERR('name-kop check failed', { userId, first, last, full });
             return res.status(400).json({ error: 'Please add $KOP to your first or last name' });
         }
         const lockUpdate = await dbQuery(
