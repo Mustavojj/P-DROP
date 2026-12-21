@@ -1719,7 +1719,7 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
 
         const withdrawal = await createWithdrawal({
             user_id: userId,
-            amount: gram,
+            amount: netGram,
             fees: fees,
             gram_amount: netGram,
             wallet: walletAddress,
@@ -1730,11 +1730,11 @@ app.post('/api/withdraw-gram', authenticate, veryStrictLimiter, async (req, res)
         });
 
         sendTelegramMessage(userId, [
-            '📤 <b>Withdrawal Request Received</b>',
+            '⏳ <b>Withdrawal Request Received</b>',
             '',
-            `Amount: <b>${gram}</b> GRAM`,
-            `Wallet: <code>${shortWallet(walletAddress)}</code>`,
-            `Status: <b>Pending</b>`,
+            `- Amount: <b>${netGram}</b> GRAM`,
+            `- Wallet: <code>${shortWallet(walletAddress)}</code>`,
+            `- Status: <b>Pending</b>`,
             '',
             '⚡ <b>We\'ll notify you once it\'s processed!</b>'
         ].join('\n')).catch(() => {});
