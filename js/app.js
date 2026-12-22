@@ -521,22 +521,24 @@ class App {
         const specialHtml = specialTasks.map(task => {
             const completedFromServer = this._specialCompleted || [];
             const done = completedFromServer.includes(task.id) || this.userCompletedTasks.has(task.id);
-            return `<div class="verify-task-item" data-task-id="${task.id}" data-task-type="special"><div class="task-icon"><i class="fas fa-clipboard-list"></i></div><div class="task-info"><h4> ${this.escapeHtml(task.title)}</h4></div><button class="task-btn ${done ? 'done' : 'start-btn'}" data-task-id="${task.id}" data-task-type="special" data-url="${this.escapeHtml(task.url)}"> ${done ? this.t('done') : this.t('open')}</button></div>`;
+            const isVerified = this.verified;
+            const btnLabel = isVerified ? this.t('visit') : (done ? this.t('done') : this.t('open'));
+            const btnClass = isVerified ? 'start-btn' : (done ? 'done' : 'start-btn');
+            return `<div class="verify-task-item" data-task-id="${task.id}" data-task-type="special"><div class="task-icon"><i class="fas fa-clipboard-list"></i></div><div class="task-info"><h4> ${this.escapeHtml(task.title)}</h4></div><button class="task-btn ${btnClass}" data-task-id="${task.id}" data-task-type="special" data-url="${this.escapeHtml(task.url)}"> ${btnLabel}</button></div>`;
         }).join('');
         homePage.innerHTML = `
             ${this.miningCardHtml(pending, dailyReward, minClaim)}
 
-            ${!this.verified ? `
             <div class="verify-card glass-card">
             <div class="card-title-row"><span class="card-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</span><button class="add-btn" id="add-verify-task-btn"><i class="fas fa-plus"></i></button></div>
             <div class="verify-tasks" id="verify-special-tasks">${specialHtml}</div>
             <div id="verify-db-tasks-container"></div>
-            <div class="verify-tasks" id="verify-min-tasks-container">${this.minTasksCardHtml()}</div>
+            ${!this.verified ? `<div class="verify-tasks" id="verify-min-tasks-container">${this.minTasksCardHtml()}</div>` : ''}
+            ${!this.verified ? `
         <button class="verify-btn" id="verify-account-btn">
         <i class="fas fa-shield-alt"></i> ${this.t('verify_bonus')}
-        </button>
+        </button>` : ''}
     </div>
-    ` : ''}
 
             ${this.officialLinksHtml()}
         `;
@@ -745,6 +747,10 @@ class App {
                 e.stopPropagation();
                 const taskId = btn.getAttribute('data-task-id');
                 const url = btn.getAttribute('data-url');
+                if (this.verified) {
+                    if (url) window.open(url, '_blank');
+                    return;
+                }
                 if (btn.classList.contains('done')) return;
                 if (btn.classList.contains('claim-btn')) {
                     this.completeSpecialTask(taskId, btn);
@@ -934,11 +940,12 @@ class App {
                 this.updateVerifyButtonState();
                 return;
             }
+            const isVerified = this.verified;
             container.innerHTML = tasks.map(task => `
                 <div class="verify-task-item" data-task-id="${task.id}" data-task-type="verify">
                     <div class="task-icon"><i class="fas fa-clipboard-list"></i></div>
                     <div class="task-info"><h4>${task.name}</h4></div>
-                    <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="verify" data-url="${task.url}">${this.t('open')}</button>
+                    <button class="task-btn start-btn" data-task-id="${task.id}" data-task-type="verify" data-url="${task.url}">${isVerified ? this.t('visit') : this.t('open')}</button>
                 </div>
             `).join('');
             container.querySelectorAll('.task-btn').forEach(btn => {
@@ -946,6 +953,10 @@ class App {
                     e.stopPropagation();
                     const taskId = btn.getAttribute('data-task-id');
                     const url = btn.getAttribute('data-url');
+                    if (isVerified) {
+                        if (url) window.open(url, '_blank');
+                        return;
+                    }
                     if (btn.dataset.stage === 'visit' || btn.textContent.trim() === this.t('visit')) {
                         if (url) window.open(url, '_blank');
                         return;
