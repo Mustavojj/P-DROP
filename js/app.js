@@ -492,7 +492,14 @@ class App {
         const logo = `<div class="mining-logo-plain"><img src="${this.kopraIcon()}" class="mining-logo coin-kopr" alt="KOP" draggable="false"></div>`;
         if (this.welcomeBonusClaimed === false) {
             const amount = this.config.WELCOME_BONUS_KOPR || 1000;
-            return `<div class="mining-card welcome-card">${logo}<button class="mining-claim-btn" id="claim-welcome-btn"><img src=" ${this.kopraIcon()}" class="coin-kopr" draggable="false" alt="KOP" style="width:22px;height:22px;object-fit:contain;"> ${this.t('claim')} ${this.formatCompact(amount)} KOP</button></div>`;
+            return `<div class="mining-card welcome-card" style="text-align:center;padding:24px 16px;">
+        <div style="width:80px;height:80px;margin:0 auto 12px;">
+            <img src="${this.kopraIcon()}" style="width:100%;height:100%;object-fit:contain;" alt="KOP">
+        </div>
+        <div style="font-size:18px;font-weight:800;">${this.formatCompact(amount)} KOP</div>
+        <div style="font-size:12px;color:var(--muted);margin:4px 0 16px;">Free welcome bonus</div>
+        <button class="mining-claim-btn" id="claim-welcome-btn">${this.t('claim')} Now</button>
+             </div>`;
         }
         const speedPerHour = this.formatKopra(dailyReward / 24);
         const dailySpeed = this.formatKopra(dailyReward);
