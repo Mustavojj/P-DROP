@@ -130,6 +130,8 @@ const APP_CONFIG = {
     TASK_IMAGE: 'https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png',
     KOPR_ICON: KOPR_ICON,
     VERIFY_BONUS: 0,
+    VERIFY_REWARD_GRAM: 0.01,
+    VERIFY_REWARD_KOP: 1000,
     REFERRAL_REWARD_GRAM: 0.01,
     REFERRAL_REWARD_KOPR: 200,
     REFERRAL_TASKS_PERCENTAGE: 10,
@@ -456,12 +458,13 @@ setInterval(() => {
 }, 5 * 60 * 1000);
 
 const promoCooldowns = new Map();
+const taskCooldowns = new Map();
 
 function checkPromoCooldown(userId) {
     const now = Date.now();
     const last = promoCooldowns.get(userId);
-    if (last && (now - last) < 30000) {
-        return { allowed: false, remaining: Math.ceil((30000 - (now - last)) / 1000) };
+    if (last && (now - last) < 5000) {
+        return { allowed: false, remaining: Math.ceil((5000 - (now - last)) / 1000) };
     }
     return { allowed: true };
 }
@@ -1182,6 +1185,11 @@ app.post('/api/claim-mining', authenticate, strictLimiter, async (req, res) => {
 app.post('/api/complete-task', authenticate, strictLimiter, async (req, res) => {
     try {
         const userId = req._userId;
+        const lastTask = taskCooldowns.get(userId);
+        if (lastTask && (Date.now() - lastTask) < 5000) {
+            return res.status(429).json({ error: 'Please wait 5 seconds between tasks' });
+        }
+        taskCooldowns.set(userId, Date.now());
         const rawTaskId = req.body?.taskId;
         const taskId = String(rawTaskId || '').trim();
         const user = await getUser(userId);
@@ -1381,6 +1389,10 @@ app.post('/api/verify-account', authenticate, strictLimiter, async (req, res) =>
             verification_completed: true,
             referral_reward_given: true
         });
+        const rewardGram = toNum(APP_CONFIG.VERIFY_REWARD_GRAM || 0.01);
+        const rewardKop = toNum(APP_CONFIG.VERIFY_REWARD_KOP || 1000);
+        if (rewardGram > 0) await incrementGram(userId, rewardGram);
+        if (rewardKop > 0) await incrementKopra(userId, rewardKop);
 
         if (shouldRewardReferrer) {
             const referrer = await getUser(user.referred_by);
