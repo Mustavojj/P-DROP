@@ -313,7 +313,9 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 
 
 
-/* Soft realistic snow on top of cards */
+
+
+/* Continuous soft snow layer on card tops */
 .glass-card,
 .verify-card,
 .promo-card,
@@ -337,19 +339,14 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 .quest-card::before {
   content: "";
   position: absolute;
-  top: -6px;
-  left: -8px;
-  right: -8px;
-  height: 28px;
-  background: 
-    radial-gradient(ellipse 18px 12px at 12% 8px, #ffffff 40%, transparent 70%),
-    radial-gradient(ellipse 22px 14px at 28% 6px, #ffffff 45%, transparent 72%),
-    radial-gradient(ellipse 16px 11px at 45% 10px, #ffffff 40%, transparent 68%),
-    radial-gradient(ellipse 24px 15px at 62% 5px, #ffffff 50%, transparent 75%),
-    radial-gradient(ellipse 18px 12px at 78% 9px, #ffffff 40%, transparent 70%),
-    radial-gradient(ellipse 20px 13px at 92% 7px, #ffffff 45%, transparent 72%),
-    linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.6) 40%, transparent 100%);
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'><path fill='white' d='M0,8 Q20,2 40,10 T80,6 Q100,0 120,12 T160,5 Q180,14 200,4 T240,10 Q260,0 280,12 T320,6 Q340,14 360,5 T400,8 V0 H0 Z'/></svg>") no-repeat center top;
+  background-size: 100% 100%;
   pointer-events: none;
   z-index: 2;
-  filter: blur(0.4px);
+  opacity: 0.95;
+  filter: drop-shadow(0 1px 1px rgba(255,255,255,0.4));
 }
