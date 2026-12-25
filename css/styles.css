@@ -218,7 +218,7 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 }
 .notif-detail{
   margin-top:3px;
-  font-size:12px;font-weight:600;color:#a9b6c9;line-height:1.35;
+  font-size:11px;font-weight:600;color:#a9b6c9;line-height:1.3;
   word-break:break-word;
 }
 @keyframes notifSlide{
@@ -307,4 +307,48 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 .membership-note {
   font-size: 11px;
   color: var(--muted);
+}
+
+
+/* Snow edge on large cards */
+.glass-card,
+.verify-card,
+.promo-card,
+.mining-card,
+.withdraw-card,
+.team-card,
+.referral-earnings-card,
+.wallet-card,
+.quest-card {
+  position: relative;
+  overflow: hidden;
+}
+.glass-card::before,
+.verify-card::before,
+.promo-card::before,
+.mining-card::before,
+.withdraw-card::before,
+.team-card::before,
+.referral-earnings-card::before,
+.wallet-card::before,
+.quest-card::before,
+.snow-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #e8f4ff 100%);
+  clip-path: polygon(
+    0 0, 100% 0, 100% 55%,
+    96% 100%, 92% 45%, 88% 100%, 84% 40%,
+    80% 100%, 76% 50%, 72% 100%, 68% 35%,
+    64% 100%, 60% 50%, 56% 100%, 52% 40%,
+    48% 100%, 44% 50%, 40% 100%, 36% 35%,
+    32% 100%, 28% 50%, 24% 100%, 20% 40%,
+    16% 100%, 12% 50%, 8% 100%, 4% 45%, 0 55%
+  );
+  pointer-events: none;
+  z-index: 1;
 }
