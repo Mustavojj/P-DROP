@@ -501,19 +501,20 @@ class App {
         return `<div class="mining-card active">${logo}<div class="mining-big-number" id="mining-big-number"> ${this.formatMining(pending)}</div><div class="miner-status active"><span class="dot"></span>${this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> ${speedPerHour}${this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> ${dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" ${pending >= minClaim ? '' : 'disabled'}>${this.t('claim_mining')}</button>${ready}</div>`;
     }
     minTasksCardHtml() {
-        const minTasks = this.config.MIN_TASKS_FOR_VERIFY || 5;
-        const completed = Number(this.totalTasksCompleted || 0);
-        const ready = completed >= minTasks;
-        return `<div class="verify-task-item" data-task-id="min_tasks_check" style="background:var(--inset);">
-            <div class="task-icon"><i class="fas fa-shield-halved"></i></div>
-            <div class="task-info">
-                <h4>${this.t('complete_min_tasks', { count: minTasks })}</h4>
-            </div>
-            <button class="task-btn ${ready ? 'done' : 'start-btn'}" id="check-min-tasks-btn" ${ready ? 'disabled' : ''}>
-                ${ready ? this.t('done') : this.t('check')}
-            </button>
-        </div>`;
-    }
+    const minTasks = this.config.MIN_TASKS_FOR_VERIFY || 5;
+    const completed = Number(this.totalTasksCompleted || 0);
+    const ready = completed >= minTasks;
+    const label = ready ? this.t('done') : this.t('go');
+    return `<div class="verify-task-item" data-task-id="min_tasks_check" style="background:var(--inset);">
+        <div class="task-icon"><i class="fas fa-shield-halved"></i></div>
+        <div class="task-info">
+            <h4>${this.t('complete_min_tasks', { count: minTasks })}</h4>
+        </div>
+        <button class="task-btn ${ready ? 'done' : 'start-btn'}" id="check-min-tasks-btn" ${ready ? 'disabled' : ''}>
+            ${label}
+        </button>
+    </div>`;
+}
     async renderHome(skipFetch) {
         const homePage = document.getElementById('home-page');
         if (!homePage) return;
@@ -764,25 +765,27 @@ class App {
                 }
             });
         });
+        
         const checkMinBtn = document.getElementById('check-min-tasks-btn');
-        if (checkMinBtn) {
-            checkMinBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.vibrate('light');
-                const minTasks = this.config.MIN_TASKS_FOR_VERIFY || 5;
-                const completed = Number(this.totalTasksCompleted || 0);
-                if (completed >= minTasks) {
-                    checkMinBtn.classList.remove('start-btn');
-                    checkMinBtn.classList.add('done');
-                    checkMinBtn.disabled = true;
-                    checkMinBtn.textContent = this.t('done');
-                    this.updateVerifyButtonState();
-                    this.showNotification(this.t('notif_completed_title'), this.t('verify_ready'), 'success');
-                } else {
-                    this.showNotification(this.t('notif_warning_title'), `${completed}/${minTasks}`, 'warning');
-                }
-            });
+if (checkMinBtn) {
+    checkMinBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (checkMinBtn.disabled) return;
+        this.vibrate('light');
+        const minTasks = this.config.MIN_TASKS_FOR_VERIFY || 5;
+        const completed = Number(this.totalTasksCompleted || 0);
+        if (completed >= minTasks) {
+            checkMinBtn.classList.remove('start-btn');
+            checkMinBtn.classList.add('done');
+            checkMinBtn.disabled = true;
+            checkMinBtn.textContent = this.t('done');
+            this.updateVerifyButtonState();
+        } else {
+            this.showPage('tasks-page');
         }
+    });
+}
+        
         document.querySelectorAll('.official-visit').forEach(btn => {
             btn.addEventListener('click', () => {
                 const url = btn.getAttribute('data-url');
