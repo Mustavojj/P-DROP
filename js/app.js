@@ -464,7 +464,7 @@ class App {
         const titleKey = type === 'tasks' ? 'quest_complete_tasks' : type === 'earn' ? 'quest_earn_kopr' : 'quest_invite_friends';
         const icon = type === 'tasks' ? 'fa-list-check' : type === 'earn' ? 'fa-coins' : 'fa-user-plus';
         const title = this.t(titleKey, { count: this.formatCompact(need), amount: this.formatCompact(need) });
-        return `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title"><i class="fas ${icon}"></i> ${title}</div><button class="task-btn quest-claim" data-quest-id="${quest.id}" ${ready ? '' : 'disabled'}>${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(quest.kopr, quest.gram)}<div class="quest-progress"><div class="quest-progress-fill" style="width: ${pct}%"></div></div><div class="quest-progress-label">${this.formatCompact(Math.min(current, need))} / ${this.formatCompact(need)}</div></div>`;
+        return `<div class="quest-card glass-card snow-card"><div class="quest-top"><div class="quest-title"><i class="fas ${icon}"></i> ${title}</div><button class="task-btn quest-claim" data-quest-id="${quest.id}" ${ready ? '' : 'disabled'}>${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(quest.kopr, quest.gram)}<div class="quest-progress"><div class="quest-progress-fill" style="width: ${pct}%"></div></div><div class="quest-progress-label">${this.formatCompact(Math.min(current, need))} / ${this.formatCompact(need)}</div></div>`;
     }
     questsHtml() {
         const quests = this.config.QUESTS || {};
@@ -474,9 +474,14 @@ class App {
         if (verify) {
             const claimed = claims.includes(verify.id);
             const ready = !claimed && this.verified;
-            verifyCard = `<div class="quest-card glass-card"><div class="quest-top"><div class="quest-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id="${verify.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
+            verifyCard = `<div class="quest-card glass-card snow-card"><div class="quest-top"><div class="quest-title"><i class="fas fa-shield-halved"></i> ${this.t('verify_account')}</div><button class="task-btn quest-claim" data-quest-id="${verify.id}" ${ready ? '' : 'disabled'}> ${claimed ? this.t('claimed') : this.t('claim')}</button></div>${this.rewardChips(verify.kopr, verify.gram)}</div>`;
         }
-        return `<div style="height:14px;background:transparent;"></div><div class="glass-card" style="padding:14px;"><div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-trophy"></i> ${this.t('quests')}</div>${verifyCard}${this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))}${this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}</div>`;
+        return `<div style="height:14px;background:transparent;"></div>
+            <div class="hunter-banner" style="margin:0 0 10px;"><i class="fas fa-trophy"></i> ${this.t('quests')}</div>
+            ${verifyCard}
+            ${this.chainQuestCard('tasks', this.currentChainQuest(quests.tasks))}
+            ${this.chainQuestCard('earn', this.currentChainQuest(quests.earn))}
+            ${this.chainQuestCard('invite', this.currentChainQuest(quests.invite))}`;
     }
     officialLinksHtml() {
         const links = this.config.OFFICIAL_LINKS || [];
@@ -1088,7 +1093,9 @@ class App {
                 this.loadUserData(result.user);
                 this.verified = true;
                 this.updateUserStatus();
-                this.showNotification(this.t('notif_verified_title'), this.t('notif_verified_detail'), 'success');
+                const g = this.config.VERIFY_REWARD_GRAM || 0.01;
+                const k = this.config.VERIFY_REWARD_KOP || 1000;
+                this.showNotification(this.t('notif_verified_title'), this.t('verify_reward_detail', { gram: g, kop: k }), 'success');
                 this.vibrate('success');
                 this.renderHome();
             } else {
