@@ -310,7 +310,10 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 }
 
 
-/* Snow edge on large cards */
+
+
+
+/* Soft realistic snow on top of cards */
 .glass-card,
 .verify-card,
 .promo-card,
@@ -331,24 +334,22 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
 .team-card::before,
 .referral-earnings-card::before,
 .wallet-card::before,
-.quest-card::before,
-.snow-card::before {
+.quest-card::before {
   content: "";
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 12px;
-  background: linear-gradient(180deg, #ffffff 0%, #e8f4ff 100%);
-  clip-path: polygon(
-    0 0, 100% 0, 100% 55%,
-    96% 100%, 92% 45%, 88% 100%, 84% 40%,
-    80% 100%, 76% 50%, 72% 100%, 68% 35%,
-    64% 100%, 60% 50%, 56% 100%, 52% 40%,
-    48% 100%, 44% 50%, 40% 100%, 36% 35%,
-    32% 100%, 28% 50%, 24% 100%, 20% 40%,
-    16% 100%, 12% 50%, 8% 100%, 4% 45%, 0 55%
-  );
+  top: -6px;
+  left: -8px;
+  right: -8px;
+  height: 28px;
+  background: 
+    radial-gradient(ellipse 18px 12px at 12% 8px, #ffffff 40%, transparent 70%),
+    radial-gradient(ellipse 22px 14px at 28% 6px, #ffffff 45%, transparent 72%),
+    radial-gradient(ellipse 16px 11px at 45% 10px, #ffffff 40%, transparent 68%),
+    radial-gradient(ellipse 24px 15px at 62% 5px, #ffffff 50%, transparent 75%),
+    radial-gradient(ellipse 18px 12px at 78% 9px, #ffffff 40%, transparent 70%),
+    radial-gradient(ellipse 20px 13px at 92% 7px, #ffffff 45%, transparent 72%),
+    linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.6) 40%, transparent 100%);
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
+  filter: blur(0.4px);
 }
