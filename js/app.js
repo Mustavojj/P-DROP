@@ -437,7 +437,7 @@ class App {
         return (link.titles && (link.titles[this.lang] || link.titles.en)) || this.t(link.id);
     }
     rewardChips(kopr, gram) {
-        return `<div class="quest-rewards"><span class="reward-badge kopra-badge"><img class="coin-kopr" draggable="false" src="${this.kopraIcon()}" alt="KOP"> ${this.formatCompact(kopr)} KOP</span><span class="reward-badge"><img class="coin-gram" draggable="false" src=" ${this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span></div>`;
+        return `<div class="quest-rewards"><span class="reward-badge kopra-badge"><img class="coin-kopr" draggable="false" src="${this.kopraIcon()}" alt="KOP"> ${this.formatCompact(kopr)} KOP</span><span class="reward-badge"><img class="coin-gram" draggable="false" src="${this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span></div>`;
     }
     currentChainQuest(list) {
         const claims = this.claimedQuests || [];
@@ -508,11 +508,11 @@ class App {
         return `<div class="mining-card active">${logo}<div class="mining-big-number" id="mining-big-number"> ${this.formatMining(pending)}</div><div class="miner-status active"><span class="dot"></span>${this.t('miner_active').toUpperCase()}</div><div class="speed-card"><div class="speed-item"><div class="speed-label">HOURLY</div><div class="speed-value"> ${speedPerHour}${this.t('per_hour')}</div></div><div class="speed-item"><div class="speed-label">DAILY</div><div class="speed-value"> ${dailySpeed}</div></div><div class="speed-item"><div class="speed-label">MONTHLY</div><div class="speed-value">${monthlySpeed}</div></div></div><button class="mining-claim-btn" id="claim-mining-btn" ${pending >= minClaim ? '' : 'disabled'}>${this.t('claim_mining')}</button>${ready}</div>`;
     }
     minTasksCardHtml() {
-    const minTasks = this.config.MIN_TASKS_FOR_VERIFY || 5;
-    const completed = Number(this.totalTasksCompleted || 0);
-    const ready = completed >= minTasks;
-    const label = ready ? this.t('done') : this.t('go');
-    return `<div class="verify-task-item" data-task-id="min_tasks_check" style="background:var(--inset);">
+        const minTasks = this.config.MIN_TASKS_FOR_VERIFY || 5;
+        const completed = Number(this.totalTasksCompleted || 0);
+        const ready = completed >= minTasks;
+        const label = ready ? this.t('done') : this.t('go');
+        return `<div class="verify-task-item" data-task-id="min_tasks_check" style="background:var(--inset);">
         <div class="task-icon"><i class="fas fa-shield-halved"></i></div>
         <div class="task-info">
             <h4>${this.t('complete_min_tasks', { count: minTasks })}</h4>
@@ -521,7 +521,7 @@ class App {
             ${label}
         </button>
     </div>`;
-}
+    }
     async renderHome(skipFetch) {
         const homePage = document.getElementById('home-page');
         if (!homePage) return;
@@ -774,24 +774,24 @@ class App {
         });
         
         const checkMinBtn = document.getElementById('check-min-tasks-btn');
-if (checkMinBtn) {
-    checkMinBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (checkMinBtn.disabled) return;
-        this.vibrate('light');
-        const minTasks = this.config.MIN_TASKS_FOR_VERIFY || 5;
-        const completed = Number(this.totalTasksCompleted || 0);
-        if (completed >= minTasks) {
-            checkMinBtn.classList.remove('start-btn');
-            checkMinBtn.classList.add('done');
-            checkMinBtn.disabled = true;
-            checkMinBtn.textContent = this.t('done');
-            this.updateVerifyButtonState();
-        } else {
-            this.showPage('tasks-page');
+        if (checkMinBtn) {
+            checkMinBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (checkMinBtn.disabled) return;
+                this.vibrate('light');
+                const minTasks = this.config.MIN_TASKS_FOR_VERIFY || 5;
+                const completed = Number(this.totalTasksCompleted || 0);
+                if (completed >= minTasks) {
+                    checkMinBtn.classList.remove('start-btn');
+                    checkMinBtn.classList.add('done');
+                    checkMinBtn.disabled = true;
+                    checkMinBtn.textContent = this.t('done');
+                    this.updateVerifyButtonState();
+                } else {
+                    this.showPage('tasks-page');
+                }
+            });
         }
-    });
-}
         
         document.querySelectorAll('.official-visit').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -1744,138 +1744,135 @@ if (checkMinBtn) {
             if (disp) disp.innerHTML = `$${current.toFixed(4)} <span style="font-size:12px;color:#93a0b5;">H:${high.toFixed(4)} L:${low.toFixed(4)}</span>`;
         } catch (e) {}
     }
-
     async renderWithdraw() {
-    const page = document.getElementById('withdraw-page');
-    if (!page) return;
-    const gramUsd = this.gramBalance * this.gramUsdPrice;
-    const kopraUsd = this.kopraBalance * this.kopraUsdPrice;
-    const minW = this.config.MINIMUM_WITHDRAW || 0.1;
-    const gramEnabled = this.config.GRAM_WITHDRAW_ENABLED !== false;
-    const kopEnabled = !!this.config.KOP_WITHDRAW_ENABLED;
-    const conditions = this.config.WITHDRAWAL_CONDITIONS || { verify_account: true, min_tasks: 20, min_kop: 50000 };
-    const minTasks = Number(conditions.min_tasks || 20);
-    const minKop = Number(conditions.min_kop || 50000);
-    const tasksDone = Number(this.totalTasksCompleted || 0);
-    const kopBal = Number(this.kopraBalance || 0);
-    const verifyDone = !!this.verified;
-    const tasksDoneOk = tasksDone >= minTasks;
-    const kopDoneOk = kopBal >= minKop;
-    const eligible = verifyDone && tasksDoneOk && kopDoneOk;
+        const page = document.getElementById('withdraw-page');
+        if (!page) return;
+        const gramUsd = this.gramBalance * this.gramUsdPrice;
+        const kopraUsd = this.kopraBalance * this.kopraUsdPrice;
+        const minW = this.config.MINIMUM_WITHDRAW || 0.1;
+        const gramEnabled = this.config.GRAM_WITHDRAW_ENABLED !== false;
+        const kopEnabled = !!this.config.KOP_WITHDRAW_ENABLED;
+        const conditions = this.config.WITHDRAWAL_CONDITIONS || { verify_account: true, min_tasks: 20, min_kop: 50000 };
+        const minTasks = Number(conditions.min_tasks || 20);
+        const minKop = Number(conditions.min_kop || 50000);
+        const tasksDone = Number(this.totalTasksCompleted || 0);
+        const kopBal = Number(this.kopraBalance || 0);
+        const verifyDone = !!this.verified;
+        const tasksDoneOk = tasksDone >= minTasks;
+        const kopDoneOk = kopBal >= minKop;
+        const eligible = verifyDone && tasksDoneOk && kopDoneOk;
 
-    const conditionsHtml = `
-        <div class="withdraw-card glass-card" style="padding:14px;">
-            <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-circle-check"></i> ${this.t('withdrawal_conditions')}</div>
-            <div class="cond-row">
-                <div class="cond-icon"><i class="fas fa-shield-halved"></i></div>
-                <div class="cond-info">
-                    <div class="cond-title">${this.t('cond_verify')}</div>
-                    <div class="cond-status" style="color:\( {verifyDone ? '#3dbe8b' : '#93a0b5'}"> \){verifyDone ? this.t('cond_completed') : this.t('pending')}</div>
+        const conditionsHtml = `
+            <div class="withdraw-card glass-card" style="padding:14px;">
+                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-circle-check"></i> ${this.t('withdrawal_conditions')}</div>
+                <div class="cond-row">
+                    <div class="cond-icon"><i class="fas fa-shield-halved"></i></div>
+                    <div class="cond-info">
+                        <div class="cond-title">${this.t('cond_verify')}</div>
+                        <div class="cond-status" style="color:${verifyDone ? '#3dbe8b' : '#93a0b5'}">${verifyDone ? this.t('cond_completed') : this.t('pending')}</div>
+                    </div>
+                    <button class="task-btn ${verifyDone ? 'done' : ''}" data-go="home" ${verifyDone ? 'disabled' : ''}>${verifyDone ? this.t('done') : this.t('go')}</button>
                 </div>
-                <button class="task-btn ${verifyDone ? 'done' : ''}" data-go="home" \( {verifyDone ? 'disabled' : ''}> \){verifyDone ? this.t('done') : this.t('go')}</button>
-            </div>
-            <div class="cond-row">
-                <div class="cond-icon"><i class="fas fa-list-check"></i></div>
-                <div class="cond-info">
-                    <div class="cond-title">${this.t('cond_tasks', { count: minTasks })}</div>
-                    <div class="cond-status" style="color:\( {tasksDoneOk ? '#3dbe8b' : '#93a0b5'}"> \){tasksDoneOk ? this.t('cond_completed') : (tasksDone + ' / ' + minTasks)}</div>
+                <div class="cond-row">
+                    <div class="cond-icon"><i class="fas fa-list-check"></i></div>
+                    <div class="cond-info">
+                        <div class="cond-title">${this.t('cond_tasks', { count: minTasks })}</div>
+                        <div class="cond-status" style="color:${tasksDoneOk ? '#3dbe8b' : '#93a0b5'}">${tasksDoneOk ? this.t('cond_completed') : (tasksDone + ' / ' + minTasks)}</div>
+                    </div>
+                    <button class="task-btn ${tasksDoneOk ? 'done' : ''}" data-go="tasks" ${tasksDoneOk ? 'disabled' : ''}>${tasksDoneOk ? this.t('done') : this.t('go')}</button>
                 </div>
-                <button class="task-btn ${tasksDoneOk ? 'done' : ''}" data-go="tasks" \( {tasksDoneOk ? 'disabled' : ''}> \){tasksDoneOk ? this.t('done') : this.t('go')}</button>
-            </div>
-            <div class="cond-row">
-                <div class="cond-icon"><i class="fas fa-sack-dollar"></i></div>
-                <div class="cond-info">
-                    <div class="cond-title">${this.t('cond_kop', { amount: this.formatCompact(minKop) })}</div>
-                    <div class="cond-status" style="color:\( {kopDoneOk ? '#3dbe8b' : '#93a0b5'}"> \){kopDoneOk ? this.t('cond_completed') : (this.formatCompact(kopBal) + ' / ' + this.formatCompact(minKop))}</div>
+                <div class="cond-row">
+                    <div class="cond-icon"><i class="fas fa-sack-dollar"></i></div>
+                    <div class="cond-info">
+                        <div class="cond-title">${this.t('cond_kop', { amount: this.formatCompact(minKop) })}</div>
+                        <div class="cond-status" style="color:${kopDoneOk ? '#3dbe8b' : '#93a0b5'}">${kopDoneOk ? this.t('cond_completed') : (this.formatCompact(kopBal) + ' / ' + this.formatCompact(minKop))}</div>
+                    </div>
+                    <button class="task-btn ${kopDoneOk ? 'done' : ''}" data-go="home" ${kopDoneOk ? 'disabled' : ''}>${kopDoneOk ? this.t('done') : this.t('go')}</button>
                 </div>
-                <button class="task-btn ${kopDoneOk ? 'done' : ''}" data-go="home" \( {kopDoneOk ? 'disabled' : ''}> \){kopDoneOk ? this.t('done') : this.t('go')}</button>
-            </div>
-            <button class="status-btn ${eligible ? 'yes' : 'not'}" disabled>
-                <i class="fas ${eligible ? 'fa-circle-check' : 'fa-lock'}"></i> ${eligible ? this.t('eligible') : this.t('not_eligible')}
-            </button>
-        </div>`;
+                <button class="status-btn ${eligible ? 'yes' : 'not'}" disabled>
+                    <i class="fas ${eligible ? 'fa-circle-check' : 'fa-lock'}"></i> ${eligible ? this.t('eligible') : this.t('not_eligible')}
+                </button>
+            </div>`;
 
-    page.innerHTML = `
-        <div class="withdraw-card glass-card">
-            <div class="wallet-balance-compact">
-                <img src="${this.gramIcon()}" alt="GRAM" style="width:28px;height:28px;object-fit:contain;">
-                <div class="wb-info">
-                    <div class="wb-label">GRAM ${this.t('balance')}</div>
-                    <div class="wb-amount">${this.formatGram(this.gramBalance)} GRAM</div>
+        page.innerHTML = `
+            <div class="withdraw-card glass-card">
+                <div class="wallet-balance-compact">
+                    <img src="${this.gramIcon()}" alt="GRAM" style="width:28px;height:28px;object-fit:contain;">
+                    <div class="wb-info">
+                        <div class="wb-label">GRAM ${this.t('balance')}</div>
+                        <div class="wb-amount">${this.formatGram(this.gramBalance)} GRAM</div>
+                    </div>
+                    <div class="wb-usd">$${this.formatUsd(gramUsd)}</div>
                 </div>
-                <div class="wb-usd">\[ {this.formatUsd(gramUsd)}</div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">${this.t('withdraw_gram')}</label>
-                <div class="input-wrapper">
-                    <input type="number" id="withdraw-amount" class="form-input royal-input" placeholder="0.000" step="0.001" min="0" ${gramEnabled ? '' : 'disabled'}>
-                    <button class="action-btn" id="withdraw-max-btn" \( {gramEnabled ? '' : 'disabled'}> \){this.t('max')}</button>
+                <div class="form-group">
+                    <label class="form-label">${this.t('withdraw_gram')}</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="withdraw-amount" class="form-input royal-input" placeholder="0.000" step="0.001" min="0" ${gramEnabled ? '' : 'disabled'}>
+                        <button class="action-btn" id="withdraw-max-btn" ${gramEnabled ? '' : 'disabled'}>${this.t('max')}</button>
+                    </div>
                 </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">${this.t('wallet_address')}</label>
-                <input type="text" id="withdraw-wallet" class="form-input royal-input" placeholder="UQ..." ${gramEnabled ? '' : 'disabled'}>
-            </div>
-            <div class="withdraw-preview" id="withdraw-preview">${this.t('min_withdrawal_label', { amount: this.formatGram(minW) })}</div>
-            <button class="withdraw-confirm-btn" id="withdraw-confirm-btn" \( {gramEnabled ? '' : 'disabled'}> \){gramEnabled ? this.t('confirm_withdrawal') : this.t('coming_soon')}</button>
-        </div>
-        ${conditionsHtml}
-        <div class="withdraw-card glass-card">
-            <div class="wallet-balance-compact">
-                <img src="${this.kopraIcon()}" alt="KOP" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;">
-                <div class="wb-info">
-                    <div class="wb-label">KOP ${this.t('balance')}</div>
-                    <div class="wb-amount">${Math.floor(this.kopraBalance || 0)} KOP</div>
+                <div class="form-group">
+                    <label class="form-label">${this.t('wallet_address')}</label>
+                    <input type="text" id="withdraw-wallet" class="form-input royal-input" placeholder="UQ..." ${gramEnabled ? '' : 'disabled'}>
                 </div>
-                <div class="wb-usd"> \]{this.formatUsd(kopraUsd)}</div>
+                <div class="withdraw-preview" id="withdraw-preview">${this.t('min_withdrawal_label', { amount: this.formatGram(minW) })}</div>
+                <button class="withdraw-confirm-btn" id="withdraw-confirm-btn" ${gramEnabled ? '' : 'disabled'}>${gramEnabled ? this.t('confirm_withdrawal') : this.t('coming_soon')}</button>
             </div>
-            <div class="form-group">
-                <label class="form-label">${this.t('withdraw_kopra')}</label>
-                <div class="input-wrapper">
-                    <input type="number" id="withdraw-kop-amount" class="form-input royal-input" placeholder="0" step="1" min="0" ${kopEnabled ? '' : 'disabled'}>
-                    <button class="action-btn" id="withdraw-kop-max-btn" \( {kopEnabled ? '' : 'disabled'}> \){this.t('max')}</button>
+            ${conditionsHtml}
+            <div class="withdraw-card glass-card">
+                <div class="wallet-balance-compact">
+                    <img src="${this.kopraIcon()}" alt="KOP" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+                    <div class="wb-info">
+                        <div class="wb-label">KOP ${this.t('balance')}</div>
+                        <div class="wb-amount">${Math.floor(this.kopraBalance || 0)} KOP</div>
+                    </div>
+                    <div class="wb-usd">$${this.formatUsd(kopraUsd)}</div>
                 </div>
+                <div class="form-group">
+                    <label class="form-label">${this.t('withdraw_kopra')}</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="withdraw-kop-amount" class="form-input royal-input" placeholder="0" step="1" min="0" ${kopEnabled ? '' : 'disabled'}>
+                        <button class="action-btn" id="withdraw-kop-max-btn" ${kopEnabled ? '' : 'disabled'}>${this.t('max')}</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">${this.t('wallet_address')}</label>
+                    <input type="text" id="withdraw-kop-wallet" class="form-input royal-input" placeholder="UQ..." ${kopEnabled ? '' : 'disabled'}>
+                </div>
+                <div class="withdraw-preview" id="withdraw-kop-preview">${this.t('you_will_receive')}: 0 KOP</div>
+                <button class="withdraw-confirm-btn" id="withdraw-kop-confirm-btn" ${kopEnabled ? '' : 'disabled'}>${kopEnabled ? this.t('confirm_withdrawal') : this.t('coming_soon')}</button>
             </div>
-            <div class="form-group">
-                <label class="form-label">${this.t('wallet_address')}</label>
-                <input type="text" id="withdraw-kop-wallet" class="form-input royal-input" placeholder="UQ..." ${kopEnabled ? '' : 'disabled'}>
-            </div>
-            <div class="withdraw-preview" id="withdraw-kop-preview">${this.t('you_will_receive')}: 0 KOP</div>
-            <button class="withdraw-confirm-btn" id="withdraw-kop-confirm-btn" \( {kopEnabled ? '' : 'disabled'}> \){kopEnabled ? this.t('confirm_withdrawal') : this.t('coming_soon')}</button>
-        </div>
-        <div class="hunter-banner"><i class="fas fa-clock-rotate-left"></i> ${this.t('withdrawal_history')}</div>
-        <div id="withdraw-history-container" class="history-list"></div>
-    `;
+            <div class="hunter-banner"><i class="fas fa-clock-rotate-left"></i> ${this.t('withdrawal_history')}</div>
+            <div id="withdraw-history-container" class="history-list"></div>
+        `;
 
-    const maxBtn = document.getElementById('withdraw-max-btn');
-    const amountInput = document.getElementById('withdraw-amount');
-    if (maxBtn && amountInput && gramEnabled) maxBtn.addEventListener('click', () => { this.vibrate('light'); amountInput.value = this.formatGram(this.gramBalance); this.updateWithdrawPreview(); });
-    if (amountInput && gramEnabled) amountInput.addEventListener('input', () => this.updateWithdrawPreview());
-    const confirmBtn = document.getElementById('withdraw-confirm-btn');
-    if (confirmBtn && gramEnabled) confirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawGram(confirmBtn); });
+        const maxBtn = document.getElementById('withdraw-max-btn');
+        const amountInput = document.getElementById('withdraw-amount');
+        if (maxBtn && amountInput && gramEnabled) maxBtn.addEventListener('click', () => { this.vibrate('light'); amountInput.value = this.formatGram(this.gramBalance); this.updateWithdrawPreview(); });
+        if (amountInput && gramEnabled) amountInput.addEventListener('input', () => this.updateWithdrawPreview());
+        const confirmBtn = document.getElementById('withdraw-confirm-btn');
+        if (confirmBtn && gramEnabled) confirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawGram(confirmBtn); });
 
-    const kopMaxBtn = document.getElementById('withdraw-kop-max-btn');
-    const kopAmountInput = document.getElementById('withdraw-kop-amount');
-    if (kopMaxBtn && kopAmountInput && kopEnabled) kopMaxBtn.addEventListener('click', () => { this.vibrate('light'); kopAmountInput.value = Math.floor(this.kopraBalance || 0); this.updateKopWithdrawPreview(); });
-    if (kopAmountInput && kopEnabled) kopAmountInput.addEventListener('input', () => this.updateKopWithdrawPreview());
-    const kopConfirmBtn = document.getElementById('withdraw-kop-confirm-btn');
-    if (kopConfirmBtn && kopEnabled) kopConfirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawKop(kopConfirmBtn); });
+        const kopMaxBtn = document.getElementById('withdraw-kop-max-btn');
+        const kopAmountInput = document.getElementById('withdraw-kop-amount');
+        if (kopMaxBtn && kopAmountInput && kopEnabled) kopMaxBtn.addEventListener('click', () => { this.vibrate('light'); kopAmountInput.value = Math.floor(this.kopraBalance || 0); this.updateKopWithdrawPreview(); });
+        if (kopAmountInput && kopEnabled) kopAmountInput.addEventListener('input', () => this.updateKopWithdrawPreview());
+        const kopConfirmBtn = document.getElementById('withdraw-kop-confirm-btn');
+        if (kopConfirmBtn && kopEnabled) kopConfirmBtn.addEventListener('click', () => { this.vibrate('success'); this.handleWithdrawKop(kopConfirmBtn); });
 
-    this.loadWithdrawHistory();
-    this._withdrawLoaded = true;
+        this.loadWithdrawHistory();
+        this._withdrawLoaded = true;
 
-    document.querySelectorAll('[data-go]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (btn.disabled) return;
-            const target = btn.getAttribute('data-go');
-            if (target === 'tasks') this.showPage('tasks-page');
-            else if (target === 'home') this.showPage('home-page');
+        document.querySelectorAll('[data-go]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                const target = btn.getAttribute('data-go');
+                if (target === 'tasks') this.showPage('tasks-page');
+                else if (target === 'home') this.showPage('home-page');
+            });
         });
-    });
     }
-
-    
-        updateWithdrawPreview() {
+    updateWithdrawPreview() {
         const input = document.getElementById('withdraw-amount');
         const preview = document.getElementById('withdraw-preview');
         if (!input || !preview) return;
@@ -1947,7 +1944,7 @@ if (checkMinBtn) {
             this._withdrawLock = false;
         }
     }
-        async loadWithdrawHistory() {
+    async loadWithdrawHistory() {
         const container = document.getElementById('withdraw-history-container');
         if (!container) return;
         try {
