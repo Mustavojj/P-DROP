@@ -308,3 +308,6 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
   font-size: 11px;
   color: var(--muted);
 }
+.status-btn{width:100%;margin-top:10px;height:44px;border:0;border-radius:22px;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px}
+.status-btn.not{background:#1c2638;color:#e15b5b}
+.status-btn.yes{background:#1c2638;color:#3dbe8b} 
