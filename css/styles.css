@@ -308,44 +308,31 @@ main#main-content{width:100%;max-width:480px;margin:0 auto;padding:14px 14px 8px
   font-size: 11px;
   color: var(--muted);
 }
+
+
+
+
+
+
+
+
+
 .status-btn{width:100%;margin-top:10px;height:44px;border:0;border-radius:22px;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px}
 .status-btn.not{background:#1c2638;color:#e15b5b}
-.status-btn.yes{background:#1c2638;color:#3dbe8b} 
+.status-btn.yes{background:#1c2638;color:#3dbe8b}
 
-.cond-row {
-  display: flex !important;
-  align-items: center;
-  gap: 10px;
-  background: var(--inset);
-  border-radius: 14px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-}
-.cond-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #141c2e;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--gold);
-  flex-shrink: 0;
-}
-.cond-info {
-  flex: 1;
-  min-width: 0;
-}
-.cond-title {
-  font-size: 13px;
-  font-weight: 700;
-}
-.cond-status {
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-.cond-row .task-btn {
-  flex-shrink: 0;
-  min-width: 56px;
-} 
+
+.cond-row{display:flex !important;align-items:center;gap:10px;background:var(--inset);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.cond-icon{width:36px;height:36px;border-radius:10px;background:#141c2e;display:flex;align-items:center;justify-content:center;color:var(--gold);flex-shrink:0}
+.cond-info{flex:1;min-width:0}
+.cond-title{font-size:13px;font-weight:700}
+.cond-status{font-size:11px;color:var(--muted);margin-top:2px}
+.cond-row .task-btn{flex-shrink:0;min-width:56px}
+
+
+.badge{display:inline-flex;align-items:center;gap:4px;background:#0b1220;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:700;margin-top:2px}
+.badge.verified{color:#3dbe8b}
+.badge.unverified{color:#e15b5b}
+.status-badge{background:#141c2e;border-radius:12px;padding:4px 10px;font-size:11px;font-weight:700;flex-shrink:0}
+.status-badge.completed{color:#3dbe8b}
+.status-badge.pending{color:#e8c56b}
