@@ -1761,22 +1761,38 @@ if (checkMinBtn) {
         const tasksDoneOk = tasksDone >= minTasks;
         const kopDoneOk = kopBal >= minKop;
 
-        const conditionsHtml = `
-            <div class="withdraw-card glass-card" style="padding:14px;">
-                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-circle-check"></i> ${this.t('withdrawal_conditions')}</div>
-                <div class="condition-row">
-                    <span class="condition-label">${this.t('cond_verify')}</span>
-                    <span class="history-status ${verifyDone ? 'completed' : 'pending'}">${verifyDone ? this.t('cond_completed') : this.t('pending')}</span>
-                </div>
-                <div class="condition-row">
-                    <span class="condition-label">${this.t('cond_tasks', { count: minTasks })}</span>
-                    <span class="history-status ${tasksDoneOk ? 'completed' : 'pending'}">${tasksDoneOk ? this.t('cond_completed') : (tasksDone + '/' + minTasks)}</span>
-                </div>
-                <div class="condition-row">
-                    <span class="condition-label">${this.t('cond_kop', { amount: this.formatCompact(minKop) })}</span>
-                    <span class="history-status ${kopDoneOk ? 'completed' : 'pending'}">${kopDoneOk ? this.t('cond_completed') : (this.formatCompact(kopBal) + '/' + this.formatCompact(minKop))}</span>
-                </div>
-            </div>`;
+        const eligible = verifyDone && tasksDoneOk && kopDoneOk;
+const conditionsHtml = `
+    <div class="withdraw-card glass-card" style="padding:14px;">
+        <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-circle-check"></i> ${this.t('withdrawal_conditions')}</div>
+        <div class="cond-row">
+            <div class="cond-icon"><i class="fas fa-shield-halved"></i></div>
+            <div class="cond-info">
+                <div class="cond-title">${this.t('cond_verify')}</div>
+                <div class="cond-status" style="color:\( {verifyDone ? '#3dbe8b' : '#93a0b5'}"> \){verifyDone ? this.t('cond_completed') : this.t('pending')}</div>
+            </div>
+            <button class="task-btn ${verifyDone ? 'done' : ''}" data-go="home" \( {verifyDone ? 'disabled' : ''}> \){verifyDone ? this.t('done') : this.t('go')}</button>
+        </div>
+        <div class="cond-row">
+            <div class="cond-icon"><i class="fas fa-list-check"></i></div>
+            <div class="cond-info">
+                <div class="cond-title">${this.t('cond_tasks', { count: minTasks })}</div>
+                <div class="cond-status" style="color:\( {tasksDoneOk ? '#3dbe8b' : '#93a0b5'}"> \){tasksDoneOk ? this.t('cond_completed') : (tasksDone + ' / ' + minTasks)}</div>
+            </div>
+            <button class="task-btn ${tasksDoneOk ? 'done' : ''}" data-go="tasks" \( {tasksDoneOk ? 'disabled' : ''}> \){tasksDoneOk ? this.t('done') : this.t('go')}</button>
+        </div>
+        <div class="cond-row">
+            <div class="cond-icon"><i class="fas fa-sack-dollar"></i></div>
+            <div class="cond-info">
+                <div class="cond-title">${this.t('cond_kop', { amount: this.formatCompact(minKop) })}</div>
+                <div class="cond-status" style="color:\( {kopDoneOk ? '#3dbe8b' : '#93a0b5'}"> \){kopDoneOk ? this.t('cond_completed') : (this.formatCompact(kopBal) + ' / ' + this.formatCompact(minKop))}</div>
+            </div>
+            <button class="task-btn ${kopDoneOk ? 'done' : ''}" data-go="home" \( {kopDoneOk ? 'disabled' : ''}> \){kopDoneOk ? this.t('done') : this.t('go')}</button>
+        </div>
+        <button class="status-btn ${eligible ? 'yes' : 'not'}" disabled>
+            <i class="fas ${eligible ? 'fa-circle-check' : 'fa-lock'}"></i> ${eligible ? this.t('eligible') : this.t('not_eligible')}
+        </button>
+    </div>`;
 
         page.innerHTML = `
             <div class="withdraw-card glass-card">
