@@ -191,7 +191,8 @@ const translations = {
         cond_completed: "Completed",
         hourly: "Hourly",
         monthly: "Monthly",
-
+        eligible: "Eligible",
+        not_eligible: "Not Eligible"
     },
     ar: {
         start: "بدء",
@@ -380,6 +381,8 @@ const translations = {
         keep_kop_name: "أضف $KOP إلى اسمك",
         watch: "شاهد",
         rewards_added: "تمت إضافة المكافآت",
+        eligible: "مؤهل",
+        not_eligible: "غير مؤهل"
     },
     ru: {
         start: "Начать",
@@ -560,7 +563,9 @@ const translations = {
         contact_support: "Связаться с поддержкой",
         ad_loading: "Загрузка рекламы...",
         ad_not_completed: "Реклама не досмотрена",
-        ad_error: "Не удалось загрузить рекламу"
+        ad_error: "Не удалось загрузить рекламу",
+        eligible: "Доступно",
+        not_eligible: "Недоступно"
     },
     fa: {
         start: "شروع",
@@ -741,6 +746,8 @@ const translations = {
         contact_support: "تماس با پشتیبانی",
         ad_loading: "در حال بارگذاری تبلیغ...",
         ad_not_completed: "تبلیغ کامل نشد",
-        ad_error: "بارگذاری تبلیغ ناموفق بود"
+        ad_error: "بارگذاری تبلیغ ناموفق بود",
+        eligible: "واجد شرایط",
+        not_eligible: "غیر واجد شرایط"
     }
 };
