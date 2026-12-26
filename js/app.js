@@ -437,7 +437,7 @@ class App {
         return (link.titles && (link.titles[this.lang] || link.titles.en)) || this.t(link.id);
     }
     rewardChips(kopr, gram) {
-        return `<div class="quest-rewards"><span class="reward-badge kopra-badge"><img class="coin-kopr" draggable="false" src="${this.kopraIcon()}" alt="KOP"> ${this.formatCompact(kopr)} KOP</span><span class="reward-badge"><img class="coin-gram" draggable="false" src="${this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span></div>`;
+        return `<div class="quest-rewards"><span class="reward-badge kopra-badge"><img class="coin-kopr" draggable="false" src="${this.kopraIcon()}" alt="KOP"> ${this.formatCompact(kopr)} KOP</span><span class="reward-badge"><img class="coin-gram" draggable="false" src=" ${this.gramIcon()}" alt="GRAM"> ${this.formatGram(gram)} GRAM</span></div>`;
     }
     currentChainQuest(list) {
         const claims = this.claimedQuests || [];
@@ -493,13 +493,13 @@ class App {
         if (this.welcomeBonusClaimed === false) {
             const amount = this.config.WELCOME_BONUS_KOPR || 1000;
             return `<div class="mining-card welcome-card" style="text-align:center;padding:24px 16px;">
-        <div style="width:80px;height:80px;margin:0 auto 12px;">
-            <img src="${this.kopraIcon()}" style="width:100%;height:100%;object-fit:contain;" alt="KOP">
-        </div>
-        <div style="font-size:18px;font-weight:800;">${this.formatCompact(amount)} KOP</div>
-        <div style="font-size:12px;color:var(--muted);margin:4px 0 16px;">Free welcome bonus</div>
-        <button class="mining-claim-btn" id="claim-welcome-btn">${this.t('claim')} Now</button>
-             </div>`;
+                <div style="width:80px;height:80px;margin:0 auto 12px;">
+                    <img src="${this.kopraIcon()}" style="width:100%;height:100%;object-fit:contain;" alt="KOP">
+                </div>
+                <div style="font-size:18px;font-weight:800;">${this.formatCompact(amount)} KOP</div>
+                <div style="font-size:12px;color:var(--muted);margin:4px 0 16px;">Free welcome bonus</div>
+                <button class="mining-claim-btn" id="claim-welcome-btn">${this.t('claim')} Now</button>
+            </div>`;
         }
         const speedPerHour = this.formatKopra(dailyReward / 24);
         const dailySpeed = this.formatKopra(dailyReward);
@@ -513,14 +513,14 @@ class App {
         const ready = completed >= minTasks;
         const label = ready ? this.t('done') : this.t('go');
         return `<div class="verify-task-item" data-task-id="min_tasks_check" style="background:var(--inset);">
-        <div class="task-icon"><i class="fas fa-shield-halved"></i></div>
-        <div class="task-info">
-            <h4>${this.t('complete_min_tasks', { count: minTasks })}</h4>
-        </div>
-        <button class="task-btn ${ready ? 'done' : 'start-btn'}" id="check-min-tasks-btn" ${ready ? 'disabled' : ''}>
-            ${label}
-        </button>
-    </div>`;
+            <div class="task-icon"><i class="fas fa-shield-halved"></i></div>
+            <div class="task-info">
+                <h4>${this.t('complete_min_tasks', { count: minTasks })}</h4>
+            </div>
+            <button class="task-btn ${ready ? 'done' : 'start-btn'}" id="check-min-tasks-btn" ${ready ? 'disabled' : ''}>
+                ${label}
+            </button>
+        </div>`;
     }
     async renderHome(skipFetch) {
         const homePage = document.getElementById('home-page');
@@ -772,7 +772,6 @@ class App {
                 }
             });
         });
-        
         const checkMinBtn = document.getElementById('check-min-tasks-btn');
         if (checkMinBtn) {
             checkMinBtn.addEventListener('click', (e) => {
@@ -792,7 +791,6 @@ class App {
                 }
             });
         }
-        
         document.querySelectorAll('.official-visit').forEach(btn => {
             btn.addEventListener('click', () => {
                 const url = btn.getAttribute('data-url');
@@ -1872,15 +1870,7 @@ class App {
             });
         });
     }
-    updateWithdrawPreview() {
-        const input = document.getElementById('withdraw-amount');
-        const preview = document.getElementById('withdraw-preview');
-        if (!input || !preview) return;
-        const val = parseFloat(input.value) || 0;
-        const fees = this.config.WITHDRAWAL_FEES || 0;
-        const net = Math.max(0, val - fees);
-        preview.textContent = val > 0 ? `${this.t('you_will_receive')}: ${this.formatGram(net)} GRAM` : this.t('min_withdrawal_label', { amount: this.formatGram(this.config.MINIMUM_WITHDRAW || 0.1) });
-    }
+    
     async handleWithdrawGram(btnEl) {
         if (this._withdrawLock) return;
         const amount = parseFloat(document.getElementById('withdraw-amount')?.value || 0);
@@ -1944,7 +1934,7 @@ class App {
             this._withdrawLock = false;
         }
     }
-    async loadWithdrawHistory() {
+        async loadWithdrawHistory() {
         const container = document.getElementById('withdraw-history-container');
         if (!container) return;
         try {
