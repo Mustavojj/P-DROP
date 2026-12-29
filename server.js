@@ -878,10 +878,6 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 return res.status(400).json({ error: 'Invalid user data' });
             }
         }
-        if (process.env.AUTH_TEST_MODE !== 'true' && !initData) {
-            ERR('/api/auth', _tgUser?.id, req.ip, new Error('Missing initData'));
-            return res.status(401).json({ error: 'Telegram authentication required' });
-        }
         if (!telegramUser || !telegramUser.id) {
             return res.status(400).json({ error: 'Invalid user data' });
         }
@@ -897,14 +893,6 @@ app.post('/api/auth', authLimiter, async (req, res) => {
         let isNewUser = false;
 
         if (!existingUser) {
-            if (deviceId) {
-                const deviceResult = await dbQuery('SELECT id FROM users WHERE device_id = $1 LIMIT 1', [deviceId]);
-                if (deviceResult.rows && deviceResult.rows.length > 0) {
-                    ERR('/api/auth multi-account ban:', telegramUser.id, 'device owner:', deviceResult.rows[0].id);
-                    if (req._clientIp) bannedIps.add(req._clientIp);
-                    return res.status(403).json({ error: 'Account banned', banned: true });
-                }
-            }
 
             if (referredBy) {
                 const referrer = await getUser(referredBy);
