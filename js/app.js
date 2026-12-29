@@ -2193,7 +2193,7 @@ class App {
         } catch (e) { this.restoreBtn(btn); }
     }
     async startNewsCheck(btn) {
-        window.open('https://t.me/kopr_news/41', '_blank');
+        window.open('https://t.me/kopr_news', '_blank');
         if (btn) {
             btn.textContent = this.t('claim');
             btn.onclick = () => this.claimNews(btn);
