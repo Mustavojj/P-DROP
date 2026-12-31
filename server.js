@@ -2244,6 +2244,12 @@ app.get('/tonconnect-manifest.json', (req, res) => {
     });
 });
 
+app.post('/api/save-wallet', authenticate, async (req, res) => {
+    const { wallet } = req.body;
+    const user = await updateUser(req._userId, { wallet_address: wallet || null });
+    res.json({ success: true, user });
+});
+
 setInterval(checkAndSendDailyBroadcast, 60 * 1000);
 checkAndSendDailyBroadcast();
 
