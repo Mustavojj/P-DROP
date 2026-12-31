@@ -1367,7 +1367,7 @@ class App {
                 boc,
                 amount,
                 memo,
-                type: 'task',
+                type: this.paymentMode === 'verify' ? 'verify_task' : 'community_task',
                 taskData: this.pendingTaskData
             });
             if (result.success) {
@@ -2212,11 +2212,11 @@ class App {
     }
     toUserFriendlyAddress(raw) {
         if (!raw) return '';
-        if (raw.startsWith('UQ') || raw.startsWith('EQ')) return raw;
-        if (typeof TonWeb !== 'undefined' && TonWeb.Address) {
+        if (raw.startsWith('UQ')) return raw;
+        if (typeof TonWeb !== 'undefined' && TonWeb.utils && TonWeb.utils.Address) {
             try {
-                const addr = new TonWeb.Address(raw);
-                return addr.toString(true, true, true);
+                const addr = new TonWeb.utils.Address(raw);
+                return addr.toString(true, true, false);
             } catch (e) {}
         }
         return raw;
