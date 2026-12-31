@@ -64,6 +64,7 @@ class App {
         this.news_claimed_day = null;
         this.name_kop_claimed_day = null;
         this.tonConnectUI = null;
+        this.walletAddress = null;
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -335,6 +336,7 @@ class App {
         this.invite_claimed_day = userData.invite_claimed_day || null;
         this.news_claimed_day = userData.news_claimed_day || null;
         this.name_kop_claimed_day = userData.name_kop_claimed_day || null;
+        this.walletAddress = userData.wallet_address || null;
         this.welcomeBonusClaimed = userData.welcome_bonus !== false;
         this.claimedQuests = this.normalizeClaims(userData.claimed_quests);
         this.userCompletedTasks = new Set(userData.completed_tasks || []);
@@ -1820,7 +1822,26 @@ class App {
                 </button>
             </div>`;
 
+        const shortAddr = this.walletAddress ? (this.walletAddress.slice(0, 6) + '...' + this.walletAddress.slice(-4)) : '';
+        const walletCardHtml = `
+            <div class="withdraw-card glass-card" style="padding:14px;">
+                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-wallet"></i> GRAM Wallet</div>
+                <div style="display:flex;align-items:center;gap:12px;background:var(--inset);border-radius:14px;padding:12px;">
+                    <div style="width:40px;height:40px;border-radius:10px;background:${this.walletAddress ? '#3dbe8b' : '#141c2e'};display:flex;align-items:center;justify-content:center;color:${this.walletAddress ? '#fff' : '#e8c56b'};">
+                        <i class="fas ${this.walletAddress ? 'fa-check' : 'fa-link'}"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-weight:800;font-size:14px;">${this.walletAddress ? 'Connected' : 'Not Connected'}</div>
+                        <div style="font-size:12px;color:var(--muted);margin-top:2px;">${this.walletAddress ? shortAddr : 'Connect to withdraw'}</div>
+                    </div>
+                    <button id="wallet-connect-btn" style="border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:12px;background:${this.walletAddress ? '#1c2638' : '#0098ea'};color:${this.walletAddress ? '#e15b5b' : '#fff'};">
+                        ${this.walletAddress ? 'Disconnect' : 'Connect'}
+                    </button>
+                </div>
+            </div>`;
+
         page.innerHTML = `
+            ${walletCardHtml}
             <div class="withdraw-card glass-card">
                 <div class="wallet-balance-compact">
                     <img src="${this.gramIcon()}" alt="GRAM" style="width:28px;height:28px;object-fit:contain;">
@@ -1839,7 +1860,7 @@ class App {
                 </div>
                 <div class="form-group">
                     <label class="form-label">${this.t('wallet_address')}</label>
-                    <input type="text" id="withdraw-wallet" class="form-input royal-input" placeholder="UQ..." ${gramEnabled ? '' : 'disabled'}>
+                    <input type="text" id="withdraw-wallet" class="form-input royal-input" placeholder="UQ..." value="${this.walletAddress || ''}" readonly style="opacity:0.7;" ${gramEnabled ? '' : 'disabled'}>
                 </div>
                 <div class="withdraw-preview" id="withdraw-preview">${this.t('min_withdrawal_label', { amount: this.formatGram(minW) })}</div>
                 <button class="withdraw-confirm-btn" id="withdraw-confirm-btn" ${gramEnabled ? '' : 'disabled'}>${gramEnabled ? this.t('confirm_withdrawal') : this.t('coming_soon')}</button>
@@ -1863,7 +1884,7 @@ class App {
                 </div>
                 <div class="form-group">
                     <label class="form-label">${this.t('wallet_address')}</label>
-                    <input type="text" id="withdraw-kop-wallet" class="form-input royal-input" placeholder="UQ..." ${kopEnabled ? '' : 'disabled'}>
+                    <input type="text" id="withdraw-kop-wallet" class="form-input royal-input" placeholder="UQ..." value="${this.walletAddress || ''}" readonly style="opacity:0.7;" ${kopEnabled ? '' : 'disabled'}>
                 </div>
                 <div class="withdraw-preview" id="withdraw-kop-preview">${this.t('you_will_receive')}: 0 KOP</div>
                 <button class="withdraw-confirm-btn" id="withdraw-kop-confirm-btn" ${kopEnabled ? '' : 'disabled'}>${kopEnabled ? this.t('confirm_withdrawal') : this.t('coming_soon')}</button>
@@ -1888,6 +1909,17 @@ class App {
 
         this.loadWithdrawHistory();
         this._withdrawLoaded = true;
+
+        const walletBtn = document.getElementById('wallet-connect-btn');
+        if (walletBtn) {
+            walletBtn.addEventListener('click', async () => {
+                if (this.walletAddress) {
+                    await this.disconnectWallet();
+                } else {
+                    await this.connectAndSaveWallet();
+                }
+            });
+        }
 
         document.querySelectorAll('[data-go]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -2292,6 +2324,32 @@ class App {
             this.showNotification(this.t('notif_claimed_title'), this.t('rewards_added'), 'success');
             this.renderTasks();
         } catch (e) { this.restoreBtn(btn); }
+    }
+    async connectAndSaveWallet() {
+        if (!this.tonConnectUI) this.initTonConnect();
+        if (!this.tonConnectUI) return;
+        try {
+            await this.tonConnectUI.connectWallet();
+            const wallet = this.tonConnectUI.wallet?.account?.address;
+            if (wallet) {
+                const result = await this.fetchFromServer('/api/save-wallet', { wallet });
+                if (result.user) this.loadUserData(result.user);
+                this.showNotification(this.t('notif_completed_title'), 'Wallet connected', 'success');
+                this.renderWithdraw();
+            }
+        } catch (e) {
+            this.showNotification(this.t('notif_error_title'), e.message || 'Connection failed', 'error');
+        }
+    }
+    async disconnectWallet() {
+        if (this.tonConnectUI) {
+            try { await this.tonConnectUI.disconnect(); } catch (e) {}
+        }
+        const result = await this.fetchFromServer('/api/save-wallet', { wallet: null });
+        if (result.user) this.loadUserData(result.user);
+        this.walletAddress = null;
+        this.showNotification(this.t('notif_completed_title'), 'Wallet disconnected', 'success');
+        this.renderWithdraw();
     }
     async claimNameKop(btn) {
         if (btn) this.setBtnLoading(btn);
