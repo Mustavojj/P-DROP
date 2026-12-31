@@ -2236,6 +2236,14 @@ async function checkAndSendDailyBroadcast() {
     }
 }
 
+app.get('/tonconnect-manifest.json', (req, res) => {
+    res.json({
+        url: 'https://p-drop-production.up.railway.app',
+        name: 'KOP MINER',
+        iconUrl: 'https://i.postimg.cc/jjbjLqdc/KOPRA-logo-under-50KB.png'
+    });
+});
+
 setInterval(checkAndSendDailyBroadcast, 60 * 1000);
 checkAndSendDailyBroadcast();
 
