@@ -2121,13 +2121,11 @@ app.post('/api/verify-boc-payment', authenticate, strictLimiter, async (req, res
         const user = await getUser(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
 
-        const bocHash = boc.slice(0, 64);
+        const bocHash = crypto.createHash('sha256').update(boc).digest('hex').slice(0, 32);
         const usedResult = await dbQuery('SELECT memo FROM used_memos WHERE memo = $1 LIMIT 1', [bocHash]);
         if (usedResult.rows.length > 0) {
             return res.status(400).json({ error: 'Payment already used' });
         }
-
-        await recordMemo(bocHash, userId);
 
         if (type === 'presale') {
             const kopAmount = Math.floor(amount / 0.0001);
@@ -2154,6 +2152,7 @@ app.post('/api/verify-boc-payment', authenticate, strictLimiter, async (req, res
             );
             const newTask = taskInsertResult.rows[0];
 
+            await recordMemo(bocHash, userId);
             invalidateTasksCache(category);
             sendNewTaskChatMessage(taskData.name, total).catch(() => {});
 
