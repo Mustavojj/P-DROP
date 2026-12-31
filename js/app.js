@@ -2210,6 +2210,42 @@ class App {
             });
         } catch (e) {}
     }
+    toUserFriendlyAddress(raw) {
+        if (!raw) return '';
+        if (raw.startsWith('UQ') || raw.startsWith('EQ')) return raw;
+        try {
+            const parts = raw.split(':');
+            if (parts.length !== 2) return raw;
+            const workchain = parseInt(parts[0]);
+            const hash = parts[1];
+            const hashBytes = new Uint8Array(hash.match(/.{2}/g).map(b => parseInt(b, 16)));
+            const tag = workchain === 0 ? 0x11 : 0x51;
+            const data = new Uint8Array(34);
+            data[0] = tag;
+            data[1] = workchain === -1 ? 0xff : workchain;
+            data.set(hashBytes, 2);
+            let crc = 0;
+            for (let i = 0; i < 34; i++) {
+                crc ^= data[i] << 8;
+                for (let j = 0; j < 8; j++) {
+                    crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
+                }
+            }
+            const result = new Uint8Array(36);
+            result.set(data);
+            result[34] = (crc >> 8) & 0xff;
+            result[35] = crc & 0xff;
+            return btoa(String.fromCharCode(...result)).replace(/\+/g, '-').replace(/\//g, '_');
+        } catch (e) { return raw; }
+    }
+    encodeComment(text) {
+        if (!text) return '';
+        const bytes = new TextEncoder().encode(text);
+        const cell = new Uint8Array(4 + bytes.length);
+        cell[0] = 0x00; cell[1] = 0x00; cell[2] = 0x00; cell[3] = 0x00;
+        cell.set(bytes, 4);
+        return btoa(String.fromCharCode(...cell));
+    }
     async payWithTonConnect(amount, memo, btn) {
         if (!this.tonConnectUI) this.initTonConnect();
         if (!this.tonConnectUI) {
@@ -2219,27 +2255,17 @@ class App {
         if (btn) this.setBtnLoading(btn);
         try {
             if (!this.tonConnectUI.connected) {
-                await this.tonConnectUI.openModal();
-                await new Promise((resolve, reject) => {
-                    const unsub = this.tonConnectUI.onStatusChange(wallet => {
-                        if (wallet) {
-                            unsub();
-                            resolve(wallet);
-                        }
-                    });
-                    setTimeout(() => {
-                        unsub();
-                        reject(new Error('Connection timeout'));
-                    }, 120000);
-                });
+                await this.tonConnectUI.connectWallet();
             }
             const wallet = this.config.PAYMENT_WALLET || this.config.TON_WALLET_ADDRESS;
             const nanoAmount = Math.floor(amount * 1e9).toString();
+            const payload = memo ? this.encodeComment(memo) : '';
             const transaction = {
                 validUntil: Math.floor(Date.now() / 1000) + 600,
                 messages: [{
                     address: wallet,
-                    amount: nanoAmount
+                    amount: nanoAmount,
+                    payload: payload
                 }]
             };
             const result = await this.tonConnectUI.sendTransaction(transaction);
@@ -2342,11 +2368,23 @@ class App {
         if (!this.tonConnectUI) return;
         try {
             await this.tonConnectUI.connectWallet();
-            const wallet = this.tonConnectUI.wallet?.account?.address;
-            if (wallet) {
+            const rawAddr = this.tonConnectUI.wallet?.account?.address;
+            if (rawAddr) {
+                const wallet = this.toUserFriendlyAddress(rawAddr);
                 const result = await this.fetchFromServer('/api/save-wallet', { wallet });
                 if (result.user) this.loadUserData(result.user);
-                this.showNotification(this.t('notif_completed_title'), 'Wallet connected', 'success');
+                this.walletAddress = wallet;
+                this.showNotification(this.t('notif_completed_title'), this.t('wallet_connected'), 'success');
+                const communityBtn = document.getElementById('pay-add-community-task-btn');
+                if (communityBtn) {
+                    communityBtn.textContent = this.t('pay_and_add');
+                    communityBtn.onclick = () => this.handleAddCommunityTask();
+                }
+                const verifyBtn = document.getElementById('pay-add-verify-task-btn');
+                if (verifyBtn) {
+                    verifyBtn.textContent = this.t('pay_and_add');
+                    verifyBtn.onclick = () => this.handleAddVerifyTask();
+                }
                 this.renderWithdraw();
             }
         } catch (e) {
