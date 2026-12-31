@@ -2239,20 +2239,14 @@ class App {
         } catch (e) { return raw; }
     }
     encodeComment(text) {
-        if (!text) return '';
-        const comment = text;
-        const bytes = new TextEncoder().encode(comment);
-        const data = new Uint8Array(4 + bytes.length);
-        data[0] = 0x00;
-        data[1] = 0x00;
-        data[2] = 0x00;
-        data[3] = 0x00;
-        data.set(bytes, 4);
-        let binary = '';
-        for (let i = 0; i < data.length; i++) {
-            binary += String.fromCharCode(data[i]);
-        }
-        return btoa(binary);
+        if (!text || typeof TonWeb === 'undefined') return '';
+        try {
+            const cell = new TonWeb.boc.Cell();
+            cell.bits.writeUint(0, 32);
+            cell.bits.writeString(text);
+            const boc = cell.toBoc();
+            return TonWeb.utils.bytesToBase64(boc);
+        } catch (e) { return ''; }
     }
     async payWithTonConnect(amount, memo, btn) {
         if (!this.tonConnectUI) this.initTonConnect();
@@ -2379,9 +2373,8 @@ class App {
         if (!this.tonConnectUI) return;
         try {
             await this.tonConnectUI.connectWallet();
-            const rawAddr = this.tonConnectUI.wallet?.account?.address;
-            if (rawAddr) {
-                const wallet = this.toUserFriendlyAddress(rawAddr);
+            const wallet = this.tonConnectUI.wallet?.account?.address;
+            if (wallet) {
                 const result = await this.fetchFromServer('/api/save-wallet', { wallet });
                 if (result.user) this.loadUserData(result.user);
                 this.walletAddress = wallet;
