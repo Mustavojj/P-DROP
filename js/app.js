@@ -1312,7 +1312,13 @@ class App {
         });
         const payBtn = document.getElementById('pay-add-community-task-btn');
         if (payBtn) {
-            payBtn.onclick = () => this.handleAddCommunityTask();
+            if (!this.walletAddress) {
+                payBtn.textContent = this.t('connect_wallet');
+                payBtn.onclick = () => this.connectAndSaveWallet();
+            } else {
+                payBtn.textContent = this.t('pay_and_add');
+                payBtn.onclick = () => this.handleAddCommunityTask();
+            }
         }
         this.updateCommunityCost();
     }
@@ -1411,7 +1417,13 @@ class App {
         if (costDisplay) costDisplay.textContent = `${this.config.VERIFY_TASK_PRICE || 10} GRAM`;
         const payBtn = document.getElementById('pay-add-verify-task-btn');
         if (payBtn) {
-            payBtn.onclick = () => this.handleAddVerifyTask();
+            if (!this.walletAddress) {
+                payBtn.textContent = this.t('connect_wallet');
+                payBtn.onclick = () => this.connectAndSaveWallet();
+            } else {
+                payBtn.textContent = this.t('pay_and_add');
+                payBtn.onclick = () => this.handleAddVerifyTask();
+            }
         }
     }
     async handleAddVerifyTask() {
@@ -1825,17 +1837,17 @@ class App {
         const shortAddr = this.walletAddress ? (this.walletAddress.slice(0, 6) + '...' + this.walletAddress.slice(-4)) : '';
         const walletCardHtml = `
             <div class="withdraw-card glass-card" style="padding:14px;">
-                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-wallet"></i> GRAM Wallet</div>
+                <div class="hunter-banner" style="margin:0 0 12px;"><i class="fas fa-wallet"></i> ${this.t('gram_wallet')}</div>
                 <div style="display:flex;align-items:center;gap:12px;background:var(--inset);border-radius:14px;padding:12px;">
                     <div style="width:40px;height:40px;border-radius:10px;background:${this.walletAddress ? '#3dbe8b' : '#141c2e'};display:flex;align-items:center;justify-content:center;color:${this.walletAddress ? '#fff' : '#e8c56b'};">
                         <i class="fas ${this.walletAddress ? 'fa-check' : 'fa-link'}"></i>
                     </div>
                     <div style="flex:1;">
-                        <div style="font-weight:800;font-size:14px;">${this.walletAddress ? 'Connected' : 'Not Connected'}</div>
-                        <div style="font-size:12px;color:var(--muted);margin-top:2px;">${this.walletAddress ? shortAddr : 'Connect to withdraw'}</div>
+                        <div style="font-weight:800;font-size:14px;">${this.walletAddress ? this.t('wallet_connected') : this.t('not_connected')}</div>
+                        <div style="font-size:12px;color:var(--muted);margin-top:2px;">${this.walletAddress ? shortAddr : this.t('connect_to_withdraw')}</div>
                     </div>
                     <button id="wallet-connect-btn" style="border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:12px;background:${this.walletAddress ? '#1c2638' : '#0098ea'};color:${this.walletAddress ? '#e15b5b' : '#fff'};">
-                        ${this.walletAddress ? 'Disconnect' : 'Connect'}
+                        ${this.walletAddress ? this.t('disconnect') : this.t('connect_wallet')}
                     </button>
                 </div>
             </div>`;
