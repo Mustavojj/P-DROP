@@ -1345,10 +1345,10 @@ class App {
         this.pendingTaskData = { name, link, total, verification: this._selectedVerification || false, category: 'community' };
         this.paymentMode = 'community';
         const memo = 'TASK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
-        const modal = document.getElementById('add-community-task-modal');
-        if (modal) modal.style.display = 'none';
         const btn = document.getElementById('pay-add-community-task-btn');
         const boc = await this.payWithTonConnect(cost, memo, btn);
+        const modal = document.getElementById('add-community-task-modal');
+        if (modal && boc) modal.style.display = 'none';
         if (boc) {
             await this.verifyBocAndCreateTask(boc, cost, memo);
         }
@@ -1431,10 +1431,10 @@ class App {
         this.pendingTaskData = { name, link, verification: this._selectedVerifyVerification || false, category: 'verify', type: 'verify', verifyTask: true };
         this.paymentMode = 'verify';
         const memo = 'TASK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
-        const modal = document.getElementById('add-verify-task-modal');
-        if (modal) modal.style.display = 'none';
         const btn = document.getElementById('pay-add-verify-task-btn');
         const boc = await this.payWithTonConnect(cost, memo, btn);
+        const modal = document.getElementById('add-verify-task-modal');
+        if (modal && boc) modal.style.display = 'none';
         if (boc) {
             await this.verifyBocAndCreateTask(boc, cost, memo);
         }
@@ -2175,7 +2175,19 @@ class App {
         if (btn) this.setBtnLoading(btn);
         try {
             if (!this.tonConnectUI.connected) {
-                await this.tonConnectUI.connectWallet();
+                await this.tonConnectUI.openModal();
+                await new Promise((resolve, reject) => {
+                    const unsub = this.tonConnectUI.onStatusChange(wallet => {
+                        if (wallet) {
+                            unsub();
+                            resolve(wallet);
+                        }
+                    });
+                    setTimeout(() => {
+                        unsub();
+                        reject(new Error('Connection timeout'));
+                    }, 120000);
+                });
             }
             const wallet = this.config.PAYMENT_WALLET || this.config.TON_WALLET_ADDRESS;
             const nanoAmount = Math.floor(amount * 1e9).toString();
@@ -2187,10 +2199,13 @@ class App {
                 }]
             };
             const result = await this.tonConnectUI.sendTransaction(transaction);
+            this.restoreBtn(btn);
             return result.boc;
         } catch (e) {
             this.restoreBtn(btn);
-            this.showNotification(this.t('notif_error_title'), e.message || 'Payment cancelled', 'error');
+            if (e.message !== 'Connection timeout') {
+                this.showNotification(this.t('notif_error_title'), e.message || 'Payment cancelled', 'error');
+            }
             return null;
         }
     }
