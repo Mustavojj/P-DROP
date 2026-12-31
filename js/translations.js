@@ -192,7 +192,19 @@ const translations = {
         hourly: "Hourly",
         monthly: "Monthly",
         eligible: "Eligible",
-        not_eligible: "Not Eligible"
+        not_eligible: "Not Eligible",
+        connect_wallet: "Connect Wallet",
+        wallet_connected: "Wallet Connected",
+        pay_and_add: "PAY & ADD TASK",
+        task_name: "Task Name",
+        task_link: "Task Link",
+        total_label: "Total",
+        total_cost_label: "Total Cost",
+        membership_note: "Add @KOP333BOT if you need membership verification",
+        gram_wallet: "GRAM Wallet",
+        not_connected: "Not Connected",
+        connect_to_withdraw: "Connect to withdraw",
+        disconnect: "Disconnect"
     },
     ar: {
         start: "بدء",
@@ -382,7 +394,19 @@ const translations = {
         watch: "شاهد",
         rewards_added: "تمت إضافة المكافآت",
         eligible: "مؤهل",
-        not_eligible: "غير مؤهل"
+        not_eligible: "غير مؤهل",
+        connect_wallet: "ربط المحفظة",
+        wallet_connected: "المحفظة مربوطة",
+        pay_and_add: "ادفع وأضف المهمة",
+        task_name: "اسم المهمة",
+        task_link: "رابط المهمة",
+        total_label: "الإجمالي",
+        total_cost_label: "التكلفة الإجمالية",
+        membership_note: "أضف @KOP333BOT إذا كنت تحتاج التحقق من العضوية",
+        gram_wallet: "محفظة GRAM",
+        not_connected: "غير مربوط",
+        connect_to_withdraw: "اربط للسحب",
+        disconnect: "إلغاء الربط"
     },
     ru: {
         start: "Начать",
@@ -565,7 +589,19 @@ const translations = {
         ad_not_completed: "Реклама не досмотрена",
         ad_error: "Не удалось загрузить рекламу",
         eligible: "Доступно",
-        not_eligible: "Недоступно"
+        not_eligible: "Недоступно",
+        connect_wallet: "Подключить кошелёк",
+        wallet_connected: "Кошелёк подключён",
+        pay_and_add: "ОПЛАТИТЬ И ДОБАВИТЬ",
+        task_name: "Название задания",
+        task_link: "Ссылка задания",
+        total_label: "Всего",
+        total_cost_label: "Общая стоимость",
+        membership_note: "Добавьте @KOP333BOT для проверки членства",
+        gram_wallet: "Кошелёк GRAM",
+        not_connected: "Не подключён",
+        connect_to_withdraw: "Подключите для вывода",
+        disconnect: "Отключить"
     },
     fa: {
         start: "شروع",
@@ -748,6 +784,18 @@ const translations = {
         ad_not_completed: "تبلیغ کامل نشد",
         ad_error: "بارگذاری تبلیغ ناموفق بود",
         eligible: "واجد شرایط",
-        not_eligible: "غیر واجد شرایط"
+        not_eligible: "غیر واجد شرایط",
+        connect_wallet: "اتصال کیف پول",
+        wallet_connected: "کیف پول متصل شد",
+        pay_and_add: "پرداخت و افزودن",
+        task_name: "نام وظیفه",
+        task_link: "لینک وظیفه",
+        total_label: "کل",
+        total_cost_label: "هزینه کل",
+        membership_note: "اگر نیاز به تأیید عضویت دارید @KOP333BOT را اضافه کنید",
+        gram_wallet: "کیف پول GRAM",
+        not_connected: "متصل نیست",
+        connect_to_withdraw: "برای برداشت متصل شوید",
+        disconnect: "قطع اتصال"
     }
 };
