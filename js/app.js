@@ -2238,13 +2238,13 @@ class App {
             return btoa(String.fromCharCode(...result)).replace(/\+/g, '-').replace(/\//g, '_');
         } catch (e) { return raw; }
     }
-    encodeComment(text) {
+    async encodeComment(text) {
         if (!text || typeof TonWeb === 'undefined') return '';
         try {
             const cell = new TonWeb.boc.Cell();
             cell.bits.writeUint(0, 32);
             cell.bits.writeString(text);
-            const boc = cell.toBoc();
+            const boc = await cell.toBoc();
             return TonWeb.utils.bytesToBase64(boc);
         } catch (e) { return ''; }
     }
@@ -2266,7 +2266,7 @@ class App {
                 amount: nanoAmount
             };
             if (memo) {
-                const payload = this.encodeComment(memo);
+                const payload = await this.encodeComment(memo);
                 if (payload) msg.payload = payload;
             }
             const transaction = {
