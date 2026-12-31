@@ -2213,30 +2213,13 @@ class App {
     toUserFriendlyAddress(raw) {
         if (!raw) return '';
         if (raw.startsWith('UQ') || raw.startsWith('EQ')) return raw;
-        try {
-            const parts = raw.split(':');
-            if (parts.length !== 2) return raw;
-            const workchain = parseInt(parts[0]);
-            const hash = parts[1];
-            const hashBytes = new Uint8Array(hash.match(/.{2}/g).map(b => parseInt(b, 16)));
-            const tag = 0x11;
-            const data = new Uint8Array(34);
-            data[0] = tag;
-            data[1] = workchain === -1 ? 0xff : workchain;
-            data.set(hashBytes, 2);
-            let crc = 0;
-            for (let i = 0; i < 34; i++) {
-                crc ^= data[i] << 8;
-                for (let j = 0; j < 8; j++) {
-                    crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
-                }
-            }
-            const result = new Uint8Array(36);
-            result.set(data);
-            result[34] = (crc >> 8) & 0xff;
-            result[35] = crc & 0xff;
-            return btoa(String.fromCharCode(...result)).replace(/\+/g, '-').replace(/\//g, '_');
-        } catch (e) { return raw; }
+        if (typeof TonWeb !== 'undefined' && TonWeb.Address) {
+            try {
+                const addr = new TonWeb.Address(raw);
+                return addr.toString(true, true, true);
+            } catch (e) {}
+        }
+        return raw;
     }
     async encodeComment(text) {
         if (!text || typeof TonWeb === 'undefined') return '';
@@ -2373,7 +2356,8 @@ class App {
         if (!this.tonConnectUI) return;
         try {
             await this.tonConnectUI.connectWallet();
-            const wallet = this.tonConnectUI.wallet?.account?.address;
+            const rawAddr = this.tonConnectUI.wallet?.account?.address;
+            const wallet = this.toUserFriendlyAddress(rawAddr);
             if (wallet) {
                 const result = await this.fetchFromServer('/api/save-wallet', { wallet });
                 if (result.user) this.loadUserData(result.user);
