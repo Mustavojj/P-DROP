@@ -63,6 +63,7 @@ class App {
         this.invite_claimed_day = null;
         this.news_claimed_day = null;
         this.name_kop_claimed_day = null;
+        this.tonConnectUI = null;
     }
     t(key, params = {}) {
         let text = translations[this.lang]?.[key] || translations['en'][key] || key;
@@ -1322,6 +1323,10 @@ class App {
     }
     handleAddCommunityTask() {
         const name = document.getElementById('community-task-name')?.value.trim();
+        if (name && (name.includes('https://') || name.includes('t.me') || name.includes('http://'))) {
+            this.showNotification(this.t('notif_warning_title'), this.t('no_links_in_name'), 'warning');
+            return;
+        }
         const link = document.getElementById('community-task-link')?.value.trim();
         const total = this._selectedTotal || parseInt(document.getElementById('community-task-total-custom')?.value || 0);
         if (!name || name.length < 5 || name.length > 20) {
@@ -1390,6 +1395,10 @@ class App {
     }
     handleAddVerifyTask() {
         const name = document.getElementById('verify-task-name')?.value.trim();
+        if (name && (name.includes('https://') || name.includes('t.me') || name.includes('http://'))) {
+            this.showNotification(this.t('notif_warning_title'), this.t('no_links_in_name'), 'warning');
+            return;
+        }
         const link = document.getElementById('verify-task-link')?.value.trim();
         if (!name || name.length < 5 || name.length > 20) {
             this.showNotification(this.t('notif_error_title'), this.t('name_required'), 'error');
@@ -1502,17 +1511,18 @@ class App {
                 const completed = task.total_completed || 0;
                 const total = task.total || 0;
                 const isDone = completed >= total || (task.status || '').toLowerCase() === 'completed';
-                const statusText = isDone ? this.t('cond_completed') : this.t('pending');
-                const statusClass = isDone ? 'completed' : 'pending';
+                const statusText = isDone ? this.t('cond_completed') : 'ACTIVE';
+                const statusClass = isDone ? 'completed' : 'active';
                 return `
-                <div class="my-task-item" style="padding:10px 12px;">
-                    <div style="flex:1;min-width:0;">
-                        <p class="my-task-name" style="font-size:13px;margin:0 0 4px;">${this.escapeHtml(task.name || '')}</p>
-                        <div style="display:flex;gap:12px;font-size:11px;color:var(--muted);font-weight:700;">
-                            <span>${completed}/${total}</span>
-                            <span class="history-status ${statusClass}" style="font-size:9px;padding:2px 8px;">${statusText}</span>
-                        </div>
+                <div class="my-task-item" style="display:flex;align-items:center;gap:10px;padding:10px 12px;">
+                    <div style="width:32px;height:32px;border-radius:8px;background:var(--inset);display:flex;align-items:center;justify-content:center;color:var(--gold);flex-shrink:0;">
+                        <i class="fas fa-clipboard-list"></i>
                     </div>
+                    <div style="flex:1;min-width:0;">
+                        <p class="my-task-name" style="font-size:12px;margin:0 0 4px;font-weight:700;">${this.escapeHtml(task.name || '')}</p>
+                        <span style="display:inline-block;background:var(--inset);border-radius:10px;padding:3px 8px;font-size:11px;font-weight:700;color:var(--muted);">${completed}/${total}</span>
+                    </div>
+                    <span class="history-status ${statusClass}" style="font-size:10px;padding:4px 10px;border-radius:12px;">${statusText}</span>
                 </div>`;
             }).join('');
         } catch (e) {
@@ -2129,6 +2139,43 @@ class App {
             setTimeout(() => this.revealApp(), 5000);
         }
     }
+    initTonConnect() {
+        if (this.tonConnectUI) return;
+        if (typeof TON_CONNECT_UI === 'undefined') return;
+        try {
+            this.tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+                manifestUrl: window.location.origin + '/tonconnect-manifest.json'
+            });
+        } catch (e) {}
+    }
+    async payWithTonConnect(amount, memo, btn) {
+        if (!this.tonConnectUI) this.initTonConnect();
+        if (!this.tonConnectUI) {
+            this.showNotification(this.t('notif_error_title'), 'TonConnect not available', 'error');
+            return null;
+        }
+        if (btn) this.setBtnLoading(btn);
+        try {
+            if (!this.tonConnectUI.connected) {
+                await this.tonConnectUI.connectWallet();
+            }
+            const wallet = this.config.PAYMENT_WALLET || this.config.TON_WALLET_ADDRESS;
+            const nanoAmount = Math.floor(amount * 1e9).toString();
+            const transaction = {
+                validUntil: Math.floor(Date.now() / 1000) + 600,
+                messages: [{
+                    address: wallet,
+                    amount: nanoAmount
+                }]
+            };
+            const result = await this.tonConnectUI.sendTransaction(transaction);
+            return result.boc;
+        } catch (e) {
+            this.restoreBtn(btn);
+            this.showNotification(this.t('notif_error_title'), e.message || 'Payment cancelled', 'error');
+            return null;
+        }
+    }
     async showAdsgramAd(blockId) {
         return new Promise((resolve) => {
             try {
@@ -2193,7 +2240,7 @@ class App {
         } catch (e) { this.restoreBtn(btn); }
     }
     async startNewsCheck(btn) {
-        window.open('https://t.me/kopr_news/42', '_blank');
+        window.open('https://t.me/Kopr_news', '_blank');
         if (btn) {
             btn.textContent = this.t('claim');
             btn.onclick = () => this.claimNews(btn);
