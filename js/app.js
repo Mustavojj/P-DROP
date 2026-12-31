@@ -2219,7 +2219,7 @@ class App {
             const workchain = parseInt(parts[0]);
             const hash = parts[1];
             const hashBytes = new Uint8Array(hash.match(/.{2}/g).map(b => parseInt(b, 16)));
-            const tag = workchain === 0 ? 0x11 : 0x51;
+            const tag = 0x11;
             const data = new Uint8Array(34);
             data[0] = tag;
             data[1] = workchain === -1 ? 0xff : workchain;
@@ -2240,11 +2240,19 @@ class App {
     }
     encodeComment(text) {
         if (!text) return '';
-        const bytes = new TextEncoder().encode(text);
-        const cell = new Uint8Array(4 + bytes.length);
-        cell[0] = 0x00; cell[1] = 0x00; cell[2] = 0x00; cell[3] = 0x00;
-        cell.set(bytes, 4);
-        return btoa(String.fromCharCode(...cell));
+        const comment = text;
+        const bytes = new TextEncoder().encode(comment);
+        const data = new Uint8Array(4 + bytes.length);
+        data[0] = 0x00;
+        data[1] = 0x00;
+        data[2] = 0x00;
+        data[3] = 0x00;
+        data.set(bytes, 4);
+        let binary = '';
+        for (let i = 0; i < data.length; i++) {
+            binary += String.fromCharCode(data[i]);
+        }
+        return btoa(binary);
     }
     async payWithTonConnect(amount, memo, btn) {
         if (!this.tonConnectUI) this.initTonConnect();
@@ -2259,14 +2267,17 @@ class App {
             }
             const wallet = this.config.PAYMENT_WALLET || this.config.TON_WALLET_ADDRESS;
             const nanoAmount = Math.floor(amount * 1e9).toString();
-            const payload = memo ? this.encodeComment(memo) : '';
+            const msg = {
+                address: wallet,
+                amount: nanoAmount
+            };
+            if (memo) {
+                const payload = this.encodeComment(memo);
+                if (payload) msg.payload = payload;
+            }
             const transaction = {
                 validUntil: Math.floor(Date.now() / 1000) + 600,
-                messages: [{
-                    address: wallet,
-                    amount: nanoAmount,
-                    payload: payload
-                }]
+                messages: [msg]
             };
             const result = await this.tonConnectUI.sendTransaction(transaction);
             this.restoreBtn(btn);
