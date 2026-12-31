@@ -1321,7 +1321,7 @@ class App {
         const cost = (total / 100) * (this.config.PRICE_PER_100 || 0.20);
         display.textContent = `${cost.toFixed(4)} GRAM`;
     }
-    handleAddCommunityTask() {
+    async handleAddCommunityTask() {
         const name = document.getElementById('community-task-name')?.value.trim();
         if (name && (name.includes('https://') || name.includes('t.me') || name.includes('http://'))) {
             this.showNotification(this.t('notif_warning_title'), this.t('no_links_in_name'), 'warning');
@@ -1342,17 +1342,36 @@ class App {
             return;
         }
         const cost = (total / 100) * (this.config.PRICE_PER_100 || 0.20);
-        this.pendingTaskData = { name, link, total, verification: this._selectedVerification || false };
+        this.pendingTaskData = { name, link, total, verification: this._selectedVerification || false, category: 'community' };
         this.paymentMode = 'community';
-        this.pendingVerifyTaskData = null;
-        let memo = localStorage.getItem('pending_memo');
-        if (!memo) {
-            memo = 'TASK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
-            localStorage.setItem('pending_memo', memo);
-        }
+        const memo = 'TASK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
         const modal = document.getElementById('add-community-task-modal');
         if (modal) modal.style.display = 'none';
-        this.showPaymentModal(memo, cost);
+        const btn = document.getElementById('pay-add-community-task-btn');
+        const boc = await this.payWithTonConnect(cost, memo, btn);
+        if (boc) {
+            await this.verifyBocAndCreateTask(boc, cost, memo);
+        }
+    }
+    async verifyBocAndCreateTask(boc, amount, memo) {
+        try {
+            const result = await this.fetchFromServer('/api/verify-boc-payment', {
+                boc,
+                amount,
+                memo,
+                type: 'task',
+                taskData: this.pendingTaskData
+            });
+            if (result.success) {
+                this.showNotification(this.t('notif_completed_title'), this.t('task_added'), 'success');
+                this.pendingTaskData = null;
+                this.renderTasks();
+            } else {
+                this.showNotification(this.t('notif_error_title'), result.error || 'Payment failed', 'error');
+            }
+        } catch (e) {
+            this.showNotification(this.t('notif_error_title'), e.message || 'Payment failed', 'error');
+        }
     }
     showAddVerifyTaskModal() {
         const modal = document.getElementById('add-verify-task-modal');
@@ -1393,7 +1412,7 @@ class App {
             payBtn.onclick = () => this.handleAddVerifyTask();
         }
     }
-    handleAddVerifyTask() {
+    async handleAddVerifyTask() {
         const name = document.getElementById('verify-task-name')?.value.trim();
         if (name && (name.includes('https://') || name.includes('t.me') || name.includes('http://'))) {
             this.showNotification(this.t('notif_warning_title'), this.t('no_links_in_name'), 'warning');
@@ -1409,17 +1428,16 @@ class App {
             return;
         }
         const cost = this.config.VERIFY_TASK_PRICE || 10;
-        this.pendingVerifyTaskData = { name, link, verification: this._selectedVerifyVerification || false, category: 'verify', type: 'verify', verifyTask: true };
-        this.pendingTaskData = null;
-        let memo = localStorage.getItem('pending_memo');
-        if (!memo) {
-            memo = 'TASK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
-            localStorage.setItem('pending_memo', memo);
-        }
+        this.pendingTaskData = { name, link, verification: this._selectedVerifyVerification || false, category: 'verify', type: 'verify', verifyTask: true };
         this.paymentMode = 'verify';
+        const memo = 'TASK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
         const modal = document.getElementById('add-verify-task-modal');
         if (modal) modal.style.display = 'none';
-        this.showPaymentModal(memo, cost);
+        const btn = document.getElementById('pay-add-verify-task-btn');
+        const boc = await this.payWithTonConnect(cost, memo, btn);
+        if (boc) {
+            await this.verifyBocAndCreateTask(boc, cost, memo);
+        }
     }
     showPaymentModal(memo, amount) {
         const modal = document.getElementById('payment-modal');
