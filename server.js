@@ -138,7 +138,7 @@ const APP_CONFIG = {
     MIN_CLAIM_GRAM: 0.001,
     SOCIAL_TASK_REWARD: 0.001,
     TASK_REWARD_KOPR: 50,
-    PRICE_PER_100: 0.50,
+    PRICE_PER_100: 0.40,
     VERIFY_TASK_PRICE: 35,
     MINING_DAILY_RATE: 0.02,
     MINING_BASE_DAILY: 0,
@@ -878,6 +878,10 @@ app.post('/api/auth', authLimiter, async (req, res) => {
                 return res.status(400).json({ error: 'Invalid user data' });
             }
         }
+        if (process.env.AUTH_TEST_MODE !== 'true' && !initData) {
+            ERR('/api/auth', _tgUser?.id, req.ip, new Error('Missing initData'));
+            return res.status(401).json({ error: 'Telegram authentication required' });
+        }
         if (!telegramUser || !telegramUser.id) {
             return res.status(400).json({ error: 'Invalid user data' });
         }
@@ -893,6 +897,14 @@ app.post('/api/auth', authLimiter, async (req, res) => {
         let isNewUser = false;
 
         if (!existingUser) {
+            if (deviceId) {
+                const deviceResult = await dbQuery('SELECT id FROM users WHERE device_id = $1 LIMIT 1', [deviceId]);
+                if (deviceResult.rows && deviceResult.rows.length > 0) {
+                    ERR('/api/auth multi-account ban:', telegramUser.id, 'device owner:', deviceResult.rows[0].id);
+                    if (req._clientIp) bannedIps.add(req._clientIp);
+                    return res.status(403).json({ error: 'Account banned', banned: true });
+                }
+            }
 
             if (referredBy) {
                 const referrer = await getUser(referredBy);
@@ -2097,6 +2109,36 @@ app.post('/api/claim-ads2', authenticate, strictLimiter, async (req, res) => {
         const fresh = await getUser(userId);
         res.json({ success: true, user: fresh });
     } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/verify-boc-payment', authenticate, strictLimiter, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const { boc, amount, memo, type } = req.body;
+        if (!boc || !amount) {
+            return res.status(400).json({ error: 'Missing payment data' });
+        }
+        const user = await getUser(userId);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+
+        const usedResult = await dbQuery('SELECT memo FROM used_memos WHERE memo = $1 LIMIT 1', [boc.slice(0, 64)]);
+        if (usedResult.rows.length > 0) {
+            return res.status(400).json({ error: 'Payment already used' });
+        }
+
+        await recordMemo(boc.slice(0, 64), userId);
+
+        if (type === 'presale') {
+            const kopAmount = Math.floor(amount / 0.0001);
+            await incrementKopra(userId, kopAmount);
+        }
+
+        const fresh = await getUser(userId);
+        res.json({ success: true, user: fresh });
+    } catch (e) {
+        ERR('/api/verify-boc-payment', req._userId, req.ip, e);
+        res.status(500).json({ error: e.message });
+    }
 });
 
 app.post('/api/claim-name-kop', authenticate, strictLimiter, async (req, res) => {
