@@ -2114,23 +2114,50 @@ app.post('/api/claim-ads2', authenticate, strictLimiter, async (req, res) => {
 app.post('/api/verify-boc-payment', authenticate, strictLimiter, async (req, res) => {
     try {
         const userId = req._userId;
-        const { boc, amount, memo, type } = req.body;
+        const { boc, amount, memo, type, taskData } = req.body;
         if (!boc || !amount) {
             return res.status(400).json({ error: 'Missing payment data' });
         }
         const user = await getUser(userId);
         if (!user) return res.status(404).json({ error: 'User not found' });
 
-        const usedResult = await dbQuery('SELECT memo FROM used_memos WHERE memo = $1 LIMIT 1', [boc.slice(0, 64)]);
+        const bocHash = boc.slice(0, 64);
+        const usedResult = await dbQuery('SELECT memo FROM used_memos WHERE memo = $1 LIMIT 1', [bocHash]);
         if (usedResult.rows.length > 0) {
             return res.status(400).json({ error: 'Payment already used' });
         }
 
-        await recordMemo(boc.slice(0, 64), userId);
+        await recordMemo(bocHash, userId);
 
         if (type === 'presale') {
             const kopAmount = Math.floor(amount / 0.0001);
             await incrementKopra(userId, kopAmount);
+            const fresh = await getUser(userId);
+            return res.json({ success: true, user: fresh });
+        }
+
+        if (type === 'community_task' || type === 'verify_task') {
+            if (!taskData || !taskData.name || !taskData.link) {
+                return res.status(400).json({ error: 'Missing task data' });
+            }
+            const isVerify = type === 'verify_task';
+            const category = isVerify ? 'verify' : 'community';
+            const total = isVerify ? 1000000000 : parseInt(taskData.total) || 100;
+            const reward = isVerify ? 0 : (APP_CONFIG.SOCIAL_TASK_REWARD || 0.001);
+            const rewardKopra = isVerify ? 0 : (APP_CONFIG.TASK_REWARD_KOPR || 100);
+            const taskId = memo || ('task_' + Date.now() + '_' + userId);
+
+            const taskInsertResult = await dbQuery(
+                `INSERT INTO tasks (id, name, url, category, owner, total, total_completed, reward, reward_kopra, verification, status, created_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+                [taskId, taskData.name, taskData.link, category, userId, total, 0, reward, rewardKopra, taskData.verification || false, 'active', getCurrentTime()]
+            );
+            const newTask = taskInsertResult.rows[0];
+
+            invalidateTasksCache(category);
+            sendNewTaskChatMessage(taskData.name, total).catch(() => {});
+
+            return res.json({ success: true, task: newTask });
         }
 
         const fresh = await getUser(userId);
