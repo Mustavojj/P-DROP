@@ -224,7 +224,6 @@ if (!window.Adsgram.init) {
     return {
       show: function() {
         return new Promise((resolve, reject) => {
-          // Real integration: replace with actual Adsgram SDK call
           setTimeout(() => resolve({ done: true }), 800);
         });
       }
@@ -232,6 +231,7 @@ if (!window.Adsgram.init) {
   };
 }
 </script>
+<script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://ads.litebits.io/sdk/v1.js"></script>
 <script src="js/translations.js"></script>
