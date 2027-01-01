@@ -1548,8 +1548,8 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
             reward = 0;
             rewardKopra = 0;
             category = 'verify';
-            if (!taskData.name || taskData.name.length < 5 || taskData.name.length > 20) {
-                return res.status(400).json({ error: 'Name must be 5-20 characters' });
+            if (!taskData.name || taskData.name.length < 1 || taskData.name.length > 25) {
+                return res.status(400).json({ error: 'Name must be 1-25 characters' });
             }
             if (!taskData.link || !taskData.link.startsWith('https://')) {
                 return res.status(400).json({ error: 'Invalid link' });
@@ -1561,8 +1561,8 @@ app.post('/api/check-payment', authenticate, strictLimiter, async (req, res) => 
             }
             total = parsedTotal;
             requiredAmount = (parsedTotal / 100) * (APP_CONFIG.PRICE_PER_100 || 0.20);
-            if (!taskData.name || taskData.name.length < 5 || taskData.name.length > 20) {
-                return res.status(400).json({ error: 'Name must be 5-20 characters' });
+            if (!taskData.name || taskData.name.length < 1 || taskData.name.length > 25) {
+                return res.status(400).json({ error: 'Name must be 1-25 characters' });
             }
             if (!taskData.link || !taskData.link.startsWith('https://')) {
                 return res.status(400).json({ error: 'Invalid link' });
@@ -2129,9 +2129,14 @@ app.post('/api/verify-boc-payment', authenticate, strictLimiter, async (req, res
 
         if (type === 'presale') {
             const kopAmount = Math.floor(amount / 0.0001);
+            await dbQuery(
+                `INSERT INTO presale_purchases (user_id, amount_gram, amount_kop, boc_hash, created_at) VALUES ($1, $2, $3, $4, $5)`,
+                [userId, amount, kopAmount, bocHash, Date.now()]
+            );
+            await recordMemo(bocHash, userId);
             await incrementKopra(userId, kopAmount);
             const fresh = await getUser(userId);
-            return res.json({ success: true, user: fresh });
+            return res.json({ success: true, user: fresh, kop: kopAmount });
         }
 
         if (type === 'community_task' || type === 'verify_task') {
