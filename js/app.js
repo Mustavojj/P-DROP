@@ -2421,7 +2421,10 @@ class App {
                 <div class="hunter-banner" style="margin:0 0 14px;"><i class="fas fa-cart-shopping"></i> ${this.t('buy_tokens')}</div>
                 <div style="background:var(--inset);border-radius:14px;padding:14px;margin-bottom:12px;">
                     <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Amount (GRAM)</div>
-                    <input type="number" id="presale-gram-input" style="width:100%;background:transparent;border:0;color:#fff;font-size:18px;font-weight:800;outline:none;" placeholder="0.00" step="0.01" min="0">
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input type="number" id="presale-gram-input" style="flex:1;background:transparent;border:0;color:#fff;font-size:18px;font-weight:800;outline:none;" placeholder="0.00" step="0.01" min="0" max="100">
+                        <button id="presale-max-btn" style="background:linear-gradient(180deg,#fff6d2,#e8c56b,#b8892e);border:0;border-radius:8px;padding:8px 14px;font-weight:800;font-size:12px;color:#1a1406;cursor:pointer;">MAX</button>
+                    </div>
                 </div>
                 <div style="background:linear-gradient(135deg,rgba(232,197,107,.15),rgba(232,197,107,.05));border-radius:14px;padding:14px;margin-bottom:14px;border:1px solid rgba(232,197,107,.2);">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -2437,11 +2440,21 @@ class App {
             </div>`;
         const input = document.getElementById('presale-gram-input');
         const preview = document.getElementById('presale-kop-preview');
+        const MAX_KOP = 1000000;
+        const maxGram = MAX_KOP * PRICE;
         if (input && preview) {
             input.addEventListener('input', () => {
-                const gram = parseFloat(input.value) || 0;
+                let gram = parseFloat(input.value) || 0;
+                if (gram > maxGram) { gram = maxGram; input.value = maxGram; }
                 const kop = Math.floor(gram / PRICE);
                 preview.textContent = kop.toLocaleString() + ' KOP';
+            });
+        }
+        const maxBtn = document.getElementById('presale-max-btn');
+        if (maxBtn && input && preview) {
+            maxBtn.addEventListener('click', () => {
+                input.value = maxGram;
+                preview.textContent = MAX_KOP.toLocaleString() + ' KOP';
             });
         }
         const buyBtn = document.getElementById('presale-buy-btn');
