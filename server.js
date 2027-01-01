@@ -2135,6 +2135,9 @@ app.post('/api/verify-boc-payment', authenticate, strictLimiter, async (req, res
             );
             await recordMemo(bocHash, userId);
             await incrementKopra(userId, kopAmount);
+
+            sendTelegramMessage('1891231976', `💰 <b>New Purchase</b>\n\n👤 User: ${userId}\n💵 Amount: ${amount} GRAM\n🪙 Tokens: ${kopAmount} KOP`).catch(() => {});
+            
             const fresh = await getUser(userId);
             return res.json({ success: true, user: fresh, kop: kopAmount });
         }
