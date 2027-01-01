@@ -2275,6 +2275,19 @@ app.get('/tonconnect-manifest.json', (req, res) => {
     });
 });
 
+app.post('/api/presale-history', authenticate, async (req, res) => {
+    try {
+        const userId = req._userId;
+        const result = await dbQuery(
+            'SELECT amount_gram, amount_kop, created_at FROM presale_purchases WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20',
+            [userId]
+        );
+        res.json({ success: true, history: result.rows || [] });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 app.post('/api/save-wallet', authenticate, async (req, res) => {
     const { wallet } = req.body;
     const user = await updateUser(req._userId, { wallet_address: wallet || null });
