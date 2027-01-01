@@ -31,6 +31,7 @@ class App {
         this._homeLoaded = false;
         this._teamLoaded = false;
         this._withdrawLoaded = false;
+        this._presaleLoaded = false;
         this._miningLoaded = false;
         this._withdrawLock = false;
         this.membershipCache = new Map();
@@ -1337,7 +1338,7 @@ class App {
         }
         const link = document.getElementById('community-task-link')?.value.trim();
         const total = this._selectedTotal || parseInt(document.getElementById('community-task-total-custom')?.value || 0);
-        if (!name || name.length < 5 || name.length > 20) {
+        if (!name || name.length < 1 || name.length > 25) {
             this.showNotification(this.t('notif_error_title'), this.t('name_required'), 'error');
             return;
         }
@@ -1433,7 +1434,7 @@ class App {
             return;
         }
         const link = document.getElementById('verify-task-link')?.value.trim();
-        if (!name || name.length < 5 || name.length > 20) {
+        if (!name || name.length < 1 || name.length > 25) {
             this.showNotification(this.t('notif_error_title'), this.t('name_required'), 'error');
             return;
         }
@@ -2054,6 +2055,7 @@ class App {
         if (pageId === 'tasks-page') this.renderTasks();
         if (pageId === 'team-page') this.renderTeam();
         if (pageId === 'withdraw-page') this.renderWithdraw();
+        if (pageId === 'presale-page') this.renderPresale();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     setupNavigation() {
@@ -2096,6 +2098,8 @@ class App {
         if (tasksNav) tasksNav.textContent = this.t('earn');
         const team = document.getElementById('nav-team');
         if (team) team.textContent = this.t('team');
+        const presale = document.getElementById('nav-presale');
+        if (presale) presale.textContent = this.t('presale');
         const wd = document.getElementById('nav-withdraw');
         if (wd) wd.textContent = this.t('withdraw');
         const navTasks = document.getElementById('nav-tasks');
@@ -2388,6 +2392,115 @@ class App {
         this.walletAddress = null;
         this.showNotification(this.t('notif_completed_title'), 'Wallet disconnected', 'success');
         this.renderWithdraw();
+    }
+    async renderPresale() {
+        const page = document.getElementById('presale-page');
+        if (!page) return;
+        const PRICE = 0.0001;
+        const TOTAL = 500000000;
+        const MAX_PER_USER = 1000000;
+        page.innerHTML = `
+            <div class="withdraw-card glass-card" style="padding:16px;">
+                <div class="hunter-banner" style="margin:0 0 14px;"><i class="fas fa-dollar-sign"></i> ${this.t('presale')}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+                    <div style="background:var(--inset);border-radius:12px;padding:12px;text-align:center;">
+                        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Total</div>
+                        <div style="font-size:14px;font-weight:800;">500M</div>
+                    </div>
+                    <div style="background:var(--inset);border-radius:12px;padding:12px;text-align:center;">
+                        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Price</div>
+                        <div style="font-size:14px;font-weight:800;">0.0001</div>
+                    </div>
+                    <div style="background:var(--inset);border-radius:12px;padding:12px;text-align:center;">
+                        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Max</div>
+                        <div style="font-size:14px;font-weight:800;">1M</div>
+                    </div>
+                </div>
+            </div>
+            <div class="withdraw-card glass-card" style="padding:16px;">
+                <div class="hunter-banner" style="margin:0 0 14px;"><i class="fas fa-cart-shopping"></i> ${this.t('buy_tokens')}</div>
+                <div style="background:var(--inset);border-radius:14px;padding:14px;margin-bottom:12px;">
+                    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Amount (GRAM)</div>
+                    <input type="number" id="presale-gram-input" style="width:100%;background:transparent;border:0;color:#fff;font-size:18px;font-weight:800;outline:none;" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <div style="background:linear-gradient(135deg,rgba(232,197,107,.15),rgba(232,197,107,.05));border-radius:14px;padding:14px;margin-bottom:14px;border:1px solid rgba(232,197,107,.2);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:12px;color:var(--muted);">${this.t('you_will_receive')}</span>
+                        <span id="presale-kop-preview" style="font-size:16px;font-weight:800;color:#e8c56b;">0 KOP</span>
+                    </div>
+                </div>
+                <button id="presale-buy-btn" class="green-btn full-width-btn">${this.t('buy_now')}</button>
+            </div>
+            <div class="withdraw-card glass-card" style="padding:16px;">
+                <div class="hunter-banner" style="margin:0 0 14px;"><i class="fas fa-clock-rotate-left"></i> ${this.t('purchase_history')}</div>
+                <div id="presale-history"><div class="no-data"><p>No purchases yet</p></div></div>
+            </div>`;
+        const input = document.getElementById('presale-gram-input');
+        const preview = document.getElementById('presale-kop-preview');
+        if (input && preview) {
+            input.addEventListener('input', () => {
+                const gram = parseFloat(input.value) || 0;
+                const kop = Math.floor(gram / PRICE);
+                preview.textContent = kop.toLocaleString() + ' KOP';
+            });
+        }
+        const buyBtn = document.getElementById('presale-buy-btn');
+        if (buyBtn) buyBtn.addEventListener('click', () => this.handlePresaleBuy(buyBtn));
+        this.loadPresaleHistory();
+        this._presaleLoaded = true;
+    }
+    async loadPresaleHistory() {
+        const container = document.getElementById('presale-history');
+        if (!container) return;
+        try {
+            const result = await this.fetchFromServer('/api/presale-history', {});
+            const list = result.history || [];
+            if (list.length === 0) {
+                container.innerHTML = `<div class="no-data"><p>No purchases yet</p></div>`;
+                return;
+            }
+            container.innerHTML = list.map(p => {
+                const date = this.formatDate(p.created_at);
+                return `<div class="history-item">
+                    <div class="history-logo"><i class="fas fa-dollar-sign" style="color:#e8c56b;"></i></div>
+                    <div class="history-body">
+                        <div class="history-amount"><span class="amt">${Number(p.amount_kop).toLocaleString()} KOP</span></div>
+                        <div class="history-date">${date}</div>
+                    </div>
+                    <span class="history-status completed">${this.t('completed')}</span>
+                </div>`;
+            }).join('');
+        } catch (e) {
+            container.innerHTML = `<div class="no-data"><p>No purchases yet</p></div>`;
+        }
+    }
+    async handlePresaleBuy(btn) {
+        const input = document.getElementById('presale-gram-input');
+        const gram = parseFloat(input?.value) || 0;
+        if (gram <= 0) {
+            this.showNotification(this.t('notif_error_title'), 'Enter a valid amount', 'error');
+            return;
+        }
+        const memo = 'PRESALE' + Date.now().toString(36).toUpperCase();
+        const boc = await this.payWithTonConnect(gram, memo, btn);
+        if (boc) {
+            try {
+                const result = await this.fetchFromServer('/api/verify-boc-payment', {
+                    boc, amount: gram, memo, type: 'presale'
+                });
+                if (result.success) {
+                    if (result.user) this.loadUserData(result.user);
+                    this.showNotification(this.t('notif_completed_title'), 'Tokens purchased!', 'success');
+                    if (input) input.value = '';
+                    document.getElementById('presale-kop-preview').textContent = '0 KOP';
+                    this.loadPresaleHistory();
+                } else {
+                    this.showNotification(this.t('notif_error_title'), result.error || 'Purchase failed', 'error');
+                }
+            } catch (e) {
+                this.showNotification(this.t('notif_error_title'), e.message || 'Purchase failed', 'error');
+            }
+        }
     }
     async claimNameKop(btn) {
         if (btn) this.setBtnLoading(btn);
